@@ -1,0 +1,314 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    /* MANDATORY LIGHT MODE — INSTITUTIONAL INTELLIGENCE SYSTEM */
+    --bg-page: #F5F7F3;
+    --sidebar-bg: #EAF0E7;
+    --card-surface: #FFFFFF;
+    --border-subtle: #DCE5DA;
+    --text-primary: #17251E;
+    --text-secondary: #5B6B60;
+    --text-muted: #87948A;
+    --color-primary: #245B45;
+    --color-primary-hover: #194735;
+    --color-accent: #C49A54;
+    --nav-pill-active: #DCE5DA;
+    --nav-text-active: #17251E;
+
+    /* CHART TOKENS */
+    --chart-normal: #C8D6C7;
+    --chart-risk: #B3261E;
+
+    /* RISK COLOURS */
+    --risk-high-text: #B3261E;
+    --risk-high-bg: #FCE9E7;
+    --risk-med-text: #A15C07;
+    --risk-med-bg: #FFF3DD;
+    --risk-low-text: #237A53;
+    --risk-low-bg: #E5F4EB;
+    --risk-info-text: #315F8B;
+    --risk-info-bg: #EAF1F8;
+
+    /* MOTION TOKENS (transitions.dev) */
+    --t-duration-fast: 150ms;
+    --t-duration-normal: 220ms;
+    --t-duration-slow: 320ms;
+    --t-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --t-ease-in-out: cubic-bezier(0.2, 0, 0, 1);
+    --t-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .dark {
+    /* MANDATORY DARK MODE — INSTITUTIONAL INTELLIGENCE SYSTEM */
+    --bg-page: #151B18;
+    --sidebar-bg: #1C2721;
+    --card-surface: #222E27;
+    --border-subtle: #35443A;
+    --text-primary: #F0F4EE;
+    --text-secondary: #B2C0B5;
+    --text-muted: #849489;
+    --color-primary: #78A88B;
+    --color-primary-hover: #91B99F;
+    --color-accent: #D5B477;
+    --nav-pill-active: #2B3A31;
+    --nav-text-active: #F0F4EE;
+
+    /* CHART TOKENS */
+    --chart-normal: #374B3F;
+    --chart-risk: #EF4444;
+
+    /* RISK COLOURS */
+    --risk-high-text: #F87171;
+    --risk-high-bg: #3A1A18;
+    --risk-med-text: #FBBF24;
+    --risk-med-bg: #36250F;
+    --risk-low-text: #4ADE80;
+    --risk-low-bg: #163023;
+    --risk-info-text: #60A5FA;
+    --risk-info-bg: #16283B;
+  }
+
+  body {
+    background-color: var(--bg-page);
+    color: var(--text-primary);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    transition: background-color var(--t-duration-fast) var(--t-ease-out), color var(--t-duration-fast) var(--t-ease-out);
+  }
+
+  /* HEADINGS: Newsreader */
+  h1, h2, h3, h4, .font-heading, .font-serif {
+    font-family: 'Newsreader', Georgia, serif;
+    letter-spacing: -0.015em;
+  }
+
+  /* TECHNICAL & AUDIT MONO: JetBrains Mono */
+  code, pre, .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    font-feature-settings: "zero", "ss01", "ss02";
+  }
+}
+
+/* ========================================================
+   TRANSITIONS.DEV PRODUCTION MOTION UTILITIES
+   Restrained, semantic, and respecting prefers-reduced-motion
+   ======================================================== */
+
+/* 1. Page Entrance Transition */
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.t-page-enter {
+  animation: pageEnter var(--t-duration-normal) var(--t-ease-out) forwards;
+}
+
+/* 2. Modal Open / Close Transition */
+@keyframes modalBackdrop {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modalContent {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.t-modal-backdrop {
+  animation: modalBackdrop var(--t-duration-fast) var(--t-ease-out) forwards;
+}
+
+.t-modal-content {
+  animation: modalContent var(--t-duration-normal) var(--t-ease-out) forwards;
+}
+
+/* 3. Dropdown Menu Origin Transition */
+@keyframes dropdownReveal {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.t-dropdown {
+  transform-origin: top right;
+  animation: dropdownReveal var(--t-duration-fast) var(--t-ease-out) forwards;
+}
+
+/* 4. Panel / Drawer Slide Reveal */
+@keyframes panelSlideRight {
+  from {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.t-panel-reveal {
+  animation: panelSlideRight var(--t-duration-slow) var(--t-ease-out) forwards;
+}
+
+/* 5. Error State Shake */
+@keyframes errorShake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-4px); }
+  40%, 80% { transform: translateX(4px); }
+}
+
+.t-error-shake {
+  animation: errorShake 350ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+/* 6. Notification Badge Pulse */
+@keyframes badgePop {
+  0% { transform: scale(0.6); opacity: 0; }
+  60% { transform: scale(1.15); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.t-badge-pop {
+  animation: badgePop var(--t-duration-normal) var(--t-ease-spring) forwards;
+}
+
+/* 7. Success Checkmark Stroke */
+@keyframes successDraw {
+  0% {
+    stroke-dashoffset: 24;
+    transform: scale(0.8);
+  }
+  70% {
+    transform: scale(1.1);
+  }
+  100% {
+    stroke-dashoffset: 0;
+    transform: scale(1);
+  }
+}
+
+.t-success-check {
+  animation: successDraw var(--t-duration-normal) var(--t-ease-out) forwards;
+}
+
+/* 8. Skeleton Loader Pulse & Shimmer */
+@keyframes skeletonPulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 0.95; }
+}
+
+.t-skeleton {
+  animation: skeletonPulse 1.6s ease-in-out infinite;
+}
+
+/* 9. Card Resize Smooth Transition */
+.t-card-resize {
+  transition: width var(--t-duration-normal) var(--t-ease-out),
+              height var(--t-duration-normal) var(--t-ease-out),
+              padding var(--t-duration-normal) var(--t-ease-out),
+              border-color var(--t-duration-fast) var(--t-ease-out);
+}
+
+/* 10. Subtle Interactive Lift */
+.t-lift {
+  transition: transform var(--t-duration-fast) var(--t-ease-out),
+              box-shadow var(--t-duration-fast) var(--t-ease-out),
+              border-color var(--t-duration-fast) var(--t-ease-out);
+}
+
+.t-lift:hover {
+  transform: translateY(-1.5px);
+  box-shadow: 0 4px 12px -2px rgba(23, 37, 30, 0.06);
+}
+
+.dark .t-lift:hover {
+  box-shadow: 0 4px 14px -2px rgba(0, 0, 0, 0.35);
+}
+
+/* 11. Subtle Number Change Cross-fade */
+.t-num-subtle {
+  transition: transform var(--t-duration-fast) var(--t-ease-out),
+              opacity var(--t-duration-fast) var(--t-ease-out);
+}
+
+/* 12. Sliding Tab Transition */
+.t-tab-pill {
+  transition: all var(--t-duration-fast) var(--t-ease-out);
+}
+
+/* 13. Tooltip Reveal */
+@keyframes tooltipFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(2px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.t-tooltip {
+  animation: tooltipFadeIn var(--t-duration-fast) var(--t-ease-out) forwards;
+}
+
+/* 14. Accordion Grid Expand */
+.t-accordion-content {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--t-duration-normal) var(--t-ease-out);
+}
+
+.t-accordion-content[data-open="true"] {
+  grid-template-rows: 1fr;
+}
+
+/* 15. Toast Rise from Below */
+@keyframes toastRise {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.t-toast {
+  animation: toastRise var(--t-duration-normal) var(--t-ease-out) forwards;
+}
+
+/* ========================================================
+   REDUCED MOTION OVERRIDE (CRITICAL ACCESSIBILITY)
+   ======================================================== */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+    transform: none !important;
+  }
+}

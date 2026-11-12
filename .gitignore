@@ -1,0 +1,15 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+
+# Firebase Service Account Credentials (STRICT: Never commit to Git)
+firebase-service-account.json
+*service-account*.json
+*serviceAccount*.json
+serviceAccountKey.json
+*.pem

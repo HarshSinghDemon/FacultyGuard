@@ -1,0 +1,7 @@
+{
+  "name": "Faculty Guard",
+  "description": "Academic integrity and document security platform for faculty and administrators, featuring ensemble anomaly detection and SHAP risk explanations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
+
