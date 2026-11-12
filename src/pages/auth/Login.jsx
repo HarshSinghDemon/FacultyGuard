@@ -8,11 +8,12 @@
 
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Mail, ArrowRight, ShieldCheck, AlertCircle, Loader2 } from 'lucide-react';
+import { Mail, ArrowRight, ShieldCheck, AlertCircle, Loader2, KeyRound, Smartphone, Fingerprint } from 'lucide-react';
 import { FacultyGuardLogo } from '../../components/common/FacultyGuardLogo.jsx';
 import { ThemeToggle } from '../../components/common/ThemeToggle.jsx';
 import { PasswordInput } from '../../components/common/PasswordInput.jsx';
 import { DecorIcon } from '../../components/common/DecorIcon.jsx';
+import { PasskeyModal } from '../../components/common/PasskeyModal.jsx';
 import { useAuthStore } from '../../shared/store/authStore.js';
 import { apiClient } from '../../shared/api/client.js';
 import {
@@ -27,6 +28,7 @@ export function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [showForgotModal, setShowForgotModal] = useState(false);
+  const [showPasskeyModal, setShowPasskeyModal] = useState(false);
   const [forgotEmail, setForgotEmail] = useState('');
   const [forgotLoading, setForgotLoading] = useState(false);
   const [forgotSuccess, setForgotSuccess] = useState(false);
@@ -171,7 +173,7 @@ export function LoginPage() {
                 <ShieldCheck className="w-3.5 h-3.5 text-[#9CAF88]" />
                 <span>Verified Faculty Clearance</span>
               </div>
-              <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-[#242922] dark:text-[#F7F5EF]">
+              <h1 className="font-serif text-3xl font-bold tracking-tight text-[#242922] dark:text-[#F7F5EF]">
                 Academic Sign In
               </h1>
               <p className="text-xs text-[#536052] dark:text-[#CBD2C5] mt-1.5 leading-relaxed">
@@ -211,7 +213,7 @@ export function LoginPage() {
                     placeholder="faculty@college.edu"
                     autoComplete="email"
                     disabled={loading}
-                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-[#DDE2D7] dark:border-[#424A40] bg-[#FFFFFF] dark:bg-[#30382F] text-[#242922] dark:text-[#F7F5EF] text-sm focus:outline-none focus:border-[#9CAF88] focus:ring-2 focus:ring-[#9CAF88]/20 transition-all placeholder:text-[#7D8678]/60"
+                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-[#DFE4D9] dark:border-[#454D42] bg-[#FFFFFF] dark:bg-[#30382F] text-[#242922] dark:text-[#F7F5EF] text-sm focus:outline-none focus:border-[#9CAF88] focus:ring-2 focus:ring-[#9CAF88]/20 transition-all placeholder:text-[#7D8678]/60"
                   />
                 </div>
               </div>
@@ -254,7 +256,7 @@ export function LoginPage() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full py-3 px-6 rounded-xl bg-[#9CAF88] hover:bg-[#8A9D76] text-[#242922] font-semibold text-xs shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                  className="w-full py-3 px-6 rounded-xl bg-[#E85D3F] hover:bg-[#CF5037] text-white font-semibold text-xs shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                 >
                   {loading ? (
                     <>
@@ -267,6 +269,27 @@ export function LoginPage() {
                       <ArrowRight className="w-4 h-4" />
                     </>
                   )}
+                </button>
+              </div>
+
+              {/* PASSKEY / PHONE BIOMETRIC OPTION */}
+              <div className="pt-2">
+                <div className="relative flex items-center justify-center py-2">
+                  <div className="absolute inset-0 flex items-center">
+                    <div className="w-full border-t border-[#DFE4D9] dark:border-[#454D42]" />
+                  </div>
+                  <span className="relative bg-[#FFFFFF] dark:bg-[#30382F] px-3 text-[10px] font-mono text-[#838A7E] uppercase">
+                    or passwordless
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowPasskeyModal(true)}
+                  className="w-full py-2.5 px-4 rounded-xl border border-[#DFE4D9] dark:border-[#454D42] bg-[#EEF1E9] dark:bg-[#282F26] hover:bg-[#E2ECE0] dark:hover:bg-[#344033] text-[#242922] dark:text-[#F7F5EF] text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                >
+                  <Fingerprint className="w-4 h-4 text-[#9CAF88]" />
+                  <span>Sign In with Passkey / Phone</span>
                 </button>
               </div>
             </form>
@@ -358,6 +381,13 @@ export function LoginPage() {
           </div>
         </div>
       )}
+      {/* PASSKEY & PHONE BIOMETRICS MODAL */}
+      <PasskeyModal
+        isOpen={showPasskeyModal}
+        onClose={() => setShowPasskeyModal(false)}
+        mode="login"
+        userEmail={email}
+      />
     </div>
   );
 }

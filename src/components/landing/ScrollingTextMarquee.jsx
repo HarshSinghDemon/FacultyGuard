@@ -1,34 +1,31 @@
 /**
- * ScrollingTextMarquee.jsx — Priority 2: Restored Continuous Horizontal Scrolling Text Animation
- * Fulfills exact specifications:
- * - Seamless infinite horizontal ticker loop.
- * - Exact text content:
- *   1. "SECURE ACADEMIC DOCUMENTS"
+ * ScrollingTextMarquee.jsx — Continuous Horizontal Scrolling Text Animation
+ * Soft Botanical Enterprise · Sage × Warm Ivory × Tomato
+ * - Content:
+ *   1. "ACADEMIC DOCUMENT SECURITY"
  *   2. "INTELLIGENT ACCESS MONITORING"
- *   3. "EXPLAINABLE SECURITY"
- *   4. "PROTECTING INSTITUTIONAL RESEARCH"
- *   5. "ZERO-TRUST DOCUMENT ACCESS"
- * - Restrained Tomato Red (#E85D3F) & Sage (#9CAF88) small separators.
- * - Respects prefers-reduced-motion (gracefully stops scrolling).
- * - Smooth hover pause.
+ *   3. "EXPLAINABLE RISK ANALYSIS"
+ *   4. "INSTITUTIONAL TRUST"
+ *   5. "PROTECTED RESEARCH"
+ * - Muted sage text, tomato separators, warm neutral background
+ * - Respects prefers-reduced-motion
  */
 
 import React from 'react';
-import { Shield, Sparkles, CheckCircle2, Lock, FileCheck } from 'lucide-react';
 
 const marqueeItems = [
-  { text: 'SECURE ACADEMIC DOCUMENTS', icon: Lock, iconColor: 'text-[#9CAF88]' },
-  { text: 'INTELLIGENT ACCESS MONITORING', icon: Shield, iconColor: 'text-[#E85D3F]' },
-  { text: 'EXPLAINABLE SECURITY', icon: Sparkles, iconColor: 'text-[#9CAF88]' },
-  { text: 'PROTECTING INSTITUTIONAL RESEARCH', icon: FileCheck, iconColor: 'text-[#E85D3F]' },
-  { text: 'ZERO-TRUST DOCUMENT ACCESS', icon: CheckCircle2, iconColor: 'text-[#9CAF88]' },
+  'ACADEMIC DOCUMENT SECURITY',
+  'INTELLIGENT ACCESS MONITORING',
+  'EXPLAINABLE RISK ANALYSIS',
+  'INSTITUTIONAL TRUST',
+  'PROTECTED RESEARCH',
 ];
 
 export function ScrollingTextMarquee() {
   return (
     <section
-      aria-label="Security Highlights Ticker"
-      className="relative w-full overflow-hidden border-y border-[#DDE2D7] dark:border-[#424A40] bg-[#E9EDE4]/40 dark:bg-[#272E26]/50 py-3.5 my-8 sm:my-12 backdrop-blur-xs select-none"
+      aria-label="Institutional Security Ticker"
+      className="relative w-full overflow-hidden border-y border-[#DFE4D9] dark:border-[#454D42] bg-[#EEF1E9]/60 dark:bg-[#282F26]/60 py-3.5 my-6 sm:my-10 backdrop-blur-xs select-none"
     >
       {/* Edge gradient masks for smooth fade */}
       <div
@@ -43,36 +40,26 @@ export function ScrollingTextMarquee() {
       <div className="fg-marquee-track flex items-center">
         {/* Set 1 */}
         <div className="flex items-center shrink-0">
-          {marqueeItems.map((item, idx) => {
-            const Icon = item.icon;
-            return (
-              <div key={`set1-${idx}`} className="flex items-center shrink-0 mx-4 sm:mx-6">
-                <span className="font-heading font-semibold text-xs sm:text-sm tracking-wider uppercase text-[#242922] dark:text-[#F7F5EF]">
-                  {item.text}
-                </span>
-                <span className="inline-flex items-center justify-center ml-5 sm:ml-7">
-                  <Icon className={`w-3.5 h-3.5 ${item.iconColor}`} />
-                </span>
-              </div>
-            );
-          })}
+          {marqueeItems.map((text, idx) => (
+            <div key={`set1-${idx}`} className="flex items-center shrink-0 mx-4 sm:mx-6">
+              <span className="font-serif font-bold text-xs sm:text-sm tracking-wider uppercase text-[#536052] dark:text-[#CBD2C5]">
+                {text}
+              </span>
+              <span className="w-1.5 h-1.5 rounded-full bg-[#E85D3F] ml-5 sm:ml-7" />
+            </div>
+          ))}
         </div>
 
         {/* Set 2 (Duplicates for continuous seamless infinite loop) */}
         <div className="flex items-center shrink-0" aria-hidden="true">
-          {marqueeItems.map((item, idx) => {
-            const Icon = item.icon;
-            return (
-              <div key={`set2-${idx}`} className="flex items-center shrink-0 mx-4 sm:mx-6">
-                <span className="font-heading font-semibold text-xs sm:text-sm tracking-wider uppercase text-[#242922] dark:text-[#F7F5EF]">
-                  {item.text}
-                </span>
-                <span className="inline-flex items-center justify-center ml-5 sm:ml-7">
-                  <Icon className={`w-3.5 h-3.5 ${item.iconColor}`} />
-                </span>
-              </div>
-            );
-          })}
+          {marqueeItems.map((text, idx) => (
+            <div key={`set2-${idx}`} className="flex items-center shrink-0 mx-4 sm:mx-6">
+              <span className="font-serif font-bold text-xs sm:text-sm tracking-wider uppercase text-[#536052] dark:text-[#CBD2C5]">
+                {text}
+              </span>
+              <span className="w-1.5 h-1.5 rounded-full bg-[#E85D3F] ml-5 sm:ml-7" />
+            </div>
+          ))}
         </div>
       </div>
     </section>

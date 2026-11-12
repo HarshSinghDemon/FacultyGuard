@@ -6,27 +6,32 @@
     --brand-sage: #9CAF88;
     --brand-offwhite: #F7F5EF;
     --brand-tomato: #E85D3F;
+    --brand-warmneutral: #EEEAE1;
 
-    /* ── LIGHT MODE (MANDATORY DEFAULT) ────────────────────────── */
+    /* ── LIGHT MODE (MANDATORY DEFAULT: 75% OFF-WHITE, 20% SAGE, 5% TOMATO) ── */
     --bg-page: #F7F5EF;
-    --bg-page-alt: #E9EDE4;
+    --bg-page-alt: #F0F2E9;
     --sidebar-bg: #E9EDE4;
     --card-surface: #FFFFFF;
     --card-raised: #FFFFFF;
-    --border-subtle: #DDE2D7;
+    --sage-panel: #9CAF88;
+    --pale-sage-panel: #EEF1E9;
+    --border-subtle: #DFE4D9;
     --border-strong: #CBD2C5;
 
     --text-primary: #242922;
     --text-secondary: #536052;
-    --text-muted: #7D8678;
+    --text-muted: #838A7E;
+    --deep-text: #30382F;
 
-    --color-primary: #9CAF88;
-    --color-primary-hover: #8A9D76;
+    --color-primary: #E85D3F; /* Primary Action Button: Tomato Red */
+    --color-primary-hover: #CF5037;
     --color-accent: #E85D3F;
-    --color-accent-hover: #D54B2D;
+    --color-accent-hover: #CF5037;
     --color-sage: #9CAF88;
+    --color-sage-hover: #8A9D76;
 
-    --nav-pill-active: #E9EDE4;
+    --nav-pill-active: #D2DFCE;
     --nav-text-active: #242922;
 
     /* ── CHART TOKENS ─────────────────────────────────────────── */
@@ -140,26 +145,29 @@
   }
 
   .dark {
-    /* ── DARK MODE (PRIORITY 3: CHARCOAL SURFACES) ──────────────── */
+    /* ── DARK MODE (DELIBERATELY DESIGNED CHARCOAL / FOREST ACCENT) ─ */
     --bg-page: #20251F;
-    --bg-page-alt: #272E26;
-    --sidebar-bg: #272E26;
+    --bg-page-alt: #242A23;
+    --sidebar-bg: #282F26;
     --card-surface: #30382F;
     --card-raised: #384237;
-    --border-subtle: #424A40;
-    --border-strong: #4F584C;
+    --sage-panel: #9CAF88;
+    --pale-sage-panel: #2A3228;
+    --border-subtle: #454D42;
+    --border-strong: #545F51;
 
     --text-primary: #F7F5EF;
-    --text-secondary: #CBD2C5;
+    --text-secondary: #D1D6CA;
     --text-muted: #8E9888;
+    --deep-text: #F7F5EF;
 
-    --color-primary: #9CAF88;
-    --color-primary-hover: #ADC099;
+    --color-primary: #E85D3F;
+    --color-primary-hover: #CF5037;
     --color-accent: #E85D3F;
-    --color-accent-hover: #F06F53;
+    --color-accent-hover: #CF5037;
     --color-sage: #9CAF88;
 
-    --nav-pill-active: #30382F;
+    --nav-pill-active: #384237;
     --nav-text-active: #F7F5EF;
 
     /* ── CHART TOKENS ─────────────────────────────────────────── */

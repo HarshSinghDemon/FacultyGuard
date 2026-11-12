@@ -17,10 +17,16 @@ import {
   SlidersHorizontal,
   Shield,
   Lock,
-  Bell
+  Bell,
+  Fingerprint,
+  Smartphone,
+  KeyRound,
+  Trash2,
+  Plus
 } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell.jsx';
 import { ToggleSwitch } from '../../components/transitions/index.jsx';
+import { PasskeyModal } from '../../components/common/PasskeyModal.jsx';
 import { apiClient } from '../../shared/api/client.js';
 
 export function AdminSettingsPage() {
@@ -30,8 +36,37 @@ export function AdminSettingsPage() {
   const [allowedDomains, setAllowedDomains] = useState('college.edu, univ.ac.in, iit.ac.in');
   const [sessionTimeout, setSessionTimeout] = useState(60);
   const [emergencyLockdown, setEmergencyLockdown] = useState(false);
+  const [passkeys, setPasskeys] = useState([]);
+  const [showPasskeyModal, setShowPasskeyModal] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [feedback, setFeedback] = useState('');
+
+  const fetchPasskeys = async () => {
+    try {
+      const res = await apiClient.get('/auth/passkey/list');
+      if (res.data?.passkeys) {
+        setPasskeys(res.data.passkeys);
+      }
+    } catch {
+      // Ignored if offline
+    }
+  };
+
+  useEffect(() => {
+    fetchPasskeys();
+  }, []);
+
+  const handleDeletePasskey = async (id) => {
+    try {
+      await apiClient.delete(`/auth/passkey/${id}`);
+      setPasskeys(prev => prev.filter(p => p.id !== id));
+      setFeedback('Passkey removed from authorized enclave.');
+      setTimeout(() => setFeedback(''), 4000);
+    } catch {
+      setFeedback('Could not remove passkey.');
+      setTimeout(() => setFeedback(''), 4000);
+    }
+  };
 
   useEffect(() => {
     const fetchSettings = async () => {
@@ -232,16 +267,16 @@ export function AdminSettingsPage() {
           </div>
 
           {/* 3. WHITELIST & DOMAIN SECURITY */}
-          <div className="bg-[#FAF8F4] dark:bg-[#1B2026] border border-[#DDD8CE] dark:border-[#30383A] rounded-2xl p-6 shadow-2xs space-y-4">
-            <div className="flex items-center gap-2 pb-3 border-b border-[#DDD8CE] dark:border-[#30383A]">
-              <Globe className="w-4 h-4 text-[#263B37] dark:text-[#7AA88E]" />
-              <h3 className="font-heading font-bold text-sm text-[#111318] dark:text-[#F0ECE5]">
+          <div className="bg-[#FFFFFF] dark:bg-[#30382F] border border-[#DFE4D9] dark:border-[#454D42] rounded-2xl p-6 shadow-2xs space-y-4">
+            <div className="flex items-center gap-2 pb-3 border-b border-[#DFE4D9] dark:border-[#454D42]">
+              <Globe className="w-4 h-4 text-[#9CAF88]" />
+              <h3 className="font-serif text-lg font-bold text-[#242922] dark:text-[#F7F5EF]">
                 Allowed University Email Domains
               </h3>
             </div>
 
             <div className="space-y-1.5 text-xs">
-              <label className="block font-mono font-semibold uppercase tracking-wider text-[#555D59] dark:text-[#BBB9B0]">
+              <label className="block font-semibold uppercase tracking-wider text-[11px] text-[#536052] dark:text-[#D1D6CA]">
                 Comma-separated domains
               </label>
               <input
@@ -249,15 +284,78 @@ export function AdminSettingsPage() {
                 value={allowedDomains}
                 onChange={(e) => setAllowedDomains(e.target.value)}
                 placeholder="college.edu, univ.ac.in, iit.ac.in"
-                className="w-full bg-[#FFFFFF] dark:bg-[#232A30] border border-[#DDD8CE] dark:border-[#30383A] text-[#111318] dark:text-[#F0ECE5] rounded-xl px-3 py-2 focus:outline-none focus:ring-1 focus:ring-[#263B37]"
+                className="w-full bg-[#FFFFFF] dark:bg-[#282F26] border border-[#DFE4D9] dark:border-[#454D42] text-[#242922] dark:text-[#F7F5EF] rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-1 focus:ring-[#9CAF88]"
               />
-              <p className="text-[11px] text-[#838780]">
+              <p className="text-[11px] text-[#838A7E]">
                 Only email addresses ending with these domains can register as certified faculty.
               </p>
             </div>
           </div>
 
-          {/* 4. DANGER ZONE: EMERGENCY SYSTEM LOCKDOWN */}
+          {/* 4. FIDO2 / WEBAUTHN BIOMETRIC PASSKEYS */}
+          <div className="bg-[#FFFFFF] dark:bg-[#30382F] border border-[#DFE4D9] dark:border-[#454D42] rounded-2xl p-6 shadow-2xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#DFE4D9] dark:border-[#454D42]">
+              <div className="flex items-center gap-2.5">
+                <Fingerprint className="w-5 h-5 text-[#9CAF88]" />
+                <div>
+                  <h3 className="font-serif text-lg font-bold text-[#242922] dark:text-[#F7F5EF]">
+                    Biometric Passkeys &amp; Phone Authentication
+                  </h3>
+                  <p className="text-xs text-[#536052] dark:text-[#D1D6CA]">
+                    Passwordless FIDO2 credentials linked to physical biometric sensors or phones.
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowPasskeyModal(true)}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#E85D3F] hover:bg-[#CF5037] text-white text-xs font-semibold shadow-2xs cursor-pointer transition-colors"
+              >
+                <Smartphone className="w-3.5 h-3.5" />
+                <span>Pair Phone Passkey</span>
+              </button>
+            </div>
+
+            {/* LIST OF REGISTERED PASSKEYS */}
+            <div className="space-y-2.5">
+              {passkeys.length > 0 ? (
+                passkeys.map((pk) => (
+                  <div
+                    key={pk.id}
+                    className="p-3.5 rounded-xl border border-[#DFE4D9] dark:border-[#454D42] bg-[#EEF1E9]/60 dark:bg-[#282F26] flex items-center justify-between"
+                  >
+                    <div className="flex items-center gap-3">
+                      <KeyRound className="w-4 h-4 text-[#9CAF88]" />
+                      <div>
+                        <div className="text-xs font-bold text-[#242922] dark:text-[#F7F5EF]">
+                          {pk.name}
+                        </div>
+                        <div className="text-[11px] text-[#838A7E] dark:text-[#8E9888]">
+                          {pk.device} · Last used: {pk.lastUsed || 'Recently'}
+                        </div>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleDeletePasskey(pk.id)}
+                      className="p-1.5 text-[#536052] hover:text-[#E85D3F] rounded-lg hover:bg-white dark:hover:bg-[#30382F] transition-colors cursor-pointer"
+                      title="Remove passkey"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))
+              ) : (
+                <div className="p-4 rounded-xl border border-dashed border-[#DFE4D9] dark:border-[#454D42] text-center text-xs text-[#838A7E]">
+                  No passkeys currently paired. Click "Pair Phone Passkey" to scan with your phone camera.
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* 5. DANGER ZONE: EMERGENCY SYSTEM LOCKDOWN */}
           <div className="bg-[#FAF8F4] dark:bg-[#1B2026] border border-[#B3261E]/30 rounded-2xl p-6 shadow-2xs space-y-4">
             <div className="flex items-center gap-2 pb-3 border-b border-[#B3261E]/20 text-[#B3261E] dark:text-[#F87171]">
               <AlertOctagon className="w-4 h-4" />
@@ -284,6 +382,18 @@ export function AdminSettingsPage() {
           </div>
         </div>
       </form>
+
+      {/* BIOMETRIC & PHONE PASSKEY ENROLLMENT MODAL */}
+      <PasskeyModal
+        isOpen={showPasskeyModal}
+        onClose={() => setShowPasskeyModal(false)}
+        mode="register"
+        onSuccess={() => {
+          fetchPasskeys();
+          setFeedback('New biometric passkey successfully registered.');
+          setTimeout(() => setFeedback(''), 4000);
+        }}
+      />
     </AppShell>
   );
 }

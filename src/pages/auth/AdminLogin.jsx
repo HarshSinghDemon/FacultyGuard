@@ -8,11 +8,12 @@
 
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Shield, Mail, ShieldAlert, Loader2, KeyRound } from 'lucide-react';
+import { Shield, Mail, ShieldAlert, Loader2, KeyRound, Fingerprint } from 'lucide-react';
 import { FacultyGuardLogo } from '../../components/common/FacultyGuardLogo.jsx';
 import { ThemeToggle } from '../../components/common/ThemeToggle.jsx';
 import { PasswordInput } from '../../components/common/PasswordInput.jsx';
 import { DecorIcon } from '../../components/common/DecorIcon.jsx';
+import { PasskeyModal } from '../../components/common/PasskeyModal.jsx';
 import { useAuthStore } from '../../shared/store/authStore.js';
 import { apiClient } from '../../shared/api/client.js';
 
@@ -21,6 +22,7 @@ export function AdminLoginPage() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [showPasskeyModal, setShowPasskeyModal] = useState(false);
 
   const { setAuth } = useAuthStore();
   const navigate = useNavigate();
@@ -156,7 +158,7 @@ export function AdminLoginPage() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full py-3 px-6 rounded-xl bg-[#E85D3F] hover:bg-[#D54B2D] text-white text-xs font-semibold transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  className="w-full py-3 px-6 rounded-xl bg-[#E85D3F] hover:bg-[#CF5037] text-white text-xs font-semibold transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                 >
                   {loading ? (
                     <>
@@ -169,6 +171,27 @@ export function AdminLoginPage() {
                       <span>Authorize Administrative Session</span>
                     </>
                   )}
+                </button>
+              </div>
+
+              {/* PASSKEY / PHONE BIOMETRICS OPTION */}
+              <div className="pt-2">
+                <div className="relative flex items-center justify-center py-2">
+                  <div className="absolute inset-0 flex items-center">
+                    <div className="w-full border-t border-[#DFE4D9] dark:border-[#454D42]" />
+                  </div>
+                  <span className="relative bg-[#FFFFFF] dark:bg-[#30382F] px-3 text-[10px] font-mono text-[#838A7E] uppercase">
+                    or biometric
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowPasskeyModal(true)}
+                  className="w-full py-2.5 px-4 rounded-xl border border-[#DFE4D9] dark:border-[#454D42] bg-[#EEF1E9] dark:bg-[#282F26] hover:bg-[#E2ECE0] dark:hover:bg-[#344033] text-[#242922] dark:text-[#F7F5EF] text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                >
+                  <Fingerprint className="w-4 h-4 text-[#9CAF88]" />
+                  <span>Sign In with Passkey / Phone</span>
                 </button>
               </div>
             </form>
@@ -185,8 +208,16 @@ export function AdminLoginPage() {
 
       {/* BOTTOM FOOTER */}
       <div className="max-w-5xl mx-auto w-full text-center pb-2 text-[11px] font-mono text-[#7D8678] dark:text-[#8E9888]">
-        Security Command Console · FG-CAMPUS-NODE-01 · Active Audit Telemetry
+        Security Command Console · Campus Institutional Defense
       </div>
+
+      {/* PASSKEY & PHONE BIOMETRICS MODAL */}
+      <PasskeyModal
+        isOpen={showPasskeyModal}
+        onClose={() => setShowPasskeyModal(false)}
+        mode="login"
+        userEmail={email}
+      />
     </div>
   );
 }

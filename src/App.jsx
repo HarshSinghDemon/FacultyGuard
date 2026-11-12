@@ -23,6 +23,7 @@ import { AdminLoginPage } from './pages/auth/AdminLogin.jsx';
 import { ActivateAccountPage } from './pages/ActivateAccountPage.jsx';
 import { VerifyEmailPage } from './pages/VerifyEmailPage.jsx';
 import { ResetPasswordPage } from './pages/auth/ResetPasswordPage.jsx';
+import { MobilePasskeyPage } from './pages/auth/MobilePasskeyPage.jsx';
 import { ComponentsPage } from './pages/ComponentsPage.jsx';
 
 // Faculty Dashboard Pages
@@ -57,6 +58,7 @@ export default function App() {
               <Route path="/activate" element={<ActivateAccountPage />} />
               <Route path="/verify-email" element={<VerifyEmailPage />} />
               <Route path="/reset-password" element={<ResetPasswordPage />} />
+              <Route path="/auth/passkey-mobile" element={<MobilePasskeyPage />} />
 
               {/* Faculty Portal (Protected) */}
               <Route

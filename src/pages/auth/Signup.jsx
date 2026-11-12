@@ -8,11 +8,12 @@
 
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { User, Mail, Building, ArrowRight, ShieldCheck, AlertCircle, Loader2 } from 'lucide-react';
+import { User, Mail, Building, ArrowRight, ShieldCheck, AlertCircle, Loader2, Fingerprint, Smartphone, KeyRound } from 'lucide-react';
 import { FacultyGuardLogo } from '../../components/common/FacultyGuardLogo.jsx';
 import { ThemeToggle } from '../../components/common/ThemeToggle.jsx';
 import { PasswordInput } from '../../components/common/PasswordInput.jsx';
 import { DecorIcon } from '../../components/common/DecorIcon.jsx';
+import { PasskeyModal } from '../../components/common/PasskeyModal.jsx';
 import { apiClient } from '../../shared/api/client.js';
 import {
   auth,
@@ -30,6 +31,9 @@ export function SignupPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [showPasskeyPrompt, setShowPasskeyPrompt] = useState(false);
+  const [showPasskeyModal, setShowPasskeyModal] = useState(false);
+  const [createdEmail, setCreatedEmail] = useState('');
 
   const navigate = useNavigate();
 
@@ -109,8 +113,9 @@ export function SignupPage() {
         console.warn('Backend sync warning:', syncErr.message);
       }
 
-      // 3. Navigate to dedicated verification screen
-      navigate(`/verify-email?email=${encodeURIComponent(targetEmail)}&sent=true`);
+      // 3. Prompt user for Phone Passkey setup or proceed to verification
+      setCreatedEmail(targetEmail);
+      setShowPasskeyPrompt(true);
     } catch (err) {
       console.error('Registration error:', err);
       let friendly = 'Account registration could not be completed. Please try again.';
@@ -307,7 +312,7 @@ export function SignupPage() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full py-3 px-6 rounded-xl bg-[#9CAF88] hover:bg-[#8A9D76] text-[#242922] font-semibold text-xs shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                  className="w-full py-3 px-6 rounded-xl bg-[#E85D3F] hover:bg-[#CF5037] text-white font-semibold text-xs shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                 >
                   {loading ? (
                     <>
@@ -324,7 +329,7 @@ export function SignupPage() {
               </div>
             </form>
 
-            <div className="pt-3 border-t border-[#DDE2D7] dark:border-[#424A40] text-center text-xs text-[#536052] dark:text-[#CBD2C5]">
+            <div className="pt-3 border-t border-[#DFE4D9] dark:border-[#454D42] text-center text-xs text-[#536052] dark:text-[#CBD2C5]">
               Already registered?{' '}
               <Link to="/login" className="text-[#242922] dark:text-[#F7F5EF] font-semibold hover:underline">
                 Sign in directly
@@ -338,6 +343,68 @@ export function SignupPage() {
       <div className="max-w-5xl mx-auto w-full text-center pb-2 text-[11px] font-mono text-[#7D8678] dark:text-[#8E9888]">
         Faculty Guard Academic Security · Automated Institutional Directory Verification
       </div>
+
+      {/* POST-SIGNUP PASSKEY ENROLLMENT PROMPT */}
+      {showPasskeyPrompt && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#20251F]/60 backdrop-blur-xs animate-in fade-in-50">
+          <div className="w-full max-w-md bg-white dark:bg-[#30382F] rounded-2xl border border-[#DFE4D9] dark:border-[#454D42] shadow-xl p-6 sm:p-7 space-y-5 text-center">
+            <div className="w-14 h-14 rounded-2xl bg-[#EEF1E9] dark:bg-[#282F26] flex items-center justify-center text-[#9CAF88] mx-auto border border-[#DFE4D9] dark:border-[#454D42]">
+              <Fingerprint className="w-7 h-7 text-[#9CAF88]" />
+            </div>
+
+            <div className="space-y-1.5">
+              <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#9CAF88]">
+                ACCOUNT CREATED
+              </span>
+              <h2 className="font-serif text-2xl font-bold text-[#242922] dark:text-[#F7F5EF]">
+                Set Up Phone Passkey
+              </h2>
+              <p className="text-xs text-[#536052] dark:text-[#D1D6CA] leading-relaxed max-w-sm mx-auto">
+                Scan a QR code from your phone camera to pair it as a biometric passkey. In the future, you can sign in instantly using Face ID or fingerprint without typing a password.
+              </p>
+            </div>
+
+            <div className="space-y-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowPasskeyPrompt(false);
+                  setShowPasskeyModal(true);
+                }}
+                className="w-full py-3 px-5 rounded-xl bg-[#E85D3F] hover:bg-[#CF5037] text-white text-xs font-semibold shadow-xs flex items-center justify-center gap-2 cursor-pointer transition-colors"
+              >
+                <Smartphone className="w-4 h-4" />
+                <span>Scan with Phone Camera</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowPasskeyPrompt(false);
+                  navigate(`/verify-email?email=${encodeURIComponent(createdEmail)}&sent=true`);
+                }}
+                className="w-full py-2.5 px-4 rounded-xl border border-[#DFE4D9] dark:border-[#454D42] bg-[#EEF1E9] dark:bg-[#282F26] text-[#536052] dark:text-[#D1D6CA] hover:text-[#242922] text-xs font-medium cursor-pointer transition-colors"
+              >
+                Skip for now &amp; verify email
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* WEBAUTHN & PHONE QR MODAL */}
+      <PasskeyModal
+        isOpen={showPasskeyModal}
+        onClose={() => {
+          setShowPasskeyModal(false);
+          navigate(`/verify-email?email=${encodeURIComponent(createdEmail)}&sent=true`);
+        }}
+        mode="register"
+        userEmail={createdEmail}
+        onSuccess={() => {
+          navigate(`/verify-email?email=${encodeURIComponent(createdEmail)}&sent=true&passkey=ready`);
+        }}
+      />
     </div>
   );
 }
