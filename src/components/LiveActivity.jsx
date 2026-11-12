@@ -1,8 +1,8 @@
 ﻿/**
  * QUIET LIVE ROOM ARCHITECTURE — LIVE ACTIVITY FEED
  * High-contrast telemetry cards with responsive Light & Dark themes.
- * Light Theme: Canvas (#F5F7F3), Card (#FFFFFF), Text (#17251E), Muted (#5B6B60).
- * Dark Theme: Canvas (#151B18), Card (#222E27), Border (#35443A), Light Text (#F0F4EE).
+ * Light Theme: Canvas (#F0ECE5), Card (#FFFFFF), Text (#111318), Muted (#555D59).
+ * Dark Theme: Canvas (#111318), Card (#1B2026), Border (#30383A), Light Text (#F0ECE5).
  */
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
@@ -240,10 +240,10 @@ export function LiveActivity() {
       initial={{ opacity: 0, scale: 0.98 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ duration: 0.28, delay: 0.05, ease: 'easeOut' }}
-      className="lg:col-span-6 bg-[#FFFFFF] dark:bg-[#222E27] border border-[#DCE5DA] dark:border-[#35443A] rounded-2xl p-6 shadow-xs space-y-6 transition-colors"
+      className="lg:col-span-6 bg-[#FFFFFF] dark:bg-[#1B2026] border border-[#DDD8CE] dark:border-[#30383A] rounded-2xl p-6 shadow-xs space-y-6 transition-colors"
     >
       {/* CARD HEADER WITH SAGE/GREEN LIVE PULSE DOT */}
-      <div className="flex items-center justify-between border-b border-[#DCE5DA] dark:border-[#35443A] pb-3.5">
+      <div className="flex items-center justify-between border-b border-[#DDD8CE] dark:border-[#30383A] pb-3.5">
         <div className="flex items-center gap-2.5">
           <div className="relative flex items-center justify-center w-3 h-3">
             <motion.span
@@ -260,14 +260,14 @@ export function LiveActivity() {
                 ease: 'easeInOut',
                 repeat: prefersReducedMotion ? 0 : Infinity
               }}
-              className="w-2 h-2 rounded-full bg-[#237A53] dark:bg-[#78A88B] block"
+              className="w-2 h-2 rounded-full bg-[#237A53] dark:bg-[#7AA88E] block"
             />
           </div>
-          <span className="font-serif font-bold text-base text-[#17251E] dark:text-[#F0F4EE]">
+          <span className="font-heading font-bold font-bold text-base text-[#111318] dark:text-[#F0ECE5]">
             Live telemetry stream
           </span>
         </div>
-        <span className="text-[11px] text-[#5B6B60] dark:text-[#B2C0B5] font-semibold tracking-wide uppercase">
+        <span className="text-[11px] text-[#555D59] dark:text-[#BBB9B0] font-semibold tracking-wide uppercase">
           Real-time inference
         </span>
       </div>
@@ -291,7 +291,7 @@ export function LiveActivity() {
       </div>
 
       {/* BOTTOM SECTION: SCORE GAUGE & SHAP ATTRIBUTION */}
-      <div className="pt-4 border-t border-[#DCE5DA] dark:border-[#35443A] space-y-4">
+      <div className="pt-4 border-t border-[#DDD8CE] dark:border-[#30383A] space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3.5">
             <animated.div style={scoreSpring} className="flex-shrink-0">
@@ -302,10 +302,10 @@ export function LiveActivity() {
               />
             </animated.div>
             <div>
-              <div className="font-serif font-bold text-sm text-[#17251E] dark:text-[#F0F4EE]">
+              <div className="font-heading font-bold font-bold text-sm text-[#111318] dark:text-[#F0ECE5]">
                 Top incident score: {displayedScore || currentTopEvent?.riskScore || 91} / 100
               </div>
-              <div className="text-[11px] text-[#5B6B60] dark:text-[#B2C0B5] mt-0.5">
+              <div className="text-[11px] text-[#555D59] dark:text-[#BBB9B0] mt-0.5">
                 Calibrated Anomaly Score · High suspicion threshold active
               </div>
             </div>
@@ -323,7 +323,7 @@ export function LiveActivity() {
 
         {/* SHAP CHART WITH REFLOWING BARS */}
         <div className="space-y-3 pt-2">
-          <h4 className="text-xs font-serif font-bold text-[#17251E] dark:text-[#F0F4EE] uppercase tracking-wider">
+          <h4 className="text-xs font-heading font-bold font-bold text-[#111318] dark:text-[#F0ECE5] uppercase tracking-wider">
             Feature Attribution Breakdown ({displayedScore || currentTopEvent?.riskScore || 91})
           </h4>
 
@@ -346,14 +346,14 @@ export function LiveActivity() {
                         isPositive ? 'bg-[#B3261E] dark:bg-[#F87171]' : 'bg-[#237A53] dark:bg-[#4ADE80]'
                       }`}
                     />
-                    <span className="text-[#17251E] dark:text-[#F0F4EE] truncate font-medium">
+                    <span className="text-[#111318] dark:text-[#F0ECE5] truncate font-medium">
                       {item.label}
                     </span>
                   </div>
 
                   {/* Dual-Direction Reflowing Bar */}
-                  <div className="w-28 sm:w-36 h-4 flex items-center justify-center relative flex-shrink-0 bg-[#EAF0E7] dark:bg-[#1C2721] rounded-sm overflow-hidden border border-[#DCE5DA]/50 dark:border-[#35443A]">
-                    <div className="absolute left-1/2 top-0 bottom-0 w-[1px] bg-[#DCE5DA] dark:bg-[#35443A] z-10" />
+                  <div className="w-28 sm:w-36 h-4 flex items-center justify-center relative flex-shrink-0 bg-[#E8E4DA] dark:bg-[#1C2721] rounded-sm overflow-hidden border border-[#DDD8CE]/50 dark:border-[#30383A]">
+                    <div className="absolute left-1/2 top-0 bottom-0 w-[1px] bg-[#DDD8CE] dark:bg-[#30383A] z-10" />
 
                     {/* Mitigating Effect (Forest green bar to left) */}
                     <div className="w-1/2 h-full flex justify-end items-center pr-0.5 overflow-hidden">
@@ -397,7 +397,7 @@ export function LiveActivity() {
             })}
           </div>
 
-          <div className="flex items-center justify-between text-[10px] text-[#5B6B60] dark:text-[#B2C0B5] pt-1">
+          <div className="flex items-center justify-between text-[10px] text-[#555D59] dark:text-[#BBB9B0] pt-1">
             <span>Red bars raised suspicion · Green bars mitigated risk</span>
           </div>
         </div>
@@ -436,10 +436,10 @@ function LiveEventRow({ event, isSelected, onSelect, prefersReducedMotion }) {
         onMouseLeave={() => setIsHovered(false)}
         className={`p-3.5 rounded-xl border cursor-pointer select-none transition-all overflow-hidden ${
           isSelected
-            ? 'bg-[#EAF0E7] dark:bg-[#1C2721] border-[#245B45]/40 dark:border-[#78A88B]/50 shadow-xs'
+            ? 'bg-[#E8E4DA] dark:bg-[#1C2721] border-[#263B37]/40 dark:border-[#7AA88E]/50 shadow-xs'
             : isHovered
-            ? 'bg-[#F5F7F3] dark:bg-[#2A372E] border-[#DCE5DA] dark:border-[#35443A]'
-            : 'bg-[#FFFFFF] dark:bg-[#222E27] border-[#DCE5DA] dark:border-[#35443A]'
+            ? 'bg-[#F0ECE5] dark:bg-[#2A372E] border-[#DDD8CE] dark:border-[#30383A]'
+            : 'bg-[#FFFFFF] dark:bg-[#1B2026] border-[#DDD8CE] dark:border-[#30383A]'
         }`}
       >
         <div className="flex items-start justify-between gap-3">
@@ -448,20 +448,20 @@ function LiveEventRow({ event, isSelected, onSelect, prefersReducedMotion }) {
               <RiskMark type={event.riskLevel === 'High risk' ? 'high' : 'elevated'} />
             </div>
             <div className="min-w-0">
-              <div className="text-xs font-bold text-[#17251E] dark:text-[#F0F4EE] truncate">
+              <div className="text-xs font-bold text-[#111318] dark:text-[#F0ECE5] truncate">
                 {event.title}
               </div>
-              <div className="text-[11px] text-[#5B6B60] dark:text-[#B2C0B5] mt-0.5">
+              <div className="text-[11px] text-[#555D59] dark:text-[#BBB9B0] mt-0.5">
                 {event.subtitle.split('·')[0].trim()} · {relativeTime}
               </div>
             </div>
           </div>
 
           <span
-            className={`font-serif font-bold text-sm flex-shrink-0 pl-2 ${
+            className={`font-heading font-bold font-bold text-sm flex-shrink-0 pl-2 ${
               event.riskScore >= 70
                 ? 'text-[#B3261E] dark:text-[#F87171]'
-                : 'text-[#17251E] dark:text-[#F0F4EE]'
+                : 'text-[#111318] dark:text-[#F0ECE5]'
             }`}
           >
             {event.riskScore}
@@ -481,13 +481,13 @@ function LiveEventRow({ event, isSelected, onSelect, prefersReducedMotion }) {
           }}
           className="overflow-hidden"
         >
-          <div className="mt-2.5 pt-2 border-t border-[#DCE5DA] dark:border-[#35443A] grid grid-cols-1 sm:grid-cols-2 gap-2 text-[10px]">
-            <div className="flex items-center gap-1.5 truncate text-[#5B6B60] dark:text-[#B2C0B5]">
-              <Globe className="w-3 h-3 text-[#87948A] flex-shrink-0" />
-              <span className="font-mono text-[#17251E] dark:text-[#F0F4EE]">{event.ip || '185.220.101.5'}</span>
+          <div className="mt-2.5 pt-2 border-t border-[#DDD8CE] dark:border-[#30383A] grid grid-cols-1 sm:grid-cols-2 gap-2 text-[10px]">
+            <div className="flex items-center gap-1.5 truncate text-[#555D59] dark:text-[#BBB9B0]">
+              <Globe className="w-3 h-3 text-[#838780] flex-shrink-0" />
+              <span className="font-mono text-[#111318] dark:text-[#F0ECE5]">{event.ip || '185.220.101.5'}</span>
             </div>
-            <div className="flex items-center gap-1.5 truncate text-[#5B6B60] dark:text-[#B2C0B5]">
-              <Laptop className="w-3 h-3 text-[#87948A] flex-shrink-0" />
+            <div className="flex items-center gap-1.5 truncate text-[#555D59] dark:text-[#BBB9B0]">
+              <Laptop className="w-3 h-3 text-[#838780] flex-shrink-0" />
               <span className="truncate">{event.device || 'Chrome · Windows · Kolkata'}</span>
             </div>
           </div>

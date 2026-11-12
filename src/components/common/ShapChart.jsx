@@ -1,6 +1,6 @@
 ﻿/**
  * LAYER 1 — PRESENTATION SHAP EXPLANATION CHART
- * Palette: Deep Wine (#590907) for suspicion raisers, Muted Sage (#A5A79B) for reassuring factors, Warm Sand (#E8D2B5) accents.
+ * Palette: Deep Wine (#590907) for suspicion raisers, Muted Sage (#7AA88E) for reassuring factors, Warm Sand (#C7A86B) accents.
  */
 
 import React, { useRef } from 'react';
@@ -26,15 +26,15 @@ export function ShapChart({
     <div ref={containerRef} className={`space-y-4 ${className}`}>
       {title && (
         <div className="flex items-center justify-between">
-          <h4 className="text-sm font-serif font-bold text-[#292420] dark:text-[#F5EDE3] tracking-tight">{title}</h4>
-          <span className="text-[11px] text-[#746C63] dark:text-[#C5B8AA] font-medium hidden sm:inline">
+          <h4 className="text-sm font-heading font-bold font-bold text-[#111318] dark:text-[#F5EDE3] tracking-tight">{title}</h4>
+          <span className="text-[11px] text-[#555D59] dark:text-[#C5B8AA] font-medium hidden sm:inline">
             Feature Influence
           </span>
         </div>
       )}
 
       {/* Feature Rows */}
-      <div className="space-y-3 bg-[#FFFCF7] dark:bg-[#38302C] p-4 rounded-xl border border-[#DED8CF] dark:border-[#514640] shadow-2xs">
+      <div className="space-y-3 bg-[#FFFCF7] dark:bg-[#1B2026] p-4 rounded-xl border border-[#DED8CF] dark:border-[#30383A] shadow-2xs">
         {features.map((item, idx) => {
           const isPositive = item.direction === 'positive' || (item.weight || 0) > 0;
           const absWeight = Math.abs(item.weight || 0);
@@ -51,7 +51,7 @@ export function ShapChart({
                   }`}
                   title={isPositive ? 'Raised suspicion (Wine)' : 'Reassuring factor (Sage)'}
                 />
-                <span className="text-[#292420] dark:text-[#E8D2B5] truncate font-normal">
+                <span className="text-[#111318] dark:text-[#C7A86B] truncate font-normal">
                   {item.label}
                 </span>
               </div>
@@ -99,12 +99,12 @@ export function ShapChart({
 
       {/* Plain-English synthesis */}
       {showPlainEnglish && (
-        <div className="p-3.5 rounded-xl bg-[#F7F4EE] dark:bg-[#423933] border border-[#DED8CF] dark:border-[#514640] text-xs space-y-1">
-          <div className="flex items-center gap-1.5 font-semibold text-[#590907] dark:text-[#E8D2B5]">
+        <div className="p-3.5 rounded-xl bg-[#F0ECE5] dark:bg-[#423933] border border-[#DED8CF] dark:border-[#30383A] text-xs space-y-1">
+          <div className="flex items-center gap-1.5 font-semibold text-[#590907] dark:text-[#C7A86B]">
             <Sparkles className="w-3.5 h-3.5 flex-shrink-0" />
             <span>Plain-English Interpretation</span>
           </div>
-          <p className="text-[#746C63] dark:text-[#C5B8AA] leading-relaxed">
+          <p className="text-[#555D59] dark:text-[#C5B8AA] leading-relaxed">
             {features.find(f => (f.weight || 0) > 0.25)?.label
               ? `Main concern: "${features.find(f => (f.weight || 0) > 0.25).label}". This significantly elevated the risk score.`
               : 'Activity features have been weighted and calibrated against departmental baseline behaviour.'}

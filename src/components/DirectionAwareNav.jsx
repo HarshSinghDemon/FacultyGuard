@@ -1,8 +1,8 @@
 ﻿/**
  * LAYER 1 — PRESENTATION DIRECTION-AWARE HORIZONTAL NAVBAR
  * Institutional Intelligence Aesthetic — Quiet Luxury × Academic Authority × Modern Enterprise SaaS
- * Light Palette: Background (#F5F7F3), Card (#FFFFFF), Primary Green (#245B45), Border (#DCE5DA), Text (#17251E).
- * Dark Palette: Background (#151B18), Card (#222E27), Primary Green (#78A88B), Border (#35443A), Text (#F0F4EE).
+ * Light Palette: Background (#F0ECE5), Card (#FFFFFF), Primary Green (#263B37), Border (#DDD8CE), Text (#111318).
+ * Dark Palette: Background (#111318), Card (#1B2026), Primary Green (#7AA88E), Border (#30383A), Text (#F0ECE5).
  * Orchestration:
  * - Direction-aware pill expansion on hover.
  * - Sticky top bar with glassmorphism blur.
@@ -61,10 +61,10 @@ function NavItem({ link, isActive, prefersReducedMotion }) {
       onClick={handleClick}
       className={`relative px-4 py-2 rounded-full cursor-pointer select-none text-xs sm:text-sm font-semibold transition-colors duration-200 ${
         isActive
-          ? 'text-[#245B45] dark:text-[#78A88B]'
+          ? 'text-[#263B37] dark:text-[#7AA88E]'
           : hovered
-          ? 'text-[#17251E] dark:text-[#F0F4EE]'
-          : 'text-[#5B6B60] dark:text-[#B2C0B5]'
+          ? 'text-[#111318] dark:text-[#F0ECE5]'
+          : 'text-[#555D59] dark:text-[#BBB9B0]'
       }`}
     >
       {/* DIRECTION-AWARE HOVER / ACTIVE HIGHLIGHT PILL */}
@@ -78,7 +78,7 @@ function NavItem({ link, isActive, prefersReducedMotion }) {
           duration: prefersReducedMotion ? 0.01 : 0.22,
           ease: [0.76, 0, 0.24, 1],
         }}
-        className="dark:bg-[#78A88B]/20 bg-[#245B45]/10"
+        className="dark:bg-[#7AA88E]/20 bg-[#263B37]/10"
         style={{
           position: 'absolute',
           inset: 0,
@@ -123,7 +123,7 @@ export default function DirectionAwareNav() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 w-full transition-colors duration-200 bg-[#F5F7F3]/90 dark:bg-[#151B18]/90 backdrop-blur-md border-b border-[#DCE5DA] dark:border-[#35443A]">
+      <header className="sticky top-0 z-50 w-full transition-colors duration-200 bg-[#F0ECE5]/90 dark:bg-[#111318]/90 backdrop-blur-md border-b border-[#DDD8CE] dark:border-[#30383A]">
         <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between gap-4">
           {/* Left: Brand Logo */}
           <Link to="/" className="flex items-center gap-2 select-none cursor-pointer flex-shrink-0" aria-label="Faculty Guard Home">
@@ -136,11 +136,11 @@ export default function DirectionAwareNav() {
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
-              className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FFFFFF] dark:bg-[#222E27] border border-[#DCE5DA] dark:border-[#35443A] text-[#87948A] dark:text-[#849489] hover:text-[#17251E] dark:hover:text-[#F0F4EE] text-xs font-medium shadow-2xs transition-all cursor-pointer"
+              className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FFFFFF] dark:bg-[#1B2026] border border-[#DDD8CE] dark:border-[#30383A] text-[#838780] dark:text-[#767E80] hover:text-[#111318] dark:hover:text-[#F0ECE5] text-xs font-medium shadow-2xs transition-all cursor-pointer"
             >
-              <Search className="w-3.5 h-3.5 text-[#245B45] dark:text-[#78A88B]" />
+              <Search className="w-3.5 h-3.5 text-[#263B37] dark:text-[#7AA88E]" />
               <span className="hidden sm:inline">Search repository...</span>
-              <kbd className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-[#EAF0E7] dark:bg-[#2B3A31] text-[10px] text-[#17251E] dark:text-[#F0F4EE] font-mono">
+              <kbd className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-[#E8E4DA] dark:bg-[#232A30] text-[10px] text-[#111318] dark:text-[#F0ECE5] font-mono">
                 Ctrl K
               </kbd>
             </button>
@@ -160,7 +160,7 @@ export default function DirectionAwareNav() {
               })}
             </nav>
 
-            <div className="pl-3 border-l border-[#DCE5DA] dark:border-[#35443A]">
+            <div className="pl-3 border-l border-[#DDD8CE] dark:border-[#30383A]">
               <ThemeToggle variant="icon" />
             </div>
           </div>

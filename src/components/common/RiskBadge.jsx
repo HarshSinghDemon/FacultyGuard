@@ -21,7 +21,7 @@ export function RiskMark({ type = 'normal', label = '', className = '' }) {
       <span className="inline-block w-2 h-2 rounded-xs bg-[#B3261E] dark:bg-[#F87171]" />
     ),
     resolved: (
-      <span className="inline-block w-2 h-2 rounded-full border border-[#87948A]" />
+      <span className="inline-block w-2 h-2 rounded-full border border-[#838780]" />
     ),
     active: (
       <span className="inline-block w-2 h-2 rounded-full bg-[#237A53] dark:bg-[#4ADE80]" />
@@ -32,7 +32,7 @@ export function RiskMark({ type = 'normal', label = '', className = '' }) {
   };
 
   return (
-    <span className={`inline-flex items-center gap-1.5 text-xs text-[#17251E] dark:text-[#F0F4EE] whitespace-nowrap select-none ${className}`}>
+    <span className={`inline-flex items-center gap-1.5 text-xs text-[#111318] dark:text-[#F0ECE5] whitespace-nowrap select-none ${className}`}>
       {glyphs[type] || glyphs.normal}
       {label && <span className="font-medium">{label}</span>}
     </span>
@@ -60,8 +60,8 @@ export function RiskPill({ level = 'Normal', count, className = '' }) {
     dotColor = 'bg-[#315F8B] dark:bg-[#60A5FA]';
   } else if (norm.includes('resolved')) {
     styles =
-      'bg-[#F5F7F3] text-[#87948A] border border-[#DCE5DA] dark:bg-[#222E27] dark:text-[#849489] dark:border-[#35443A]';
-    dotColor = 'bg-[#87948A]';
+      'bg-[#F0ECE5] text-[#838780] border border-[#DDD8CE] dark:bg-[#1B2026] dark:text-[#767E80] dark:border-[#30383A]';
+    dotColor = 'bg-[#838780]';
   }
 
   return (
@@ -79,7 +79,7 @@ export function CategoryBadge({ category = 'Other', className = '' }) {
   const norm = (category || '').toLowerCase();
 
   let styles =
-    'bg-[#EAF0E7] text-[#17251E] border border-[#DCE5DA] dark:bg-[#1C2721] dark:text-[#F0F4EE] dark:border-[#35443A]';
+    'bg-[#E8E4DA] text-[#111318] border border-[#DDD8CE] dark:bg-[#1C2721] dark:text-[#F0ECE5] dark:border-[#30383A]';
 
   if (norm.includes('exam')) {
     styles =

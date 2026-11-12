@@ -170,21 +170,21 @@ export function AdminDocumentsPage() {
   }, [documents, selectedDept, selectedCategory, selectedFolder, selectedFormat, selectedStatus, searchTerm]);
 
   return (
-    <div className="flex min-h-screen bg-[#F5F7F3] dark:bg-[#151B18] text-[#17251E] dark:text-[#F0F4EE] transition-colors">
+    <div className="flex min-h-screen bg-[#F0ECE5] dark:bg-[#111318] text-[#111318] dark:text-[#F0ECE5] transition-colors">
       <Sidebar role="admin" />
 
       <main className="flex-1 p-6 sm:p-10 max-w-7xl overflow-y-auto space-y-6 t-page-enter">
         {/* HEADER SECTION */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#DCE5DA] dark:border-[#35443A]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#DDD8CE] dark:border-[#30383A]">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EAF0E7] dark:bg-[#222E27] text-[#17251E] dark:text-[#F0F4EE] text-[11px] font-bold uppercase tracking-wider mb-2 border border-[#DCE5DA] dark:border-[#35443A]">
-              <Archive className="w-3.5 h-3.5 text-[#245B45] dark:text-[#78A88B]" />
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E8E4DA] dark:bg-[#1B2026] text-[#111318] dark:text-[#F0ECE5] text-[11px] font-bold uppercase tracking-wider mb-2 border border-[#DDD8CE] dark:border-[#30383A]">
+              <Archive className="w-3.5 h-3.5 text-[#263B37] dark:text-[#7AA88E]" />
               <span>Campus Vault Oversight</span>
             </div>
-            <h1 className="font-serif text-3xl sm:text-4xl font-bold tracking-tight text-[#17251E] dark:text-[#F0F4EE]">
+            <h1 className="font-heading font-bold text-3xl sm:text-4xl font-bold tracking-tight text-[#111318] dark:text-[#F0ECE5]">
               All Institutional Documents
             </h1>
-            <p className="text-sm text-[#5B6B60] dark:text-[#B2C0B5] mt-1">
+            <p className="text-sm text-[#555D59] dark:text-[#BBB9B0] mt-1">
               Global repository inventory, cryptographic access states, and emergency quarantine enforcement.
             </p>
           </div>
@@ -218,36 +218,36 @@ export function AdminDocumentsPage() {
         )}
 
         {/* SEARCH & FILTERS BAR */}
-        <div className="bg-[#FFFFFF] dark:bg-[#222E27] p-5 rounded-2xl border border-[#DCE5DA] dark:border-[#35443A] shadow-xs space-y-4">
+        <div className="bg-[#FFFFFF] dark:bg-[#1B2026] p-5 rounded-2xl border border-[#DDD8CE] dark:border-[#30383A] shadow-xs space-y-4">
           <div className="relative">
-            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#87948A] dark:text-[#849489]" />
+            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#838780] dark:text-[#767E80]" />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Filter by title, keyword, checksum, or uploader across all university departments..."
-              className="w-full pl-9 pr-9 py-2.5 rounded-xl border border-[#DCE5DA] dark:border-[#35443A] text-xs text-[#17251E] dark:text-[#F0F4EE] bg-[#F5F7F3] dark:bg-[#1C2721] focus:outline-none focus:border-[#245B45] dark:focus:border-[#78A88B] focus:ring-1 focus:ring-[#245B45] transition-colors"
+              className="w-full pl-9 pr-9 py-2.5 rounded-xl border border-[#DDD8CE] dark:border-[#30383A] text-xs text-[#111318] dark:text-[#F0ECE5] bg-[#F0ECE5] dark:bg-[#1C2721] focus:outline-none focus:border-[#263B37] dark:focus:border-[#7AA88E] focus:ring-1 focus:ring-[#263B37] transition-colors"
             />
             {searchTerm && (
               <button
                 onClick={() => setSearchTerm('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#87948A] hover:text-[#17251E] dark:hover:text-[#F0F4EE] cursor-pointer"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#838780] hover:text-[#111318] dark:hover:text-[#F0ECE5] cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 pt-2 border-t border-[#DCE5DA]/60 dark:border-[#35443A]">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 pt-2 border-t border-[#DDD8CE]/60 dark:border-[#30383A]">
             {/* Department */}
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-[#87948A] dark:text-[#849489] mb-1">
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-[#838780] dark:text-[#767E80] mb-1">
                 Department
               </label>
               <select
                 value={selectedDept}
                 onChange={(e) => setSelectedDept(e.target.value)}
-                className="w-full px-2.5 py-1.5 rounded-lg border border-[#DCE5DA] dark:border-[#35443A] text-xs text-[#17251E] dark:text-[#F0F4EE] bg-[#FFFFFF] dark:bg-[#1C2721] focus:outline-none focus:border-[#245B45] cursor-pointer"
+                className="w-full px-2.5 py-1.5 rounded-lg border border-[#DDD8CE] dark:border-[#30383A] text-xs text-[#111318] dark:text-[#F0ECE5] bg-[#FFFFFF] dark:bg-[#1C2721] focus:outline-none focus:border-[#263B37] cursor-pointer"
               >
                 {departments.map(d => (
                   <option key={d} value={d}>{d}</option>
@@ -257,13 +257,13 @@ export function AdminDocumentsPage() {
 
             {/* Category */}
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-[#87948A] dark:text-[#849489] mb-1">
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-[#838780] dark:text-[#767E80] mb-1">
                 Category
               </label>
               <select
                 value={selectedCategory}
                 onChange={(e) => setSelectedCategory(e.target.value)}
-                className="w-full px-2.5 py-1.5 rounded-lg border border-[#DCE5DA] dark:border-[#35443A] text-xs text-[#17251E] dark:text-[#F0F4EE] bg-[#FFFFFF] dark:bg-[#1C2721] focus:outline-none focus:border-[#245B45] cursor-pointer"
+                className="w-full px-2.5 py-1.5 rounded-lg border border-[#DDD8CE] dark:border-[#30383A] text-xs text-[#111318] dark:text-[#F0ECE5] bg-[#FFFFFF] dark:bg-[#1C2721] focus:outline-none focus:border-[#263B37] cursor-pointer"
               >
                 <option value="All">All Categories</option>
                 {categories.map(c => (
@@ -274,13 +274,13 @@ export function AdminDocumentsPage() {
 
             {/* Folder */}
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-[#87948A] dark:text-[#849489] mb-1">
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-[#838780] dark:text-[#767E80] mb-1">
                 Folder
               </label>
               <select
                 value={selectedFolder}
                 onChange={(e) => setSelectedFolder(e.target.value)}
-                className="w-full px-2.5 py-1.5 rounded-lg border border-[#DCE5DA] dark:border-[#35443A] text-xs text-[#17251E] dark:text-[#F0F4EE] bg-[#FFFFFF] dark:bg-[#1C2721] focus:outline-none focus:border-[#245B45] cursor-pointer"
+                className="w-full px-2.5 py-1.5 rounded-lg border border-[#DDD8CE] dark:border-[#30383A] text-xs text-[#111318] dark:text-[#F0ECE5] bg-[#FFFFFF] dark:bg-[#1C2721] focus:outline-none focus:border-[#263B37] cursor-pointer"
               >
                 <option value="All">All Folders</option>
                 {folders.map(f => (
@@ -291,13 +291,13 @@ export function AdminDocumentsPage() {
 
             {/* File Format */}
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-[#87948A] dark:text-[#849489] mb-1">
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-[#838780] dark:text-[#767E80] mb-1">
                 Format
               </label>
               <select
                 value={selectedFormat}
                 onChange={(e) => setSelectedFormat(e.target.value)}
-                className="w-full px-2.5 py-1.5 rounded-lg border border-[#DCE5DA] dark:border-[#35443A] text-xs text-[#17251E] dark:text-[#F0F4EE] bg-[#FFFFFF] dark:bg-[#1C2721] focus:outline-none focus:border-[#245B45] cursor-pointer"
+                className="w-full px-2.5 py-1.5 rounded-lg border border-[#DDD8CE] dark:border-[#30383A] text-xs text-[#111318] dark:text-[#F0ECE5] bg-[#FFFFFF] dark:bg-[#1C2721] focus:outline-none focus:border-[#263B37] cursor-pointer"
               >
                 {formats.map(fmt => (
                   <option key={fmt} value={fmt}>{fmt}</option>
@@ -307,13 +307,13 @@ export function AdminDocumentsPage() {
 
             {/* Quarantine Status */}
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-[#87948A] dark:text-[#849489] mb-1">
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-[#838780] dark:text-[#767E80] mb-1">
                 Vault Status
               </label>
               <select
                 value={selectedStatus}
                 onChange={(e) => setSelectedStatus(e.target.value)}
-                className="w-full px-2.5 py-1.5 rounded-lg border border-[#DCE5DA] dark:border-[#35443A] text-xs text-[#17251E] dark:text-[#F0F4EE] bg-[#FFFFFF] dark:bg-[#1C2721] focus:outline-none focus:border-[#245B45] cursor-pointer"
+                className="w-full px-2.5 py-1.5 rounded-lg border border-[#DDD8CE] dark:border-[#30383A] text-xs text-[#111318] dark:text-[#F0ECE5] bg-[#FFFFFF] dark:bg-[#1C2721] focus:outline-none focus:border-[#263B37] cursor-pointer"
               >
                 <option value="All">All Statuses</option>
                 <option value="active">Active & Encrypted</option>
@@ -325,10 +325,10 @@ export function AdminDocumentsPage() {
         </div>
 
         {/* DOCUMENTS TABLE */}
-        <div className="bg-[#FFFFFF] dark:bg-[#222E27] rounded-2xl border border-[#DCE5DA] dark:border-[#35443A] shadow-xs overflow-hidden">
+        <div className="bg-[#FFFFFF] dark:bg-[#1B2026] rounded-2xl border border-[#DDD8CE] dark:border-[#30383A] shadow-xs overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#F5F7F3] dark:bg-[#1C2721] text-[#5B6B60] dark:text-[#B2C0B5] font-semibold border-b border-[#DCE5DA] dark:border-[#35443A] uppercase tracking-wider text-[11px]">
+              <thead className="bg-[#F0ECE5] dark:bg-[#1C2721] text-[#555D59] dark:text-[#BBB9B0] font-semibold border-b border-[#DDD8CE] dark:border-[#30383A] uppercase tracking-wider text-[11px]">
                 <tr>
                   <th className="px-5 py-3.5">Document Title</th>
                   <th className="px-5 py-3.5">Department</th>
@@ -339,10 +339,10 @@ export function AdminDocumentsPage() {
                   <th className="px-5 py-3.5 text-right">Administrative Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#DCE5DA]/50 dark:divide-[#35443A]">
+              <tbody className="divide-y divide-[#DDD8CE]/50 dark:divide-[#30383A]">
                 {filteredDocs.length === 0 ? (
                   <tr>
-                    <td colSpan="7" className="px-5 py-12 text-center text-[#87948A] dark:text-[#849489]">
+                    <td colSpan="7" className="px-5 py-12 text-center text-[#838780] dark:text-[#767E80]">
                       No institutional documents matched your filters.
                     </td>
                   </tr>
@@ -355,38 +355,38 @@ export function AdminDocumentsPage() {
                         className={`transition-colors ${
                           isQuarantined
                             ? 'bg-[#FCE9E7]/50 dark:bg-[#3A1A18]/50 hover:bg-[#FCE9E7]/70'
-                            : 'hover:bg-[#F5F7F3] dark:hover:bg-[#151B18]/50'
+                            : 'hover:bg-[#F0ECE5] dark:hover:bg-[#111318]/50'
                         }`}
                       >
-                        <td className="px-5 py-4 font-semibold text-[#17251E] dark:text-[#F0F4EE] whitespace-nowrap">
+                        <td className="px-5 py-4 font-semibold text-[#111318] dark:text-[#F0ECE5] whitespace-nowrap">
                           <div className="flex items-center gap-2.5">
-                            <div className="p-1.5 rounded-lg bg-[#EAF0E7] dark:bg-[#2B3A31] text-[#245B45] dark:text-[#78A88B]">
+                            <div className="p-1.5 rounded-lg bg-[#E8E4DA] dark:bg-[#232A30] text-[#263B37] dark:text-[#7AA88E]">
                               <FileText className="w-4 h-4" />
                             </div>
                             <div>
                               <div className="font-semibold">{doc.title}</div>
-                              <div className="text-[10px] text-[#87948A] dark:text-[#849489] font-mono">
+                              <div className="text-[10px] text-[#838780] dark:text-[#767E80] font-mono">
                                 {doc.checksum ? doc.checksum.substring(0, 20) + '...' : 'AES-256'}
                               </div>
                             </div>
                           </div>
                         </td>
-                        <td className="px-5 py-4 text-[#5B6B60] dark:text-[#B2C0B5] whitespace-nowrap">
+                        <td className="px-5 py-4 text-[#555D59] dark:text-[#BBB9B0] whitespace-nowrap">
                           <span className="inline-flex items-center gap-1 font-medium">
-                            <Building2 className="w-3.5 h-3.5 text-[#87948A] dark:text-[#849489]" />
+                            <Building2 className="w-3.5 h-3.5 text-[#838780] dark:text-[#767E80]" />
                             <span>{doc.department}</span>
                           </span>
                         </td>
                         <td className="px-5 py-4 whitespace-nowrap">
                           <CategoryBadge category={doc.category} />
                         </td>
-                        <td className="px-5 py-4 text-[#5B6B60] dark:text-[#B2C0B5] whitespace-nowrap">
+                        <td className="px-5 py-4 text-[#555D59] dark:text-[#BBB9B0] whitespace-nowrap">
                           <span className="inline-flex items-center gap-1 text-[11px] font-medium">
-                            <Folder className="w-3.5 h-3.5 text-[#245B45] dark:text-[#78A88B]" />
+                            <Folder className="w-3.5 h-3.5 text-[#263B37] dark:text-[#7AA88E]" />
                             <span>{doc.folder || 'Unassigned'}</span>
                           </span>
                         </td>
-                        <td className="px-5 py-4 text-[#5B6B60] dark:text-[#B2C0B5] whitespace-nowrap">
+                        <td className="px-5 py-4 text-[#555D59] dark:text-[#BBB9B0] whitespace-nowrap">
                           {doc.ownerName}
                         </td>
                         <td className="px-5 py-4 whitespace-nowrap">
@@ -408,7 +408,7 @@ export function AdminDocumentsPage() {
                               type="button"
                               onClick={() => handleReEncrypt(doc.id)}
                               title="Force Re-encryption"
-                              className="px-2.5 py-1 rounded-lg border border-[#DCE5DA] dark:border-[#35443A] bg-[#FFFFFF] dark:bg-[#1C2721] hover:bg-[#EAF0E7] dark:hover:bg-[#2B3A31] text-[11px] font-semibold text-[#5B6B60] dark:text-[#B2C0B5] transition-colors cursor-pointer inline-flex items-center gap-1"
+                              className="px-2.5 py-1 rounded-lg border border-[#DDD8CE] dark:border-[#30383A] bg-[#FFFFFF] dark:bg-[#1C2721] hover:bg-[#E8E4DA] dark:hover:bg-[#232A30] text-[11px] font-semibold text-[#555D59] dark:text-[#BBB9B0] transition-colors cursor-pointer inline-flex items-center gap-1"
                             >
                               <RefreshCw className="w-3 h-3" />
                               <span>Re-seal</span>
@@ -418,7 +418,7 @@ export function AdminDocumentsPage() {
                               onClick={() => handleToggleQuarantine(doc.id, doc.status)}
                               className={`px-3 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
                                 isQuarantined
-                                  ? 'bg-[#E5F4EB] hover:bg-[#DCE5DA] text-[#237A53] dark:bg-[#163023] dark:text-[#4ADE80]'
+                                  ? 'bg-[#E5F4EB] hover:bg-[#DDD8CE] text-[#237A53] dark:bg-[#163023] dark:text-[#4ADE80]'
                                   : 'bg-[#FCE9E7] hover:bg-[#F9D6D2] text-[#B3261E] dark:bg-[#3A1A18] dark:text-[#F87171]'
                               }`}
                             >
@@ -442,7 +442,7 @@ export function AdminDocumentsPage() {
               <div className="flex items-center justify-between pb-3 border-b border-[#D8E2D3] dark:border-[#2C4234]">
                 <div className="flex items-center gap-2">
                   <Tag className="w-5 h-5 text-[#1F4D3A] dark:text-[#D5E6D8]" />
-                  <h3 className="font-serif text-lg font-bold text-[#1C2B22] dark:text-[#F1F6F2]">
+                  <h3 className="font-heading font-bold text-lg font-bold text-[#1C2B22] dark:text-[#F1F6F2]">
                     Document Categories
                   </h3>
                 </div>
@@ -508,7 +508,7 @@ export function AdminDocumentsPage() {
               <div className="flex items-center justify-between pb-3 border-b border-[#D8E2D3] dark:border-[#2C4234]">
                 <div className="flex items-center gap-2">
                   <Folder className="w-5 h-5 text-[#1F4D3A] dark:text-[#D5E6D8]" />
-                  <h3 className="font-serif text-lg font-bold text-[#1C2B22] dark:text-[#F1F6F2]">
+                  <h3 className="font-heading font-bold text-lg font-bold text-[#1C2B22] dark:text-[#F1F6F2]">
                     Repository Folders
                   </h3>
                 </div>

@@ -219,7 +219,7 @@ export function Skiper67VideoPlayer({
           <div className="inline-block px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-md text-white text-[11px] font-medium tracking-wide uppercase mb-1.5 border border-white/20">
             Detection Walkthrough
           </div>
-          <h3 className="font-serif text-lg sm:text-xl md:text-2xl font-bold text-white leading-tight">
+          <h3 className="font-heading font-bold text-lg sm:text-xl md:text-2xl font-bold text-white leading-tight">
             {title}
           </h3>
           <p className="text-white/80 text-xs sm:text-sm mt-0.5 max-w-xl line-clamp-1">
@@ -251,7 +251,7 @@ export function Skiper67VideoPlayer({
               <div className="flex items-center justify-between px-6 py-4 bg-[#111827]/90 border-b border-white/10 text-white">
                 <div className="flex items-center gap-3">
                   <span className="w-2.5 h-2.5 rounded-full bg-[#C12E45] animate-pulse" />
-                  <h4 className="font-serif text-sm sm:text-base font-bold text-white truncate max-w-md">
+                  <h4 className="font-heading font-bold text-sm sm:text-base font-bold text-white truncate max-w-md">
                     {title}
                   </h4>
                 </div>
@@ -294,7 +294,7 @@ export function Skiper67VideoPlayer({
                       </div>
 
                       <div className="space-y-2">
-                        <h3 className="font-serif text-xl sm:text-2xl font-bold text-white">
+                        <h3 className="font-heading font-bold text-xl sm:text-2xl font-bold text-white">
                           {demoSteps[activeStep].title}
                         </h3>
                         <p className="text-stone-300 text-sm leading-relaxed max-w-md mx-auto">

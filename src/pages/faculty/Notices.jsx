@@ -84,19 +84,19 @@ export function FacultyNoticesPage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#F5F7F3] dark:bg-[#151B18] text-[#17251E] dark:text-[#F0F4EE] transition-colors">
+    <div className="flex min-h-screen bg-[#F0ECE5] dark:bg-[#111318] text-[#111318] dark:text-[#F0ECE5] transition-colors">
       <Sidebar role="faculty" />
 
       <main className="flex-1 p-6 sm:p-10 max-w-5xl overflow-y-auto t-page-enter">
         <div className="mb-8">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EAF0E7] dark:bg-[#222E27] text-[#17251E] dark:text-[#F0F4EE] text-[10px] font-bold uppercase tracking-wider mb-2 border border-[#DCE5DA] dark:border-[#35443A]">
-            <Bell className="w-3.5 h-3.5 text-[#245B45] dark:text-[#78A88B]" />
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E8E4DA] dark:bg-[#1B2026] text-[#111318] dark:text-[#F0ECE5] text-[10px] font-bold uppercase tracking-wider mb-2 border border-[#DDD8CE] dark:border-[#30383A]">
+            <Bell className="w-3.5 h-3.5 text-[#263B37] dark:text-[#7AA88E]" />
             <span>Security Advisories</span>
           </div>
-          <h1 className="font-serif text-3xl sm:text-4xl font-bold tracking-tight text-[#17251E] dark:text-[#F0F4EE]">
+          <h1 className="font-heading font-bold text-3xl sm:text-4xl font-bold tracking-tight text-[#111318] dark:text-[#F0ECE5]">
             Security notices & alerts
           </h1>
-          <p className="text-sm text-[#5B6B60] dark:text-[#B2C0B5] mt-1.5">
+          <p className="text-sm text-[#555D59] dark:text-[#BBB9B0] mt-1.5">
             Institutional verification requests, device authorizations, and credential lifecycle alerts.
           </p>
         </div>
@@ -115,10 +115,10 @@ export function FacultyNoticesPage() {
               key={notice.id}
               className={`p-6 rounded-2xl border transition-all ${
                 notice.status !== 'pending'
-                  ? 'opacity-60 bg-[#FFFFFF] dark:bg-[#222E27] border-[#DCE5DA] dark:border-[#35443A]'
+                  ? 'opacity-60 bg-[#FFFFFF] dark:bg-[#1B2026] border-[#DDD8CE] dark:border-[#30383A]'
                   : notice.severity === 'high'
-                  ? 'border-[#B3261E]/40 bg-[#FFFFFF] dark:bg-[#222E27] shadow-xs'
-                  : 'bg-[#FFFFFF] dark:bg-[#222E27] border-[#DCE5DA] dark:border-[#35443A] shadow-xs'
+                  ? 'border-[#B3261E]/40 bg-[#FFFFFF] dark:bg-[#1B2026] shadow-xs'
+                  : 'bg-[#FFFFFF] dark:bg-[#1B2026] border-[#DDD8CE] dark:border-[#30383A] shadow-xs'
               } t-lift`}
             >
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
@@ -129,7 +129,7 @@ export function FacultyNoticesPage() {
                         ? 'bg-[#FCE9E7] text-[#B3261E] dark:bg-[#3A1A18] dark:text-[#F87171]'
                         : notice.severity === 'elevated'
                         ? 'bg-[#FFF3DD] text-[#A15C07] dark:bg-[#36250F] dark:text-[#FBBF24]'
-                        : 'bg-[#EAF0E7] text-[#245B45] dark:bg-[#2B3A31] dark:text-[#78A88B]'
+                        : 'bg-[#E8E4DA] text-[#263B37] dark:bg-[#232A30] dark:text-[#7AA88E]'
                     }`}
                   >
                     {notice.type === 'device_login' && <Laptop className="w-5 h-5" />}
@@ -138,10 +138,10 @@ export function FacultyNoticesPage() {
                   </div>
 
                   <div className="space-y-1">
-                    <h3 className="font-serif text-base font-bold text-[#17251E] dark:text-[#F0F4EE]">
+                    <h3 className="font-heading font-bold text-base font-bold text-[#111318] dark:text-[#F0ECE5]">
                       {notice.title}
                     </h3>
-                    <p className="text-xs text-[#5B6B60] dark:text-[#B2C0B5] leading-relaxed max-w-xl">
+                    <p className="text-xs text-[#555D59] dark:text-[#BBB9B0] leading-relaxed max-w-xl">
                       {notice.description}
                     </p>
                   </div>
@@ -163,7 +163,7 @@ export function FacultyNoticesPage() {
                           <button
                             type="button"
                             onClick={() => handleDeviceResponse(notice.id, true)}
-                            className="px-5 py-1.5 rounded-full bg-[#245B45] hover:bg-[#194735] text-white dark:bg-[#78A88B] dark:text-[#151B18] text-xs font-semibold cursor-pointer transition-colors shadow-xs"
+                            className="px-5 py-1.5 rounded-full bg-[#263B37] hover:bg-[#1D302C] text-white dark:bg-[#7AA88E] dark:text-[#111318] text-xs font-semibold cursor-pointer transition-colors shadow-xs"
                           >
                             Yes, it was me
                           </button>
@@ -175,14 +175,14 @@ export function FacultyNoticesPage() {
                           <button
                             type="button"
                             onClick={() => handleReviewAccess(notice.id, 'dismiss')}
-                            className="px-4 py-1.5 rounded-full border border-[#DCE5DA] dark:border-[#35443A] text-[#5B6B60] dark:text-[#B2C0B5] hover:bg-[#F5F7F3] dark:hover:bg-[#1C2721] text-xs font-medium cursor-pointer transition-colors"
+                            className="px-4 py-1.5 rounded-full border border-[#DDD8CE] dark:border-[#30383A] text-[#555D59] dark:text-[#BBB9B0] hover:bg-[#F0ECE5] dark:hover:bg-[#1C2721] text-xs font-medium cursor-pointer transition-colors"
                           >
                             Dismiss
                           </button>
                           <button
                             type="button"
                             onClick={() => handleReviewAccess(notice.id, 'review')}
-                            className="px-5 py-1.5 rounded-full bg-[#245B45] hover:bg-[#194735] text-white dark:bg-[#78A88B] dark:text-[#151B18] text-xs font-semibold cursor-pointer transition-colors shadow-xs"
+                            className="px-5 py-1.5 rounded-full bg-[#263B37] hover:bg-[#1D302C] text-white dark:bg-[#7AA88E] dark:text-[#111318] text-xs font-semibold cursor-pointer transition-colors shadow-xs"
                           >
                             Review anomaly
                           </button>
@@ -193,14 +193,14 @@ export function FacultyNoticesPage() {
                         <button
                           type="button"
                           onClick={() => handleUpdatePassword(notice.id)}
-                          className="px-5 py-1.5 rounded-full bg-[#245B45] hover:bg-[#194735] text-white dark:bg-[#78A88B] dark:text-[#151B18] text-xs font-semibold cursor-pointer transition-colors shadow-xs"
+                          className="px-5 py-1.5 rounded-full bg-[#263B37] hover:bg-[#1D302C] text-white dark:bg-[#7AA88E] dark:text-[#111318] text-xs font-semibold cursor-pointer transition-colors shadow-xs"
                         >
                           Update password
                         </button>
                       )}
                     </>
                   ) : (
-                    <div className="text-xs font-semibold text-[#5B6B60] dark:text-[#B2C0B5] flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EAF0E7] dark:bg-[#2B3A31] border border-[#DCE5DA] dark:border-[#35443A]">
+                    <div className="text-xs font-semibold text-[#555D59] dark:text-[#BBB9B0] flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E8E4DA] dark:bg-[#232A30] border border-[#DDD8CE] dark:border-[#30383A]">
                       <CheckCircle2 className="w-4 h-4 text-[#237A53] dark:text-[#4ADE80]" />
                       <span className="capitalize">{notice.status.replace('_', ' ')}</span>
                     </div>

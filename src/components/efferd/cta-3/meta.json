@@ -1,0 +1,11 @@
+{
+  "name": "cta-3",
+  "description": "Stylish call-to-action block featuring bordered layout, decorative icons, and clear buttons for contacting sales or getting started.",
+  "categories": [
+    "cta"
+  ],
+  "registryDependencies": [
+    "button",
+    "@efferd/decor-icon"
+  ]
+}

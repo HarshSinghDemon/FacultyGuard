@@ -84,25 +84,25 @@ export function AdminReportsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F7F3] dark:bg-[#151B18] text-[#17251E] dark:text-[#F0F4EE] flex flex-row transition-colors">
+    <div className="min-h-screen bg-[#F0ECE5] dark:bg-[#111318] text-[#111318] dark:text-[#F0ECE5] flex flex-row transition-colors">
       <Sidebar role="admin" />
 
       <main className="flex-1 min-w-0 p-6 md:p-10 lg:p-12 overflow-y-auto t-page-enter">
         <div className="max-w-6xl mx-auto space-y-6">
           
           {/* HEADER & CONTROLS */}
-          <header className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-6 border-b border-[#DCE5DA] dark:border-[#35443A]">
+          <header className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-6 border-b border-[#DDD8CE] dark:border-[#30383A]">
             <div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EAF0E7] dark:bg-[#222E27] text-[#17251E] dark:text-[#F0F4EE] text-[10px] font-bold uppercase tracking-wider mb-2 border border-[#DCE5DA] dark:border-[#35443A]">
-                <Building2 className="w-3.5 h-3.5 text-[#245B45] dark:text-[#78A88B]" />
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E8E4DA] dark:bg-[#1B2026] text-[#111318] dark:text-[#F0ECE5] text-[10px] font-bold uppercase tracking-wider mb-2 border border-[#DDD8CE] dark:border-[#30383A]">
+                <Building2 className="w-3.5 h-3.5 text-[#263B37] dark:text-[#7AA88E]" />
                 <span>INSTITUTION-WIDE INTELLIGENCE AUDIT</span>
               </div>
-              <h1 className="font-serif text-3xl md:text-4xl font-bold tracking-tight text-[#17251E] dark:text-[#F0F4EE]">
+              <h1 className="font-heading font-bold text-3xl md:text-4xl font-bold tracking-tight text-[#111318] dark:text-[#F0ECE5]">
                 Weekly audit report
               </h1>
-              <p className="text-sm text-[#5B6B60] dark:text-[#B2C0B5] mt-1.5">
+              <p className="text-sm text-[#555D59] dark:text-[#BBB9B0] mt-1.5">
                 Aggregated activity and anomaly metrics across all departments for the week of{' '}
-                <span className="font-semibold text-[#17251E] dark:text-[#F0F4EE]">{report?.weekRange || 'Nov 9 – Nov 15, 2026'}</span>.
+                <span className="font-semibold text-[#111318] dark:text-[#F0ECE5]">{report?.weekRange || 'Nov 9 – Nov 15, 2026'}</span>.
               </p>
             </div>
 
@@ -116,23 +116,23 @@ export function AdminReportsPage() {
                     setWeekOffset(Number(e.target.value));
                     setEmailHtml('');
                   }}
-                  className="appearance-none bg-[#FFFFFF] dark:bg-[#222E27] border border-[#DCE5DA] dark:border-[#35443A] hover:border-[#245B45] rounded-full px-4 py-2 pr-9 text-xs font-semibold text-[#17251E] dark:text-[#F0F4EE] focus:outline-none focus:ring-1 focus:ring-[#245B45] shadow-xs cursor-pointer transition-colors"
+                  className="appearance-none bg-[#FFFFFF] dark:bg-[#1B2026] border border-[#DDD8CE] dark:border-[#30383A] hover:border-[#263B37] rounded-full px-4 py-2 pr-9 text-xs font-semibold text-[#111318] dark:text-[#F0ECE5] focus:outline-none focus:ring-1 focus:ring-[#263B37] shadow-xs cursor-pointer transition-colors"
                 >
                   <option value={0}>This week</option>
                   <option value={1}>Last week</option>
                   <option value={2}>2 weeks ago</option>
                   <option value={3}>3 weeks ago</option>
                 </select>
-                <ChevronDown className="w-4 h-4 text-[#5B6B60] dark:text-[#B2C0B5] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <ChevronDown className="w-4 h-4 text-[#555D59] dark:text-[#BBB9B0] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
 
               {/* Download PDF button */}
               <button
                 type="button"
                 onClick={handleDownloadPdf}
-                className="inline-flex items-center gap-2 bg-[#FFFFFF] dark:bg-[#222E27] border border-[#DCE5DA] dark:border-[#35443A] hover:bg-[#EAF0E7] dark:hover:bg-[#2B3A31] text-[#17251E] dark:text-[#F0F4EE] px-4 py-2 rounded-full text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 bg-[#FFFFFF] dark:bg-[#1B2026] border border-[#DDD8CE] dark:border-[#30383A] hover:bg-[#E8E4DA] dark:hover:bg-[#232A30] text-[#111318] dark:text-[#F0ECE5] px-4 py-2 rounded-full text-xs font-semibold shadow-xs transition-colors cursor-pointer"
               >
-                <Download className="w-4 h-4 text-[#5B6B60] dark:text-[#B2C0B5]" />
+                <Download className="w-4 h-4 text-[#555D59] dark:text-[#BBB9B0]" />
                 <span>Download PDF</span>
               </button>
             </div>
@@ -143,47 +143,47 @@ export function AdminReportsPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               
               {/* Total Accesses */}
-              <div className="bg-[#FFFFFF] dark:bg-[#222E27] p-5 rounded-2xl border border-[#DCE5DA] dark:border-[#35443A] shadow-xs flex flex-col justify-between t-lift">
+              <div className="bg-[#FFFFFF] dark:bg-[#1B2026] p-5 rounded-2xl border border-[#DDD8CE] dark:border-[#30383A] shadow-xs flex flex-col justify-between t-lift">
                 <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#5B6B60] dark:text-[#B2C0B5]">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#555D59] dark:text-[#BBB9B0]">
                     TOTAL ACCESSES
                   </span>
-                  <div className="font-serif text-4xl font-bold text-[#17251E] dark:text-[#F0F4EE] leading-tight mt-1">
+                  <div className="font-heading font-bold text-4xl font-bold text-[#111318] dark:text-[#F0ECE5] leading-tight mt-1">
                     {report?.metrics?.totalAccesses?.value ?? 48}
                   </div>
                 </div>
-                <div className="mt-3 flex items-center gap-1.5 text-xs font-medium text-[#5B6B60] dark:text-[#B2C0B5]">
+                <div className="mt-3 flex items-center gap-1.5 text-xs font-medium text-[#555D59] dark:text-[#BBB9B0]">
                   <ArrowUpRight className="w-3.5 h-3.5" />
                   <span>{report?.metrics?.totalAccesses?.trend || '+18%'} vs last week</span>
                 </div>
               </div>
 
               {/* Unique Visitors */}
-              <div className="bg-[#FFFFFF] dark:bg-[#222E27] p-5 rounded-2xl border border-[#DCE5DA] dark:border-[#35443A] shadow-xs flex flex-col justify-between t-lift">
+              <div className="bg-[#FFFFFF] dark:bg-[#1B2026] p-5 rounded-2xl border border-[#DDD8CE] dark:border-[#30383A] shadow-xs flex flex-col justify-between t-lift">
                 <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#5B6B60] dark:text-[#B2C0B5]">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#555D59] dark:text-[#BBB9B0]">
                     ACTIVE PERSONNEL
                   </span>
-                  <div className="font-serif text-4xl font-bold text-[#17251E] dark:text-[#F0F4EE] leading-tight mt-1">
+                  <div className="font-heading font-bold text-4xl font-bold text-[#111318] dark:text-[#F0ECE5] leading-tight mt-1">
                     {report?.metrics?.uniqueVisitors?.value ?? 24}
                   </div>
                 </div>
-                <div className="mt-3 flex items-center gap-1.5 text-xs font-medium text-[#5B6B60] dark:text-[#B2C0B5]">
+                <div className="mt-3 flex items-center gap-1.5 text-xs font-medium text-[#555D59] dark:text-[#BBB9B0]">
                   <ArrowUpRight className="w-3.5 h-3.5" />
                   <span>{report?.metrics?.uniqueVisitors?.trend || '+8%'} vs last week</span>
                 </div>
               </div>
 
               {/* High-Risk Events */}
-              <div className="bg-[#FFFFFF] dark:bg-[#222E27] p-5 rounded-2xl border border-[#DCE5DA] dark:border-[#35443A] shadow-xs flex flex-col justify-between t-lift">
+              <div className="bg-[#FFFFFF] dark:bg-[#1B2026] p-5 rounded-2xl border border-[#DDD8CE] dark:border-[#30383A] shadow-xs flex flex-col justify-between t-lift">
                 <div>
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#5B6B60] dark:text-[#B2C0B5]">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#555D59] dark:text-[#BBB9B0]">
                       HIGH-RISK ANOMALIES
                     </span>
                     <span className="w-2 h-2 rounded-full bg-[#B3261E] inline-block animate-pulse" />
                   </div>
-                  <div className="font-serif text-4xl font-bold text-[#B3261E] dark:text-[#F87171] leading-tight mt-1">
+                  <div className="font-heading font-bold text-4xl font-bold text-[#B3261E] dark:text-[#F87171] leading-tight mt-1">
                     {report?.metrics?.highRiskEvents?.value ?? 4}
                   </div>
                 </div>
@@ -194,16 +194,16 @@ export function AdminReportsPage() {
               </div>
 
               {/* Documents Touched */}
-              <div className="bg-[#FFFFFF] dark:bg-[#222E27] p-5 rounded-2xl border border-[#DCE5DA] dark:border-[#35443A] shadow-xs flex flex-col justify-between t-lift">
+              <div className="bg-[#FFFFFF] dark:bg-[#1B2026] p-5 rounded-2xl border border-[#DDD8CE] dark:border-[#30383A] shadow-xs flex flex-col justify-between t-lift">
                 <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#5B6B60] dark:text-[#B2C0B5]">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#555D59] dark:text-[#BBB9B0]">
                     VAULT FILES ACCESSED
                   </span>
-                  <div className="font-serif text-4xl font-bold text-[#17251E] dark:text-[#F0F4EE] leading-tight mt-1">
+                  <div className="font-heading font-bold text-4xl font-bold text-[#111318] dark:text-[#F0ECE5] leading-tight mt-1">
                     {report?.metrics?.documentsTouched?.value ?? 19}
                   </div>
                 </div>
-                <div className="mt-3 flex items-center gap-1.5 text-xs font-medium text-[#5B6B60] dark:text-[#B2C0B5]">
+                <div className="mt-3 flex items-center gap-1.5 text-xs font-medium text-[#555D59] dark:text-[#BBB9B0]">
                   <ArrowUpRight className="w-3.5 h-3.5" />
                   <span>{report?.metrics?.documentsTouched?.trend || '+12%'} vs last week</span>
                 </div>
@@ -219,7 +219,7 @@ export function AdminReportsPage() {
             <div className="lg:col-span-7 bg-white dark:bg-[#1E2E24] rounded-2xl border border-[#D8E2D3] dark:border-[#2C4234] p-6 shadow-xs space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-[#D8E2D3]/60 dark:border-[#2C4234]">
                 <h2
-                  className="font-serif text-xl font-bold text-[#1C2B22] dark:text-[#F4F7F2]"
+                  className="font-heading font-bold text-xl font-bold text-[#1C2B22] dark:text-[#F4F7F2]"
                   style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
                 >
                   Most accessed institution files
@@ -269,7 +269,7 @@ export function AdminReportsPage() {
               <div>
                 <div className="flex items-center justify-between">
                   <h2
-                    className="font-serif text-xl font-bold text-[#1C2B22] dark:text-[#F4F7F2]"
+                    className="font-heading font-bold text-xl font-bold text-[#1C2B22] dark:text-[#F4F7F2]"
                     style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
                   >
                     Campus access volume

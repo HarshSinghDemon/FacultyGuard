@@ -1,0 +1,18 @@
+{
+  "name": "settings-2",
+  "description": "Bordered three-column settings grid for profile, notifications, appearance, security, and a danger zone.",
+  "categories": [
+    "settings"
+  ],
+  "registryDependencies": [
+    "avatar",
+    "button",
+    "card",
+    "field",
+    "input-group",
+    "select",
+    "switch",
+    "toggle-group",
+    "@efferd/app-shell-2"
+  ]
+}

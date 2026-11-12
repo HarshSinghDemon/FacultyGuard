@@ -59,7 +59,7 @@ export function AdminAuditLogPage() {
         {/* HEADER */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#E5E7EB]">
           <div>
-            <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#1F2937]">
+            <h1 className="font-heading font-bold text-2xl sm:text-3xl font-bold text-[#1F2937]">
               Audit log
             </h1>
             <p className="text-xs sm:text-sm text-[#6B7280] mt-0.5">

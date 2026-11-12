@@ -1,0 +1,14 @@
+{
+  "name": "hero-2",
+  "description": "Hero with vertical border accents and gradient text effect",
+  "categories": [
+    "hero"
+  ],
+  "registryDependencies": [
+    "button",
+    "@efferd/decor-icon",
+    "@efferd/full-width-divider",
+    "@efferd/header-2",
+    "@efferd/logo-cloud-2"
+  ]
+}

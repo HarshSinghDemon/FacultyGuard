@@ -115,7 +115,7 @@ export function Skiper8Preloader({ onComplete }) {
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: -35, opacity: 0 }}
               transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-              className="font-serif text-3xl sm:text-4xl md:text-5xl font-bold text-[#1F2937] tracking-tight"
+              className="font-heading font-bold text-3xl sm:text-4xl md:text-5xl font-bold text-[#1F2937] tracking-tight"
             >
               {WORDS[index]}
             </motion.p>

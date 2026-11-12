@@ -82,7 +82,7 @@ export function RollingText({
                   </motion.span>
 
                   <motion.span
-                    className="absolute left-0 top-0 inline-block font-serif"
+                    className="absolute left-0 top-0 inline-block font-heading font-bold"
                     style={{ color: hoverColor }}
                     initial={{ y: '100%', opacity: 0 }}
                     animate={

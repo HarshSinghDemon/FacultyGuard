@@ -1,8 +1,8 @@
 /**
  * THEME CONTEXT — FACULTY GUARD
  * Dual Theme System:
- * 1. LIGHT MODE (DEFAULT): Warm Ivory (#F7F4EE), Card (#FFFCF7), Wine (#590907), Sand (#E8D2B5), Sage (#A5A79B).
- * 2. DARK MODE (OPTIONAL): Warm Dark (#292321), Card (#38302C), Secondary (#423933), Cream Text (#F5EDE3), Border (#514640).
+ * 1. LIGHT MODE (DEFAULT): Warm Ivory (#F0ECE5), Card (#FFFCF7), Wine (#590907), Sand (#C7A86B), Sage (#7AA88E).
+ * 2. DARK MODE (OPTIONAL): Warm Dark (#111318), Card (#1B2026), Secondary (#423933), Cream Text (#F5EDE3), Border (#30383A).
  *
  * Requirements:
  * - Defaults to 'light' for first-time visitors.

@@ -79,7 +79,7 @@ export function ScrollTextReveal({
       className={`relative w-full py-10 sm:py-16 my-2 flex items-center justify-center ${className}`}
     >
       <div className="max-w-4xl mx-auto px-4 text-center">
-        <p className="font-serif text-2xl sm:text-3xl md:text-4xl lg:text-[2.6rem] font-semibold text-[#1F2937] leading-[1.35] tracking-tight">
+        <p className="font-heading font-bold text-2xl sm:text-3xl md:text-4xl lg:text-[2.6rem] font-semibold text-[#1F2937] leading-[1.35] tracking-tight">
           {words.map((word, i) => (
             <WordReveal
               key={i}

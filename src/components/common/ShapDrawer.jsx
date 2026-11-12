@@ -1,6 +1,6 @@
 ﻿/**
  * LAYER 1 — PRESENTATION SLIDE-IN SHAP EXPLANATION DRAWER
- * Palette: Deep Wine (#590907), Warm Sand (#E8D2B5), Muted Sage (#A5A79B), Warm Ivory (#F7F4EE)
+ * Palette: Deep Wine (#590907), Warm Sand (#C7A86B), Muted Sage (#7AA88E), Warm Ivory (#F0ECE5)
  */
 
 import React, { useState } from 'react';
@@ -56,7 +56,7 @@ export function ShapDrawer({ isOpen, onClose, event, onTakeAction }) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-[#292420]/50 backdrop-blur-xs transition-opacity"
+            className="fixed inset-0 bg-[#111318]/50 backdrop-blur-xs transition-opacity"
           />
 
           <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
@@ -65,24 +65,24 @@ export function ShapDrawer({ isOpen, onClose, event, onTakeAction }) {
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-              className="w-screen max-w-md bg-[#FFFCF7] dark:bg-[#38302C] border-l border-[#DED8CF] dark:border-[#514640] shadow-2xl flex flex-col justify-between"
+              className="w-screen max-w-md bg-[#FFFCF7] dark:bg-[#1B2026] border-l border-[#DED8CF] dark:border-[#30383A] shadow-2xl flex flex-col justify-between"
             >
               {/* Header */}
-              <div className="p-6 border-b border-[#DED8CF] dark:border-[#514640] flex items-start justify-between bg-[#F7F4EE] dark:bg-[#423933]">
+              <div className="p-6 border-b border-[#DED8CF] dark:border-[#30383A] flex items-start justify-between bg-[#F0ECE5] dark:bg-[#423933]">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <RiskPill level={event.riskLevel || (isHighRisk ? 'High risk' : isElevated ? 'Elevated' : 'Normal')} />
-                    <span className="text-[11px] text-[#746C63] dark:text-[#C5B8AA] font-mono">
+                    <span className="text-[11px] text-[#555D59] dark:text-[#C5B8AA] font-mono">
                       Event #{event.id || 'EV-4402'}
                     </span>
                   </div>
-                  <h3 className="font-serif text-xl font-bold text-[#292420] dark:text-[#F5EDE3] pt-1">
+                  <h3 className="font-heading font-bold text-xl font-bold text-[#111318] dark:text-[#F5EDE3] pt-1">
                     Risk Breakdown
                   </h3>
                 </div>
                 <button
                   onClick={onClose}
-                  className="p-1.5 rounded-lg text-[#746C63] hover:text-[#292420] dark:hover:text-[#F5EDE3] hover:bg-[#E8D2B5]/30 transition-colors cursor-pointer"
+                  className="p-1.5 rounded-lg text-[#555D59] hover:text-[#111318] dark:hover:text-[#F5EDE3] hover:bg-[#C7A86B]/30 transition-colors cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -91,21 +91,21 @@ export function ShapDrawer({ isOpen, onClose, event, onTakeAction }) {
               {/* Scrollable Content */}
               <div className="p-6 space-y-6 overflow-y-auto flex-1">
                 {/* Score & Event Summary Card */}
-                <div className="p-4 rounded-xl bg-[#F7F4EE] dark:bg-[#423933] border border-[#DED8CF] dark:border-[#514640] flex items-center gap-4">
+                <div className="p-4 rounded-xl bg-[#F0ECE5] dark:bg-[#423933] border border-[#DED8CF] dark:border-[#30383A] flex items-center gap-4">
                   <RiskScoreGauge score={score} size={64} />
                   <div className="min-w-0 flex-1">
-                    <div className="text-sm font-semibold text-[#292420] dark:text-[#F5EDE3] truncate">
+                    <div className="text-sm font-semibold text-[#111318] dark:text-[#F5EDE3] truncate">
                       {event.title || event.document || event.item || 'Examination file access'}
                     </div>
-                    <div className="text-xs text-[#746C63] dark:text-[#C5B8AA] mt-0.5">
+                    <div className="text-xs text-[#555D59] dark:text-[#C5B8AA] mt-0.5">
                       {event.user || event.actor || 'Campus User'} · {event.time || 'Today'}
                     </div>
                   </div>
                 </div>
 
                 {/* Score Interpretation */}
-                <div className="text-xs leading-relaxed text-[#746C63] dark:text-[#C5B8AA] bg-[#E8D2B5]/20 dark:bg-[#E8D2B5]/10 p-3.5 rounded-xl border border-[#E8D2B5]/60">
-                  <span className="font-semibold text-[#292420] dark:text-[#F5EDE3]">Verdict: </span>
+                <div className="text-xs leading-relaxed text-[#555D59] dark:text-[#C5B8AA] bg-[#C7A86B]/20 dark:bg-[#C7A86B]/10 p-3.5 rounded-xl border border-[#C7A86B]/60">
+                  <span className="font-semibold text-[#111318] dark:text-[#F5EDE3]">Verdict: </span>
                   {humanScoreInterpretation}
                 </div>
 
@@ -120,7 +120,7 @@ export function ShapDrawer({ isOpen, onClose, event, onTakeAction }) {
               </div>
 
               {/* Footer Actions */}
-              <div className="p-6 border-t border-[#DED8CF] dark:border-[#514640] bg-[#F7F4EE] dark:bg-[#423933] space-y-2">
+              <div className="p-6 border-t border-[#DED8CF] dark:border-[#30383A] bg-[#F0ECE5] dark:bg-[#423933] space-y-2">
                 {actionDone ? (
                   <div className="p-3 rounded-xl bg-[#F0F4EF] text-[#334632] border border-[#CCD7CA] text-xs font-semibold flex items-center justify-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-[#5D735C]" />
@@ -131,14 +131,14 @@ export function ShapDrawer({ isOpen, onClose, event, onTakeAction }) {
                     <button
                       type="button"
                       onClick={() => handleAction('dismiss')}
-                      className="py-2.5 px-3 rounded-xl border border-[#DED8CF] dark:border-[#514640] bg-[#FFFCF7] dark:bg-[#38302C] text-xs font-semibold text-[#292420] dark:text-[#F5EDE3] hover:bg-[#E8D2B5]/30 cursor-pointer transition-colors"
+                      className="py-2.5 px-3 rounded-xl border border-[#DED8CF] dark:border-[#30383A] bg-[#FFFCF7] dark:bg-[#1B2026] text-xs font-semibold text-[#111318] dark:text-[#F5EDE3] hover:bg-[#C7A86B]/30 cursor-pointer transition-colors"
                     >
                       Dismiss
                     </button>
                     <button
                       type="button"
                       onClick={() => handleAction('confirm')}
-                      className="py-2.5 px-3 rounded-xl bg-[#E8D2B5] text-xs font-semibold text-[#292420] hover:bg-[#DEC4A3] cursor-pointer transition-colors"
+                      className="py-2.5 px-3 rounded-xl bg-[#C7A86B] text-xs font-semibold text-[#111318] hover:bg-[#DEC4A3] cursor-pointer transition-colors"
                     >
                       Escalate
                     </button>

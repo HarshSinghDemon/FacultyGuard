@@ -130,19 +130,19 @@ export function FacultyFileControlsPage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#F5F7F3] dark:bg-[#151B18] text-[#17251E] dark:text-[#F0F4EE] transition-colors">
+    <div className="flex min-h-screen bg-[#F0ECE5] dark:bg-[#111318] text-[#111318] dark:text-[#F0ECE5] transition-colors">
       <Sidebar role="faculty" />
 
       <main className="flex-1 p-6 sm:p-10 max-w-6xl overflow-y-auto t-page-enter">
         <div className="mb-8">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EAF0E7] dark:bg-[#222E27] text-[#17251E] dark:text-[#F0F4EE] text-[10px] font-bold uppercase tracking-wider mb-2 border border-[#DCE5DA] dark:border-[#35443A]">
-            <SlidersHorizontal className="w-3.5 h-3.5 text-[#245B45] dark:text-[#78A88B]" />
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E8E4DA] dark:bg-[#1B2026] text-[#111318] dark:text-[#F0ECE5] text-[10px] font-bold uppercase tracking-wider mb-2 border border-[#DDD8CE] dark:border-[#30383A]">
+            <SlidersHorizontal className="w-3.5 h-3.5 text-[#263B37] dark:text-[#7AA88E]" />
             <span>Vault Security Tuning</span>
           </div>
-          <h1 className="font-serif text-3xl sm:text-4xl font-bold tracking-tight text-[#17251E] dark:text-[#F0F4EE]">
+          <h1 className="font-heading font-bold text-3xl sm:text-4xl font-bold tracking-tight text-[#111318] dark:text-[#F0ECE5]">
             File controls & security policies
           </h1>
-          <p className="text-sm text-[#5B6B60] dark:text-[#B2C0B5] mt-1.5">
+          <p className="text-sm text-[#555D59] dark:text-[#BBB9B0] mt-1.5">
             Configure access clearances, download ceilings, allowed viewing hours, and anomaly thresholds.
           </p>
         </div>
@@ -159,19 +159,19 @@ export function FacultyFileControlsPage() {
           {documents.map((doc) => (
             <div
               key={doc.id}
-              className="bg-[#FFFFFF] dark:bg-[#222E27] rounded-2xl border border-[#DCE5DA] dark:border-[#35443A] shadow-xs p-6 space-y-6 t-lift"
+              className="bg-[#FFFFFF] dark:bg-[#1B2026] rounded-2xl border border-[#DDD8CE] dark:border-[#30383A] shadow-xs p-6 space-y-6 t-lift"
             >
               {/* Header */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-[#DCE5DA] dark:border-[#35443A] gap-2">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-[#DDD8CE] dark:border-[#30383A] gap-2">
                 <div className="flex items-center gap-3">
-                  <div className="p-2.5 rounded-xl bg-[#EAF0E7] dark:bg-[#2B3A31] text-[#245B45] dark:text-[#78A88B]">
+                  <div className="p-2.5 rounded-xl bg-[#E8E4DA] dark:bg-[#232A30] text-[#263B37] dark:text-[#7AA88E]">
                     <FileText className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="font-serif text-base font-bold text-[#17251E] dark:text-[#F0F4EE]">
+                    <h3 className="font-heading font-bold text-base font-bold text-[#111318] dark:text-[#F0ECE5]">
                       {doc.title}
                     </h3>
-                    <div className="text-xs text-[#5B6B60] dark:text-[#B2C0B5] mt-0.5">
+                    <div className="text-xs text-[#555D59] dark:text-[#BBB9B0] mt-0.5">
                       Uploaded {doc.uploadDate} • Size {doc.fileSize}
                     </div>
                   </div>
@@ -182,7 +182,7 @@ export function FacultyFileControlsPage() {
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                 {/* Permissions Column */}
                 <div className="space-y-3">
-                  <label className="block text-xs font-semibold text-[#17251E] dark:text-[#F0F4EE] uppercase tracking-wider">
+                  <label className="block text-xs font-semibold text-[#111318] dark:text-[#F0ECE5] uppercase tracking-wider">
                     Current Access Permission
                   </label>
 
@@ -215,8 +215,8 @@ export function FacultyFileControlsPage() {
                           onClick={() => handleAccessChange(doc.id, perm.key)}
                           className={`p-3.5 rounded-xl border cursor-pointer transition-all flex items-start gap-3 ${
                             isSelected
-                              ? 'border-[#245B45] dark:border-[#78A88B] bg-[#EAF0E7] dark:bg-[#2B3A31] text-[#17251E] dark:text-[#F0F4EE]'
-                              : 'border-[#DCE5DA] dark:border-[#35443A] bg-[#F5F7F3] dark:bg-[#1C2721] hover:bg-[#EAF0E7]/40 text-[#5B6B60] dark:text-[#B2C0B5]'
+                              ? 'border-[#263B37] dark:border-[#7AA88E] bg-[#E8E4DA] dark:bg-[#232A30] text-[#111318] dark:text-[#F0ECE5]'
+                              : 'border-[#DDD8CE] dark:border-[#30383A] bg-[#F0ECE5] dark:bg-[#1C2721] hover:bg-[#E8E4DA]/40 text-[#555D59] dark:text-[#BBB9B0]'
                           }`}
                         >
                           <input
@@ -224,14 +224,14 @@ export function FacultyFileControlsPage() {
                             name={`perm-${doc.id}`}
                             checked={isSelected}
                             onChange={() => handleAccessChange(doc.id, perm.key)}
-                            className="mt-1 text-[#245B45] focus:ring-[#245B45] cursor-pointer"
+                            className="mt-1 text-[#263B37] focus:ring-[#263B37] cursor-pointer"
                           />
                           <div className="flex-1">
-                            <div className="text-xs font-bold flex items-center gap-1.5 text-[#17251E] dark:text-[#F0F4EE]">
-                              <Icon className="w-3.5 h-3.5 text-[#245B45] dark:text-[#78A88B]" />
+                            <div className="text-xs font-bold flex items-center gap-1.5 text-[#111318] dark:text-[#F0ECE5]">
+                              <Icon className="w-3.5 h-3.5 text-[#263B37] dark:text-[#7AA88E]" />
                               <span>{perm.label}</span>
                             </div>
-                            <div className="text-[0.72rem] text-[#5B6B60] dark:text-[#B2C0B5] mt-0.5">
+                            <div className="text-[0.72rem] text-[#555D59] dark:text-[#BBB9B0] mt-0.5">
                               {perm.desc}
                             </div>
                           </div>
@@ -370,7 +370,7 @@ export function FacultyFileControlsPage() {
         <section className="bg-white dark:bg-[#1E2E24] rounded-2xl border border-[#D8E2D3] dark:border-[#2C4234] shadow-xs p-6 space-y-4">
           <div>
             <h3
-              className="font-serif text-lg font-bold text-[#1C2B22] dark:text-[#F4F7F2]"
+              className="font-heading font-bold text-lg font-bold text-[#1C2B22] dark:text-[#F4F7F2]"
               style={{ fontFamily: '"Playfair Display", Georgia, serif' }}
             >
               Bulk policy propagation

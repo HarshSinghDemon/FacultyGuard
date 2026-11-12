@@ -1,0 +1,15 @@
+{
+  "name": "auth-2",
+  "description": "Split sign-in layout with social buttons and email form.",
+  "categories": [
+    "auth"
+  ],
+  "registryDependencies": [
+    "@efferd/decor-icon",
+    "@efferd/github-icon",
+    "@efferd/google-icon",
+    "button",
+    "input-group",
+    "@efferd/auth-divider"
+  ]
+}

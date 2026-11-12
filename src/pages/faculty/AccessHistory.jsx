@@ -136,21 +136,21 @@ export function FacultyAccessHistoryPage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#F5F7F3] dark:bg-[#151B18] text-[#17251E] dark:text-[#F0F4EE] transition-colors">
+    <div className="flex min-h-screen bg-[#F0ECE5] dark:bg-[#111318] text-[#111318] dark:text-[#F0ECE5] transition-colors">
       <Sidebar role="faculty" />
 
       <main className="flex-1 p-6 sm:p-10 max-w-6xl overflow-y-auto t-page-enter">
         {/* Header with Export */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EAF0E7] dark:bg-[#222E27] text-[#17251E] dark:text-[#F0F4EE] text-[10px] font-bold uppercase tracking-wider mb-2 border border-[#DCE5DA] dark:border-[#35443A]">
-              <Clock className="w-3.5 h-3.5 text-[#245B45] dark:text-[#78A88B]" />
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E8E4DA] dark:bg-[#1B2026] text-[#111318] dark:text-[#F0ECE5] text-[10px] font-bold uppercase tracking-wider mb-2 border border-[#DDD8CE] dark:border-[#30383A]">
+              <Clock className="w-3.5 h-3.5 text-[#263B37] dark:text-[#7AA88E]" />
               <span>Immutable Activity Log</span>
             </div>
-            <h1 className="font-serif text-3xl sm:text-4xl font-bold tracking-tight text-[#17251E] dark:text-[#F0F4EE]">
+            <h1 className="font-heading font-bold text-3xl sm:text-4xl font-bold tracking-tight text-[#111318] dark:text-[#F0ECE5]">
               Access history
             </h1>
-            <p className="text-sm text-[#5B6B60] dark:text-[#B2C0B5] mt-1.5">
+            <p className="text-sm text-[#555D59] dark:text-[#BBB9B0] mt-1.5">
               Forensic audit log of all access events recorded against your departmental files.
             </p>
           </div>
@@ -158,23 +158,23 @@ export function FacultyAccessHistoryPage() {
           <button
             type="button"
             onClick={handleExportCSV}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-[#DCE5DA] dark:border-[#35443A] bg-[#FFFFFF] dark:bg-[#222E27] hover:bg-[#EAF0E7] dark:hover:bg-[#2B3A31] text-xs font-semibold text-[#17251E] dark:text-[#F0F4EE] shadow-xs transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-[#DDD8CE] dark:border-[#30383A] bg-[#FFFFFF] dark:bg-[#1B2026] hover:bg-[#E8E4DA] dark:hover:bg-[#232A30] text-xs font-semibold text-[#111318] dark:text-[#F0ECE5] shadow-xs transition-colors cursor-pointer"
           >
-            <Download className="w-4 h-4 text-[#5B6B60] dark:text-[#B2C0B5]" />
+            <Download className="w-4 h-4 text-[#555D59] dark:text-[#BBB9B0]" />
             <span>Export CSV</span>
           </button>
         </div>
 
         {/* Filters Toolbar */}
-        <div className="bg-[#FFFFFF] dark:bg-[#222E27] p-4 rounded-2xl border border-[#DCE5DA] dark:border-[#35443A] shadow-xs mb-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="bg-[#FFFFFF] dark:bg-[#1B2026] p-4 rounded-2xl border border-[#DDD8CE] dark:border-[#30383A] shadow-xs mb-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div>
-            <label className="block text-[0.7rem] font-bold text-[#5B6B60] dark:text-[#B2C0B5] uppercase tracking-wider mb-1">
+            <label className="block text-[0.7rem] font-bold text-[#555D59] dark:text-[#BBB9B0] uppercase tracking-wider mb-1">
               Date Range
             </label>
             <select
               value={dateRange}
               onChange={(e) => setDateRange(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-[#DCE5DA] dark:border-[#35443A] text-xs text-[#17251E] dark:text-[#F0F4EE] bg-[#F5F7F3] dark:bg-[#1C2721] focus:outline-none focus:border-[#245B45] cursor-pointer"
+              className="w-full px-3 py-2 rounded-xl border border-[#DDD8CE] dark:border-[#30383A] text-xs text-[#111318] dark:text-[#F0ECE5] bg-[#F0ECE5] dark:bg-[#1C2721] focus:outline-none focus:border-[#263B37] cursor-pointer"
             >
               <option value="Today">Today</option>
               <option value="This week">This week</option>
@@ -184,13 +184,13 @@ export function FacultyAccessHistoryPage() {
           </div>
 
           <div>
-            <label className="block text-[0.7rem] font-bold text-[#5B6B60] dark:text-[#B2C0B5] uppercase tracking-wider mb-1">
+            <label className="block text-[0.7rem] font-bold text-[#555D59] dark:text-[#BBB9B0] uppercase tracking-wider mb-1">
               Document
             </label>
             <select
               value={docFilter}
               onChange={(e) => setDocFilter(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-[#DCE5DA] dark:border-[#35443A] text-xs text-[#17251E] dark:text-[#F0F4EE] bg-[#F5F7F3] dark:bg-[#1C2721] focus:outline-none focus:border-[#245B45] cursor-pointer"
+              className="w-full px-3 py-2 rounded-xl border border-[#DDD8CE] dark:border-[#30383A] text-xs text-[#111318] dark:text-[#F0ECE5] bg-[#F0ECE5] dark:bg-[#1C2721] focus:outline-none focus:border-[#263B37] cursor-pointer"
             >
               <option value="All">All Documents</option>
               <option value="Physics Sem 3">Physics Sem 3 paper.pdf</option>
@@ -201,13 +201,13 @@ export function FacultyAccessHistoryPage() {
           </div>
 
           <div>
-            <label className="block text-[0.7rem] font-bold text-[#5B6B60] dark:text-[#B2C0B5] uppercase tracking-wider mb-1">
+            <label className="block text-[0.7rem] font-bold text-[#555D59] dark:text-[#BBB9B0] uppercase tracking-wider mb-1">
               Action
             </label>
             <select
               value={actionFilter}
               onChange={(e) => setActionFilter(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-[#DCE5DA] dark:border-[#35443A] text-xs text-[#17251E] dark:text-[#F0F4EE] bg-[#F5F7F3] dark:bg-[#1C2721] focus:outline-none focus:border-[#245B45] cursor-pointer"
+              className="w-full px-3 py-2 rounded-xl border border-[#DDD8CE] dark:border-[#30383A] text-xs text-[#111318] dark:text-[#F0ECE5] bg-[#F0ECE5] dark:bg-[#1C2721] focus:outline-none focus:border-[#263B37] cursor-pointer"
             >
               <option value="All">All Actions</option>
               <option value="Opened">Opened</option>
@@ -219,13 +219,13 @@ export function FacultyAccessHistoryPage() {
           </div>
 
           <div>
-            <label className="block text-[0.7rem] font-bold text-[#5B6B60] dark:text-[#B2C0B5] uppercase tracking-wider mb-1">
+            <label className="block text-[0.7rem] font-bold text-[#555D59] dark:text-[#BBB9B0] uppercase tracking-wider mb-1">
               Risk Level
             </label>
             <select
               value={riskFilter}
               onChange={(e) => setRiskFilter(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-[#DCE5DA] dark:border-[#35443A] text-xs text-[#17251E] dark:text-[#F0F4EE] bg-[#F5F7F3] dark:bg-[#1C2721] focus:outline-none focus:border-[#245B45] cursor-pointer"
+              className="w-full px-3 py-2 rounded-xl border border-[#DDD8CE] dark:border-[#30383A] text-xs text-[#111318] dark:text-[#F0ECE5] bg-[#F0ECE5] dark:bg-[#1C2721] focus:outline-none focus:border-[#263B37] cursor-pointer"
             >
               <option value="All">All Levels</option>
               <option value="Normal">Normal</option>
@@ -236,10 +236,10 @@ export function FacultyAccessHistoryPage() {
         </div>
 
         {/* History Table */}
-        <div className="bg-[#FFFFFF] dark:bg-[#222E27] rounded-2xl border border-[#DCE5DA] dark:border-[#35443A] shadow-xs overflow-hidden">
+        <div className="bg-[#FFFFFF] dark:bg-[#1B2026] rounded-2xl border border-[#DDD8CE] dark:border-[#30383A] shadow-xs overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#F5F7F3] dark:bg-[#1C2721] text-[#5B6B60] dark:text-[#B2C0B5] font-semibold border-b border-[#DCE5DA] dark:border-[#35443A] uppercase tracking-wider text-[10px]">
+              <thead className="bg-[#F0ECE5] dark:bg-[#1C2721] text-[#555D59] dark:text-[#BBB9B0] font-semibold border-b border-[#DDD8CE] dark:border-[#30383A] uppercase tracking-wider text-[10px]">
                 <tr>
                   <th className="px-5 py-3.5">Time</th>
                   <th className="px-5 py-3.5">Academic Staff</th>
@@ -250,31 +250,31 @@ export function FacultyAccessHistoryPage() {
                   <th className="px-5 py-3.5 text-right">SHAP Explanation</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#DCE5DA]/50 dark:divide-[#35443A]/60">
+              <tbody className="divide-y divide-[#DDD8CE]/50 dark:divide-[#30383A]/60">
                 {filteredLogs.map((log) => (
                   <tr
                     key={log.id}
-                    className="hover:bg-[#F5F7F3] dark:hover:bg-[#151B18]/50 transition-colors"
+                    className="hover:bg-[#F0ECE5] dark:hover:bg-[#111318]/50 transition-colors"
                   >
-                    <td className="px-5 py-4 text-[#5B6B60] dark:text-[#B2C0B5] whitespace-nowrap font-mono text-[11px]">
+                    <td className="px-5 py-4 text-[#555D59] dark:text-[#BBB9B0] whitespace-nowrap font-mono text-[11px]">
                       {log.time}
                     </td>
                     <td className="px-5 py-4 whitespace-nowrap">
-                      <div className="font-semibold text-[#17251E] dark:text-[#F0F4EE]">{log.user}</div>
-                      <div className="text-[0.7rem] text-[#5B6B60] dark:text-[#B2C0B5]">{log.department}</div>
+                      <div className="font-semibold text-[#111318] dark:text-[#F0ECE5]">{log.user}</div>
+                      <div className="text-[0.7rem] text-[#555D59] dark:text-[#BBB9B0]">{log.department}</div>
                     </td>
-                    <td className="px-5 py-4 font-semibold text-[#17251E] dark:text-[#F0F4EE] whitespace-nowrap">
+                    <td className="px-5 py-4 font-semibold text-[#111318] dark:text-[#F0ECE5] whitespace-nowrap">
                       <div className="flex items-center gap-2">
-                        <FileText className="w-3.5 h-3.5 text-[#245B45] dark:text-[#78A88B]" />
+                        <FileText className="w-3.5 h-3.5 text-[#263B37] dark:text-[#7AA88E]" />
                         <span>{log.document}</span>
                       </div>
                     </td>
                     <td className="px-5 py-4 whitespace-nowrap">
-                      <span className="px-2.5 py-0.5 rounded-full bg-[#EAF0E7] dark:bg-[#2B3A31] text-[#245B45] dark:text-[#78A88B] font-mono text-[0.7rem] border border-[#DCE5DA] dark:border-[#35443A]">
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#E8E4DA] dark:bg-[#232A30] text-[#263B37] dark:text-[#7AA88E] font-mono text-[0.7rem] border border-[#DDD8CE] dark:border-[#30383A]">
                         {log.action}
                       </span>
                     </td>
-                    <td className="px-5 py-4 text-[#5B6B60] dark:text-[#B2C0B5] font-mono whitespace-nowrap">
+                    <td className="px-5 py-4 text-[#555D59] dark:text-[#BBB9B0] font-mono whitespace-nowrap">
                       {log.ip}
                     </td>
                     <td className="px-5 py-4 text-center whitespace-nowrap">
@@ -286,7 +286,7 @@ export function FacultyAccessHistoryPage() {
                       <button
                         type="button"
                         onClick={() => openDrawer(log)}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#245B45] dark:text-[#78A88B] hover:underline cursor-pointer"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#263B37] dark:text-[#7AA88E] hover:underline cursor-pointer"
                       >
                         <span>Why this was flagged</span>
                         <ArrowRight className="w-3 h-3" />

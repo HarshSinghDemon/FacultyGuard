@@ -1,6 +1,6 @@
 ﻿/**
  * LAYER 1 — PRESENTATION PLAIN ENGLISH GUIDE MODAL
- * Palette: Deep Wine (#590907), Warm Sand (#E8D2B5), Muted Sage (#A5A79B), Warm Ivory (#F7F4EE)
+ * Palette: Deep Wine (#590907), Warm Sand (#C7A86B), Muted Sage (#7AA88E), Warm Ivory (#F0ECE5)
  */
 
 import React from 'react';
@@ -30,7 +30,7 @@ export function PlainEnglishGuideModal({ isOpen, onClose }) {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={onClose}
-          className="fixed inset-0 bg-[#292420]/50 backdrop-blur-xs transition-opacity"
+          className="fixed inset-0 bg-[#111318]/50 backdrop-blur-xs transition-opacity"
         />
 
         {/* Modal Window */}
@@ -39,7 +39,7 @@ export function PlainEnglishGuideModal({ isOpen, onClose }) {
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.96, y: 8 }}
           transition={{ duration: 0.2, ease: 'easeOut' }}
-          className="relative bg-[#FFFCF7] dark:bg-[#38302C] rounded-2xl shadow-2xl max-w-2xl w-full border border-[#DED8CF] dark:border-[#514640] overflow-hidden z-10"
+          className="relative bg-[#FFFCF7] dark:bg-[#1B2026] rounded-2xl shadow-2xl max-w-2xl w-full border border-[#DED8CF] dark:border-[#30383A] overflow-hidden z-10"
         >
           {/* Header */}
           <div className="bg-[#F7EAEA] dark:bg-[#341211] border-b border-[#EAC4C3] dark:border-[#5C2220] p-6 flex items-start justify-between">
@@ -48,10 +48,10 @@ export function PlainEnglishGuideModal({ isOpen, onClose }) {
                 <BookOpen className="w-5 h-5" />
               </div>
               <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#590907] dark:text-[#E8D2B5]">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#590907] dark:text-[#C7A86B]">
                   Academic Security Guide
                 </span>
-                <h3 className="font-serif text-2xl font-bold text-[#292420] dark:text-[#F5EDE3] leading-tight">
+                <h3 className="font-heading font-bold text-2xl font-bold text-[#111318] dark:text-[#F5EDE3] leading-tight">
                   How Faculty Guard Protects Academic Integrity
                 </h3>
               </div>
@@ -59,7 +59,7 @@ export function PlainEnglishGuideModal({ isOpen, onClose }) {
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 text-[#746C63] hover:text-[#292420] dark:hover:text-[#F5EDE3] hover:bg-[#E8D2B5]/30 rounded-lg transition-colors cursor-pointer"
+              className="p-1.5 text-[#555D59] hover:text-[#111318] dark:hover:text-[#F5EDE3] hover:bg-[#C7A86B]/30 rounded-lg transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -69,8 +69,8 @@ export function PlainEnglishGuideModal({ isOpen, onClose }) {
           <div className="p-6 space-y-6 max-h-[70vh] overflow-y-auto">
             {/* Section 1: The Score */}
             <div className="space-y-3">
-              <h4 className="font-serif text-lg font-bold text-[#292420] dark:text-[#F5EDE3] flex items-center gap-2">
-                <span className="w-6 h-6 rounded-full bg-[#E8D2B5] text-[#292420] text-xs font-bold flex items-center justify-center">
+              <h4 className="font-heading font-bold text-lg font-bold text-[#111318] dark:text-[#F5EDE3] flex items-center gap-2">
+                <span className="w-6 h-6 rounded-full bg-[#C7A86B] text-[#111318] text-xs font-bold flex items-center justify-center">
                   1
                 </span>
                 Understanding Risk Scores (0 to 100)
@@ -87,11 +87,11 @@ export function PlainEnglishGuideModal({ isOpen, onClose }) {
                 </div>
 
                 <div className="p-3.5 rounded-xl bg-[#FAF4EB] dark:bg-[#2C2114] border border-[#EEDCC4] dark:border-[#4E3924] space-y-1">
-                  <div className="text-xs font-bold text-[#7A4B1A] dark:text-[#E8D2B5] flex items-center gap-1.5">
+                  <div className="text-xs font-bold text-[#7A4B1A] dark:text-[#C7A86B] flex items-center gap-1.5">
                     <AlertTriangle className="w-3.5 h-3.5 text-[#B47D42]" />
                     <span>40 to 69: Elevated</span>
                   </div>
-                  <p className="text-[11px] text-[#746C63] dark:text-[#C5B8AA]">
+                  <p className="text-[11px] text-[#555D59] dark:text-[#C5B8AA]">
                     Atypical event: new workstation, off-hours access, or larger file download.
                   </p>
                 </div>
@@ -101,7 +101,7 @@ export function PlainEnglishGuideModal({ isOpen, onClose }) {
                     <ShieldAlert className="w-3.5 h-3.5 text-[#590907]" />
                     <span>70 to 100: High Risk</span>
                   </div>
-                  <p className="text-[11px] text-[#746C63] dark:text-[#C5B8AA]">
+                  <p className="text-[11px] text-[#555D59] dark:text-[#C5B8AA]">
                     Critical anomaly: rapid multi-file exam access, email sender impersonation.
                   </p>
                 </div>
@@ -109,27 +109,27 @@ export function PlainEnglishGuideModal({ isOpen, onClose }) {
             </div>
 
             {/* Section 2: Three Actions */}
-            <div className="space-y-3 pt-2 border-t border-[#DED8CF] dark:border-[#514640]">
-              <h4 className="font-serif text-lg font-bold text-[#292420] dark:text-[#F5EDE3] flex items-center gap-2">
-                <span className="w-6 h-6 rounded-full bg-[#E8D2B5] text-[#292420] text-xs font-bold flex items-center justify-center">
+            <div className="space-y-3 pt-2 border-t border-[#DED8CF] dark:border-[#30383A]">
+              <h4 className="font-heading font-bold text-lg font-bold text-[#111318] dark:text-[#F5EDE3] flex items-center gap-2">
+                <span className="w-6 h-6 rounded-full bg-[#C7A86B] text-[#111318] text-xs font-bold flex items-center justify-center">
                   2
                 </span>
                 The Three Enforcement Decisions
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-                <div className="p-3.5 rounded-xl bg-[#F7F4EE] dark:bg-[#423933] border border-[#DED8CF] dark:border-[#514640] space-y-1">
-                  <span className="text-xs font-bold text-[#292420] dark:text-[#F5EDE3] block">
+                <div className="p-3.5 rounded-xl bg-[#F0ECE5] dark:bg-[#423933] border border-[#DED8CF] dark:border-[#30383A] space-y-1">
+                  <span className="text-xs font-bold text-[#111318] dark:text-[#F5EDE3] block">
                     Dismiss
                   </span>
-                  <p className="text-[11px] text-[#746C63] dark:text-[#C5B8AA]">
+                  <p className="text-[11px] text-[#555D59] dark:text-[#C5B8AA]">
                     False alarm: professor confirms legitimate research activity.
                   </p>
                 </div>
                 <div className="p-3.5 rounded-xl bg-[#FAF4EB] dark:bg-[#2C2114] border border-[#EEDCC4] dark:border-[#4E3924] space-y-1">
-                  <span className="text-xs font-bold text-[#7A4B1A] dark:text-[#E8D2B5] block">
+                  <span className="text-xs font-bold text-[#7A4B1A] dark:text-[#C7A86B] block">
                     Escalate
                   </span>
-                  <p className="text-[11px] text-[#746C63] dark:text-[#C5B8AA]">
+                  <p className="text-[11px] text-[#555D59] dark:text-[#C5B8AA]">
                     Verified suspicious: alerts IT Security and Registrar for review.
                   </p>
                 </div>
@@ -137,7 +137,7 @@ export function PlainEnglishGuideModal({ isOpen, onClose }) {
                   <span className="text-xs font-bold text-[#590907] dark:text-[#F39896] block">
                     Lock Account
                   </span>
-                  <p className="text-[11px] text-[#746C63] dark:text-[#C5B8AA]">
+                  <p className="text-[11px] text-[#555D59] dark:text-[#C5B8AA]">
                     Immediate freeze preventing assessment or research compromise.
                   </p>
                 </div>
@@ -146,8 +146,8 @@ export function PlainEnglishGuideModal({ isOpen, onClose }) {
           </div>
 
           {/* Footer */}
-          <div className="p-4 bg-[#F7F4EE] dark:bg-[#423933] border-t border-[#DED8CF] dark:border-[#514640] flex items-center justify-between">
-            <span className="text-xs text-[#746C63] dark:text-[#C5B8AA]">
+          <div className="p-4 bg-[#F0ECE5] dark:bg-[#423933] border-t border-[#DED8CF] dark:border-[#30383A] flex items-center justify-between">
+            <span className="text-xs text-[#555D59] dark:text-[#C5B8AA]">
               Cryptographic integrity logged in permanent institutional audit trail.
             </span>
             <button
@@ -169,10 +169,10 @@ export function PlainEnglishButton({ onClick, className = '' }) {
     <button
       type="button"
       onClick={onClick}
-      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FFFCF7] dark:bg-[#38302C] border border-[#DED8CF] dark:border-[#514640] hover:border-[#590907] dark:hover:border-[#E8D2B5] text-[#292420] dark:text-[#F5EDE3] hover:text-[#590907] dark:hover:text-[#E8D2B5] text-xs font-medium transition-all shadow-2xs cursor-pointer ${className}`}
+      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FFFCF7] dark:bg-[#1B2026] border border-[#DED8CF] dark:border-[#30383A] hover:border-[#590907] dark:hover:border-[#C7A86B] text-[#111318] dark:text-[#F5EDE3] hover:text-[#590907] dark:hover:text-[#C7A86B] text-xs font-medium transition-all shadow-2xs cursor-pointer ${className}`}
       title="View academic integrity guide"
     >
-      <HelpCircle className="w-3.5 h-3.5 text-[#590907] dark:text-[#E8D2B5]" />
+      <HelpCircle className="w-3.5 h-3.5 text-[#590907] dark:text-[#C7A86B]" />
       <span>Security Guide</span>
     </button>
   );

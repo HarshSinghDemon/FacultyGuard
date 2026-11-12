@@ -82,21 +82,21 @@ export function AdminAuditLogPage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#F5F7F3] dark:bg-[#151B18] text-[#17251E] dark:text-[#F0F4EE] transition-colors">
+    <div className="flex min-h-screen bg-[#F0ECE5] dark:bg-[#111318] text-[#111318] dark:text-[#F0ECE5] transition-colors">
       <Sidebar role="admin" />
 
       <main className="flex-1 p-6 sm:p-10 max-w-7xl overflow-y-auto t-page-enter">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8 pb-6 border-b border-[#DCE5DA] dark:border-[#35443A]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8 pb-6 border-b border-[#DDD8CE] dark:border-[#30383A]">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <span className="text-[10px] font-mono uppercase tracking-widest text-[#245B45] dark:text-[#78A88B] font-bold">
+              <span className="text-[10px] font-mono uppercase tracking-widest text-[#263B37] dark:text-[#7AA88E] font-bold">
                 IMMUTABLE LEDGER
               </span>
             </div>
-            <h1 className="font-serif text-3xl font-bold tracking-tight text-[#17251E] dark:text-[#F0F4EE]">
+            <h1 className="font-heading font-bold text-3xl font-bold tracking-tight text-[#111318] dark:text-[#F0ECE5]">
               Institutional Forensic Audit Log
             </h1>
-            <p className="text-sm text-[#5B6B60] dark:text-[#B2C0B5] mt-1">
+            <p className="text-sm text-[#555D59] dark:text-[#BBB9B0] mt-1">
               Append-only tamper-evident event log recording administrative, faculty, and automated detection occurrences.
             </p>
           </div>
@@ -105,15 +105,15 @@ export function AdminAuditLogPage() {
             <button
               type="button"
               onClick={() => handleExport('csv')}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#DCE5DA] dark:border-[#35443A] bg-[#FFFFFF] dark:bg-[#222E27] hover:bg-[#EAF0E7] dark:hover:bg-[#2B3A31] text-xs font-semibold text-[#17251E] dark:text-[#F0F4EE] transition-colors cursor-pointer shadow-xs"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#DDD8CE] dark:border-[#30383A] bg-[#FFFFFF] dark:bg-[#1B2026] hover:bg-[#E8E4DA] dark:hover:bg-[#232A30] text-xs font-semibold text-[#111318] dark:text-[#F0ECE5] transition-colors cursor-pointer shadow-xs"
             >
-              <Download className="w-3.5 h-3.5 text-[#245B45] dark:text-[#78A88B]" />
+              <Download className="w-3.5 h-3.5 text-[#263B37] dark:text-[#7AA88E]" />
               <span>Export CSV</span>
             </button>
             <button
               type="button"
               onClick={() => handleExport('json')}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#245B45] hover:bg-[#194735] dark:bg-[#78A88B] dark:text-[#151B18] text-white text-xs font-semibold transition-colors cursor-pointer shadow-xs"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#263B37] hover:bg-[#1D302C] dark:bg-[#7AA88E] dark:text-[#111318] text-white text-xs font-semibold transition-colors cursor-pointer shadow-xs"
             >
               <Shield className="w-3.5 h-3.5" />
               <span>Signed JSON</span>
@@ -129,23 +129,23 @@ export function AdminAuditLogPage() {
         )}
 
         {/* Search and Filter */}
-        <div className="bg-[#FFFFFF] dark:bg-[#222E27] p-4 rounded-xl border border-[#DCE5DA] dark:border-[#35443A] shadow-xs mb-6 flex flex-col md:flex-row items-center justify-between gap-4">
+        <div className="bg-[#FFFFFF] dark:bg-[#1B2026] p-4 rounded-xl border border-[#DDD8CE] dark:border-[#30383A] shadow-xs mb-6 flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3 w-full md:w-auto flex-1">
             <div className="relative flex-1 max-w-md">
-              <Search className="w-4 h-4 text-[#87948A] dark:text-[#849489] absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#838780] dark:text-[#767E80] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Search actor, target document, action, or Event ID..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-10 pr-3.5 py-2 rounded-xl border border-[#DCE5DA] dark:border-[#35443A] text-xs text-[#17251E] dark:text-[#F0F4EE] bg-[#F5F7F3] dark:bg-[#1C2721] focus:outline-none focus:border-[#245B45]"
+                className="w-full pl-10 pr-3.5 py-2 rounded-xl border border-[#DDD8CE] dark:border-[#30383A] text-xs text-[#111318] dark:text-[#F0ECE5] bg-[#F0ECE5] dark:bg-[#1C2721] focus:outline-none focus:border-[#263B37]"
               />
             </div>
 
             <select
               value={actionFilter}
               onChange={(e) => setActionFilter(e.target.value)}
-              className="px-3.5 py-2 rounded-xl border border-[#DCE5DA] dark:border-[#35443A] text-xs text-[#17251E] dark:text-[#F0F4EE] bg-[#F5F7F3] dark:bg-[#1C2721] focus:outline-none focus:border-[#245B45]"
+              className="px-3.5 py-2 rounded-xl border border-[#DDD8CE] dark:border-[#30383A] text-xs text-[#111318] dark:text-[#F0ECE5] bg-[#F0ECE5] dark:bg-[#1C2721] focus:outline-none focus:border-[#263B37]"
             >
               <option value="All">All Actions</option>
               <option value="LOGIN_SUCCESS">Login Success</option>
@@ -157,16 +157,16 @@ export function AdminAuditLogPage() {
             </select>
           </div>
 
-          <div className="text-xs text-[#5B6B60] dark:text-[#B2C0B5]">
-            Displaying <span className="font-semibold text-[#17251E] dark:text-[#F0F4EE]">{filteredLogs.length}</span> audit records
+          <div className="text-xs text-[#555D59] dark:text-[#BBB9B0]">
+            Displaying <span className="font-semibold text-[#111318] dark:text-[#F0ECE5]">{filteredLogs.length}</span> audit records
           </div>
         </div>
 
         {/* Audit Log Table */}
-        <div className="bg-[#FFFFFF] dark:bg-[#222E27] rounded-2xl border border-[#DCE5DA] dark:border-[#35443A] shadow-xs overflow-hidden">
+        <div className="bg-[#FFFFFF] dark:bg-[#1B2026] rounded-2xl border border-[#DDD8CE] dark:border-[#30383A] shadow-xs overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs font-mono">
-              <thead className="bg-[#F5F7F3] dark:bg-[#1C2721] text-[#5B6B60] dark:text-[#B2C0B5] font-sans font-semibold border-b border-[#DCE5DA] dark:border-[#35443A]">
+              <thead className="bg-[#F0ECE5] dark:bg-[#1C2721] text-[#555D59] dark:text-[#BBB9B0] font-sans font-semibold border-b border-[#DDD8CE] dark:border-[#30383A]">
                 <tr>
                   <th className="px-5 py-3.5">Timestamp (UTC)</th>
                   <th className="px-5 py-3.5">Event ID</th>
@@ -177,33 +177,33 @@ export function AdminAuditLogPage() {
                   <th className="px-5 py-3.5 text-right">Risk Score</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#DCE5DA]/50 dark:divide-[#35443A]/60">
+              <tbody className="divide-y divide-[#DDD8CE]/50 dark:divide-[#30383A]/60">
                 {filteredLogs.map((item) => (
-                  <tr key={item.eventId} className="hover:bg-[#F5F7F3] dark:hover:bg-[#151B18]/50 transition-colors">
-                    <td className="px-5 py-4 text-[#5B6B60] dark:text-[#B2C0B5] whitespace-nowrap text-[11px]">
+                  <tr key={item.eventId} className="hover:bg-[#F0ECE5] dark:hover:bg-[#111318]/50 transition-colors">
+                    <td className="px-5 py-4 text-[#555D59] dark:text-[#BBB9B0] whitespace-nowrap text-[11px]">
                       {item.timestamp}
                     </td>
-                    <td className="px-5 py-4 text-[#245B45] dark:text-[#78A88B] font-semibold whitespace-nowrap text-[11px]">
+                    <td className="px-5 py-4 text-[#263B37] dark:text-[#7AA88E] font-semibold whitespace-nowrap text-[11px]">
                       {item.eventId}
                     </td>
                     <td className="px-5 py-4 font-sans whitespace-nowrap">
-                      <div className="font-semibold text-[#17251E] dark:text-[#F0F4EE]">{item.actor}</div>
-                      <div className="text-[10px] text-[#5B6B60] dark:text-[#B2C0B5]">{item.role}</div>
+                      <div className="font-semibold text-[#111318] dark:text-[#F0ECE5]">{item.actor}</div>
+                      <div className="text-[10px] text-[#555D59] dark:text-[#BBB9B0]">{item.role}</div>
                     </td>
                     <td className="px-5 py-4 whitespace-nowrap">
-                      <span className="px-2.5 py-1 rounded-md bg-[#EAF0E7] dark:bg-[#2B3A31] text-[#245B45] dark:text-[#78A88B] text-[10px] font-bold border border-[#DCE5DA] dark:border-[#35443A]">
+                      <span className="px-2.5 py-1 rounded-md bg-[#E8E4DA] dark:bg-[#232A30] text-[#263B37] dark:text-[#7AA88E] text-[10px] font-bold border border-[#DDD8CE] dark:border-[#30383A]">
                         {item.action}
                       </span>
                     </td>
-                    <td className="px-5 py-4 font-sans text-[#17251E] dark:text-[#F0F4EE] whitespace-nowrap max-w-xs truncate">
+                    <td className="px-5 py-4 font-sans text-[#111318] dark:text-[#F0ECE5] whitespace-nowrap max-w-xs truncate">
                       {item.target}
                     </td>
-                    <td className="px-5 py-4 text-[#5B6B60] dark:text-[#B2C0B5] whitespace-nowrap text-[11px]">
+                    <td className="px-5 py-4 text-[#555D59] dark:text-[#BBB9B0] whitespace-nowrap text-[11px]">
                       {item.ip}
                     </td>
                     <td className="px-5 py-4 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-1.5 justify-end">
-                        <span className="font-bold text-[#17251E] dark:text-[#F0F4EE]">{item.riskScore}</span>
+                        <span className="font-bold text-[#111318] dark:text-[#F0ECE5]">{item.riskScore}</span>
                         <RiskMark
                           type={
                             item.riskScore >= 70

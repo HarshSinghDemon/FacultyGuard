@@ -61,7 +61,7 @@ export function FacultyDashboardPage() {
         {/* TOP HEADER */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-8 border-b border-[#E5E7EB]">
           <div>
-            <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#1F2937]">
+            <h1 className="font-heading font-bold text-2xl sm:text-3xl font-bold text-[#1F2937]">
               Good morning, {currentUser?.name?.split(' ')[1] || 'Ananya'}
             </h1>
             <p className="text-xs sm:text-sm text-[#6B7280] mt-0.5">
@@ -80,7 +80,7 @@ export function FacultyDashboardPage() {
 
         {/* HERO STATUS HEADLINE */}
         <div className="py-8">
-          <h2 className="font-serif text-2xl sm:text-3xl lg:text-[2rem] text-[#1F2937] font-bold leading-snug max-w-3xl">
+          <h2 className="font-heading font-bold text-2xl sm:text-3xl lg:text-[2rem] text-[#1F2937] font-bold leading-snug max-w-3xl">
             You have {documents.length || 6} documents. Your account looks normal today, and {!noticeAnswered ? '1 notice needs your answer.' : 'all notices are resolved.'}
           </h2>
         </div>
@@ -90,7 +90,7 @@ export function FacultyDashboardPage() {
           
           {/* LEFT: MY DOCUMENTS */}
           <div className="lg:col-span-7 space-y-4">
-            <h3 className="font-serif text-lg font-bold text-[#1F2937]">
+            <h3 className="font-heading font-bold text-lg font-bold text-[#1F2937]">
               My documents
             </h3>
 
@@ -119,7 +119,7 @@ export function FacultyDashboardPage() {
             
             {/* ACCOUNT NOTICES */}
             <div className="space-y-3">
-              <h3 className="font-serif text-lg font-bold text-[#1F2937]">
+              <h3 className="font-heading font-bold text-lg font-bold text-[#1F2937]">
                 Notices about your account
               </h3>
 
@@ -165,7 +165,7 @@ export function FacultyDashboardPage() {
 
             {/* RECENT ACTIVITY TIMELINE */}
             <div className="space-y-3">
-              <h3 className="font-serif text-lg font-bold text-[#1F2937]">
+              <h3 className="font-heading font-bold text-lg font-bold text-[#1F2937]">
                 Your recent activity
               </h3>
 

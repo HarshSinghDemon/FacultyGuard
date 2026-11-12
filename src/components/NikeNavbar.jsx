@@ -192,7 +192,7 @@ export default function NikeNavbar() {
                   <button
                     type="button"
                     onClick={() => handleLinkClick(link)}
-                    className="group relative font-serif text-[2rem] md:text-[3rem] font-bold text-[#1F2937] hover:text-[#C12E45] transition-colors duration-200 cursor-pointer text-center tracking-tight"
+                    className="group relative font-heading font-bold text-[2rem] md:text-[3rem] font-bold text-[#1F2937] hover:text-[#C12E45] transition-colors duration-200 cursor-pointer text-center tracking-tight"
                     style={{
                       fontFamily: '"Playfair Display", Georgia, serif',
                     }}

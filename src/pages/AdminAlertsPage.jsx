@@ -81,7 +81,7 @@ export function AdminAlertsPage() {
         {/* HEADER */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#E5E7EB]">
           <div>
-            <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#1F2937]">
+            <h1 className="font-heading font-bold text-2xl sm:text-3xl font-bold text-[#1F2937]">
               Alerts
             </h1>
             <p className="text-xs sm:text-sm text-[#6B7280] mt-0.5">
@@ -126,7 +126,7 @@ export function AdminAlertsPage() {
 
         {/* SUMMARY HEADLINE */}
         <div className="py-8">
-          <h2 className="font-serif text-2xl sm:text-3xl text-[#1F2937] font-bold">
+          <h2 className="font-heading font-bold text-2xl sm:text-3xl text-[#1F2937] font-bold">
             {alerts.filter(a => a.status === 'open').length} alerts are open, and {alerts.filter(a => a.riskLevel === 'High risk' && a.status === 'open').length} are high risk.
           </h2>
         </div>
@@ -187,7 +187,7 @@ export function AdminAlertsPage() {
                 />
                 
                 <div className="space-y-1.5 flex-1">
-                  <h3 className="font-serif text-xl sm:text-2xl font-bold text-[#1F2937] leading-snug">
+                  <h3 className="font-heading font-bold text-xl sm:text-2xl font-bold text-[#1F2937] leading-snug">
                     {selectedAlert.title}
                   </h3>
                   <div className="text-xs text-[#6B7280]">

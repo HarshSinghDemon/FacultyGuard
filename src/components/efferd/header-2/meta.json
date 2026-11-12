@@ -1,0 +1,13 @@
+{
+  "name": "header-2",
+  "description": "Elegant responsive header with scroll-based styling, mobile drawer menu, and smooth transitions.",
+  "categories": [
+    "header"
+  ],
+  "registryDependencies": [
+    "@efferd/logo",
+    "@efferd/portal",
+    "button",
+    "@efferd/use-scroll"
+  ]
+}

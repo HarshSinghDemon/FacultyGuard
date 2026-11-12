@@ -1,8 +1,8 @@
 ﻿/**
  * LAYER 1 — PRESENTATION TEXT SCROLL ANIMATION
  * Typography scroll animation with letter-by-letter dynamic 3D reveals
- * Light Theme: Deep Wine (#590907) on #F7F4EE
- * Dark Theme: Warm Sand (#E8D2B5) on #292321
+ * Light Theme: Deep Wine (#590907) on #F0ECE5
+ * Dark Theme: Warm Sand (#C7A86B) on #111318
  */
 
 import React, { useRef, useState, useEffect } from 'react';
@@ -27,7 +27,7 @@ function CharacterV1({ char, index, centerIndex, scrollYProgress }) {
 
   return (
     <motion.span
-      className={`inline-block font-serif text-[#590907] dark:text-[#E8D2B5] ${isSpace ? 'w-3 md:w-5' : ''}`}
+      className={`inline-block font-heading font-bold text-[#590907] dark:text-[#C7A86B] ${isSpace ? 'w-3 md:w-5' : ''}`}
       style={{
         x,
         rotateX,
@@ -69,12 +69,12 @@ export function Skiper31TextScroll() {
       <section id="text-scroll" className="py-24 text-center px-6">
         <div className="max-w-4xl mx-auto space-y-4">
           <h2
-            className="font-serif text-3xl sm:text-5xl font-bold tracking-tight text-[#590907] dark:text-[#E8D2B5]"
+            className="font-heading font-bold text-3xl sm:text-5xl font-bold tracking-tight text-[#590907] dark:text-[#C7A86B]"
             style={{ fontFamily: '"Playfair Display", Georgia, serif' }}
           >
             {text}
           </h2>
-          <p className="text-sm md:text-base text-[#746C63] dark:text-[#C5B8AA] max-w-lg mx-auto">
+          <p className="text-sm md:text-base text-[#555D59] dark:text-[#C5B8AA] max-w-lg mx-auto">
             Clear, transparent protection for your confidential academic documents and evaluations.
           </p>
         </div>
@@ -107,7 +107,7 @@ export function Skiper31TextScroll() {
             ))}
           </div>
 
-          <p className="text-sm md:text-base text-[#746C63] dark:text-[#C5B8AA] max-w-lg mx-auto pt-2">
+          <p className="text-sm md:text-base text-[#555D59] dark:text-[#C5B8AA] max-w-lg mx-auto pt-2">
             Clear, transparent protection for your confidential academic documents and evaluations.
           </p>
         </div>

@@ -115,7 +115,7 @@ export function FeatureShowcaseRow({
 
       {/* TEXT EXPLANATION SIDE */}
       <div className={`lg:col-span-5 space-y-4 ${reverse ? 'lg:col-start-1' : ''}`}>
-        <h3 className="font-serif text-2xl sm:text-3xl font-bold text-[#1F2937] leading-tight">
+        <h3 className="font-heading font-bold text-2xl sm:text-3xl font-bold text-[#1F2937] leading-tight">
           {title}
         </h3>
         <p className="text-sm sm:text-base text-[#4B5563] leading-relaxed">

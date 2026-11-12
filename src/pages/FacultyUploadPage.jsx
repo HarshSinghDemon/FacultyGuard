@@ -83,7 +83,7 @@ export function FacultyUploadPage() {
 
       <main className="flex-1 p-6 sm:p-10 lg:p-12 max-w-6xl">
         <div className="pb-6 border-b border-[#E5E7EB]">
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#1F2937]">
+          <h1 className="font-heading font-bold text-2xl sm:text-3xl font-bold text-[#1F2937]">
             Upload a document
           </h1>
           <p className="text-xs sm:text-sm text-[#6B7280] mt-0.5">
@@ -115,7 +115,7 @@ export function FacultyUploadPage() {
               >
                 <UploadCloud className="w-8 h-8 text-[#C12E45] mx-auto mb-2" />
               </motion.div>
-              <div className="font-serif text-base sm:text-lg font-bold text-[#1F2937]">
+              <div className="font-heading font-bold text-base sm:text-lg font-bold text-[#1F2937]">
                 {fileName ? fileName : 'Drop a file here, or choose one'}
               </div>
               <div className="text-xs text-[#6B7280] mt-1">
@@ -210,7 +210,7 @@ export function FacultyUploadPage() {
 
           {/* RIGHT: WHAT HAPPENS NEXT */}
           <div className="lg:col-span-5 space-y-6">
-            <h3 className="font-serif text-lg font-bold text-[#1F2937]">
+            <h3 className="font-heading font-bold text-lg font-bold text-[#1F2937]">
               What happens next
             </h3>
 

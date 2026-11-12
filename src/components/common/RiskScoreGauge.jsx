@@ -84,7 +84,7 @@ export function RiskScoreGauge({
               stroke={trackColor}
               strokeWidth={strokeWidth}
               fill="transparent"
-              className="dark:stroke-[#35443A] dark:opacity-40"
+              className="dark:stroke-[#30383A] dark:opacity-40"
             />
             {/* Animated progress stroke */}
             <circle
@@ -109,7 +109,7 @@ export function RiskScoreGauge({
         )}
         <div className="absolute inset-0 flex items-center justify-center">
           <span
-            className="font-serif font-bold text-[#17251E] dark:text-[#F0F4EE] tracking-tight"
+            className="font-heading font-bold font-bold text-[#111318] dark:text-[#F0ECE5] tracking-tight"
             style={{ fontSize: size > 65 ? '1.65rem' : '1.1rem' }}
           >
             {displayScore}

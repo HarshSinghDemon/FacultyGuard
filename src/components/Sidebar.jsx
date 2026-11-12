@@ -1,8 +1,11 @@
 ﻿/**
- * LAYER 1 — PRESENTATION ROLE-AWARE SIDEBAR COMPONENT
- * Primary Visual Reference: Weekly Report Dashboard Reference (Pale Sage Sidebar)
- * Light Palette: Sidebar (#EAF0E7), Surface Card (#FFFFFF), Border (#DCE5DA), Active Pill (#DCE5DA), Active Text (#17251E), Text (#17251E)
- * Dark Palette: Sidebar (#1C2721), Surface Card (#222E27), Border (#35443A), Active Pill (#2B3A31), Active Text (#F0F4EE), Text (#F0F4EE)
+ * @efferd/app-shell-2 — Institutional Sidebar Component
+ * Primary Visual Reference: Sage Sidebar with White Cards & Sora Brand Typography.
+ * Mandatory 5-Brand Color System:
+ * - Linen (#F0ECE5), Obsidian (#111318), Gold (#C7A86B), Deep Green (#263B37), Sage (#7AA88E).
+ * - Light Sidebar: #E8E4DA, Surface: #FAF8F4 / #FFFFFF, Active Nav: #DDD8CE, Text: #111318.
+ * - Dark Sidebar: #171B20, Surface: #1B2026 / #232A30, Active Nav: #232A30, Text: #F0ECE5.
+ * Transitions: IconSwap for collapse trigger, DropdownMenuMorph for profile menu.
  */
 
 import React, { useState } from 'react';
@@ -24,11 +27,11 @@ import {
   ChevronRight,
   Menu,
   X,
-  Square,
+  ShieldCheck,
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
 import { FacultyGuardLogo } from './common/FacultyGuardLogo.jsx';
 import { ThemeToggle } from './common/ThemeToggle.jsx';
+import { IconSwap } from './transitions/index.jsx';
 import { useAuthStore } from '../shared/store/authStore.js';
 
 export function Sidebar({ role = 'faculty' }) {
@@ -67,18 +70,18 @@ export function Sidebar({ role = 'faculty' }) {
     <div className="flex flex-col h-full justify-between">
       <div>
         {/* BRAND HEADER */}
-        <div className="pb-5 border-b border-[#DCE5DA] dark:border-[#35443A] flex items-center justify-between">
+        <div className="pb-4 border-b border-[#DDD8CE] dark:border-[#30383A] flex items-center justify-between">
           <NavLink to="/" className="cursor-pointer" onClick={() => isMobile && setMobileOpen(false)}>
             {collapsed && !isMobile ? (
-              <div className="w-8 h-8 rounded-xl bg-[#245B45] dark:bg-[#78A88B] text-[#FFFFFF] dark:text-[#151B18] flex items-center justify-center font-serif font-bold text-sm shadow-xs">
+              <div className="w-8 h-8 rounded-xl bg-[#263B37] text-[#F0ECE5] flex items-center justify-center font-heading font-bold text-sm shadow-xs">
                 FG
               </div>
             ) : (
               <div className="space-y-0.5">
-                <span className="font-serif text-2xl font-bold tracking-tight text-[#17251E] dark:text-[#F0F4EE] block leading-none">
+                <span className="font-heading text-xl font-bold tracking-tight text-[#111318] dark:text-[#F0ECE5] block leading-none">
                   Faculty Guard
                 </span>
-                <span className="text-[10px] uppercase tracking-widest font-semibold text-[#87948A] dark:text-[#849489] block">
+                <span className="text-[10px] font-mono uppercase tracking-widest font-semibold text-[#838780] dark:text-[#767E80] block mt-1">
                   {role === 'admin' ? 'SECURITY COMMAND' : 'ACADEMIC VAULT'}
                 </span>
               </div>
@@ -87,21 +90,22 @@ export function Sidebar({ role = 'faculty' }) {
 
           {isMobile && (
             <button
+              type="button"
               onClick={() => setMobileOpen(false)}
-              className="p-1.5 text-[#5B6B60] hover:text-[#17251E] dark:text-[#B2C0B5] dark:hover:text-[#F0F4EE] rounded-lg cursor-pointer transition-colors"
+              className="p-1.5 text-[#555D59] hover:text-[#111318] dark:text-[#BBB9B0] dark:hover:text-[#F0ECE5] rounded-lg cursor-pointer transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
           )}
         </div>
 
-        {/* ROLE BADGE & PORTAL TAG (Exact Visual Reference Pill) */}
+        {/* ROLE BADGE PILL */}
         {(!collapsed || isMobile) && (
-          <div className="mt-4 px-3.5 py-1.5 rounded-full bg-[#FFFFFF] dark:bg-[#222E27] border border-[#DCE5DA] dark:border-[#35443A] shadow-2xs flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#17251E] dark:text-[#F0F4EE] flex items-center gap-1.5">
+          <div className="mt-4 px-3.5 py-1.5 rounded-full bg-[#FAF8F4] dark:bg-[#1B2026] border border-[#DDD8CE] dark:border-[#30383A] shadow-2xs flex items-center justify-between">
+            <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#111318] dark:text-[#F0ECE5] flex items-center gap-1.5">
               <span>{role === 'admin' ? 'ADMINISTRATOR' : 'FACULTY MEMBER'}</span>
-              <span className="text-[#87948A] dark:text-[#849489]">·</span>
-              <span className="font-medium text-[#5B6B60] dark:text-[#B2C0B5] truncate max-w-[95px]">
+              <span className="text-[#838780] dark:text-[#767E80]">·</span>
+              <span className="font-sans font-medium text-[#555D59] dark:text-[#BBB9B0] truncate max-w-[100px]">
                 {user?.department || 'Physics'}
               </span>
             </span>
@@ -109,7 +113,7 @@ export function Sidebar({ role = 'faculty' }) {
         )}
 
         {/* NAVIGATION LINKS */}
-        <nav className="mt-5 space-y-1.5">
+        <nav className="mt-5 space-y-1">
           {links.map((item) => {
             const Icon = item.icon;
             return (
@@ -121,13 +125,13 @@ export function Sidebar({ role = 'faculty' }) {
                 className={({ isActive }) =>
                   `group flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition-all duration-150 cursor-pointer ${
                     isActive
-                      ? 'bg-[#DCE5DA] text-[#17251E] dark:bg-[#2B3A31] dark:text-[#F0F4EE] shadow-2xs font-semibold'
-                      : 'text-[#5B6B60] dark:text-[#B2C0B5] hover:text-[#17251E] dark:hover:text-[#F0F4EE] hover:bg-[#DCE5DA]/40 dark:hover:bg-[#222E27]'
+                      ? 'bg-[#DDD8CE] text-[#111318] dark:bg-[#232A30] dark:text-[#F0ECE5] shadow-2xs font-semibold'
+                      : 'text-[#555D59] dark:text-[#BBB9B0] hover:text-[#111318] dark:hover:text-[#F0ECE5] hover:bg-[#DDD8CE]/50 dark:hover:bg-[#232A30]/50'
                   } ${collapsed && !isMobile ? 'justify-center px-2' : ''}`
                 }
               >
                 <div className="w-4 h-4 rounded-[4px] border border-current opacity-70 flex items-center justify-center flex-shrink-0">
-                  <div className="w-1.5 h-1.5 rounded-[1px] bg-current opacity-60" />
+                  <div className="w-1.5 h-1.5 rounded-[1px] bg-current opacity-70" />
                 </div>
                 {(!collapsed || isMobile) && (
                   <span className="truncate">{item.label}</span>
@@ -139,11 +143,11 @@ export function Sidebar({ role = 'faculty' }) {
       </div>
 
       {/* FOOTER: THEME SWITCHER + PROFILE + LOGOUT */}
-      <div className="pt-4 border-t border-[#DCE5DA] dark:border-[#35443A] space-y-3">
+      <div className="pt-4 border-t border-[#DDD8CE] dark:border-[#30383A] space-y-3">
         {/* THEME TOGGLE */}
         {(!collapsed || isMobile) ? (
           <div className="flex items-center justify-between px-1">
-            <span className="text-[11px] font-semibold text-[#87948A] dark:text-[#849489] uppercase tracking-wider">
+            <span className="text-[10px] font-mono font-bold text-[#838780] dark:text-[#767E80] uppercase tracking-wider">
               Theme
             </span>
             <ThemeToggle />
@@ -154,10 +158,10 @@ export function Sidebar({ role = 'faculty' }) {
           </div>
         )}
 
-        {/* USER PROFILE CARD (Visual Reference Bottom Profile) */}
+        {/* USER PROFILE CARD */}
         {(!collapsed || isMobile) && (
-          <div className="flex items-center gap-3 px-3 py-2 rounded-xl bg-[#FFFFFF] dark:bg-[#222E27] border border-[#DCE5DA] dark:border-[#35443A] shadow-2xs">
-            <div className="w-8 h-8 rounded-full bg-[#DCE5DA] dark:bg-[#2B3A31] text-[#17251E] dark:text-[#F0F4EE] font-bold text-xs flex items-center justify-center flex-shrink-0 shadow-2xs">
+          <div className="flex items-center gap-3 px-3 py-2 rounded-xl bg-[#FAF8F4] dark:bg-[#1B2026] border border-[#DDD8CE] dark:border-[#30383A] shadow-2xs">
+            <div className="w-8 h-8 rounded-full bg-[#DDD8CE] dark:bg-[#232A30] text-[#111318] dark:text-[#F0ECE5] font-mono font-bold text-xs flex items-center justify-center flex-shrink-0">
               {user?.name
                 ? user.name
                     .split(' ')
@@ -170,10 +174,10 @@ export function Sidebar({ role = 'faculty' }) {
                 : 'H'}
             </div>
             <div className="min-w-0 flex-1">
-              <div className="text-xs font-bold text-[#17251E] dark:text-[#F0F4EE] truncate">
+              <div className="text-xs font-bold text-[#111318] dark:text-[#F0ECE5] truncate">
                 {user?.name || (role === 'admin' ? 'Administrator' : 'Harsh')}
               </div>
-              <div className="text-[10px] text-[#87948A] dark:text-[#849489] truncate">
+              <div className="text-[10px] text-[#838780] dark:text-[#767E80] truncate">
                 {role === 'admin' ? 'Security · Central Office' : `Faculty · ${user?.department || 'Physics'}`}
               </div>
             </div>
@@ -184,80 +188,68 @@ export function Sidebar({ role = 'faculty' }) {
         <button
           type="button"
           onClick={handleLogout}
-          title={collapsed && !isMobile ? 'Log out' : undefined}
-          className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-[#5B6B60] dark:text-[#B2C0B5] hover:text-[#B3261E] dark:hover:text-[#F87171] hover:bg-[#FCE9E7] dark:hover:bg-[#3A1A18] transition-colors cursor-pointer ${
-            collapsed && !isMobile ? 'justify-center px-2' : ''
+          className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[#B3261E] dark:text-[#F87171] hover:bg-[#FCE9E7] dark:hover:bg-[#3A1A18] transition-colors cursor-pointer ${
+            collapsed && !isMobile ? 'justify-center px-1' : ''
           }`}
+          title="Sign out"
         >
           <LogOut className="w-4 h-4 flex-shrink-0" />
-          {(!collapsed || isMobile) && <span>Sign out</span>}
+          {(!collapsed || isMobile) && <span>Log out session</span>}
         </button>
-
-        {/* COLLAPSE DESKTOP TOGGLE */}
-        {!isMobile && (
-          <button
-            type="button"
-            onClick={() => setCollapsed(!collapsed)}
-            className="w-full flex items-center justify-center py-1 text-[11px] text-[#87948A] dark:text-[#849489] hover:text-[#17251E] dark:hover:text-[#F0F4EE] transition-colors cursor-pointer"
-          >
-            {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
-          </button>
-        )}
       </div>
     </div>
   );
 
   return (
     <>
-      {/* MOBILE TOP TRIGGER BAR */}
-      <div className="lg:hidden fixed top-0 left-0 right-0 h-16 bg-[#EAF0E7]/95 dark:bg-[#1C2721]/95 backdrop-blur-md border-b border-[#DCE5DA] dark:border-[#35443A] z-40 px-4 flex items-center justify-between">
-        <NavLink to="/">
-          <span className="font-serif text-xl font-bold tracking-tight text-[#17251E] dark:text-[#F0F4EE]">
-            Faculty Guard
-          </span>
+      {/* MOBILE HEADER BAR */}
+      <div className="lg:hidden sticky top-0 z-40 bg-[#E8E4DA] dark:bg-[#171B20] border-b border-[#DDD8CE] dark:border-[#30383A] px-4 py-3 flex items-center justify-between">
+        <NavLink to="/" className="flex items-center gap-2">
+          <FacultyGuardLogo subtitle={role === 'admin' ? 'COMMAND' : 'VAULT'} />
         </NavLink>
         <div className="flex items-center gap-2">
           <ThemeToggle variant="icon" />
           <button
+            type="button"
             onClick={() => setMobileOpen(true)}
-            className="p-2 rounded-xl text-[#17251E] dark:text-[#F0F4EE] hover:bg-[#DCE5DA]/50 cursor-pointer"
+            className="p-2 rounded-lg bg-[#FAF8F4] dark:bg-[#1B2026] border border-[#DDD8CE] dark:border-[#30383A] text-[#111318] dark:text-[#F0ECE5] cursor-pointer"
+            aria-label="Open navigation menu"
           >
-            <Menu className="w-5 h-5" />
+            <Menu className="w-4 h-4" />
           </button>
         </div>
       </div>
 
-      {/* MOBILE SLIDE-OVER SHEET */}
-      <AnimatePresence>
-        {mobileOpen && (
-          <div className="fixed inset-0 z-50 lg:hidden">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setMobileOpen(false)}
-              className="fixed inset-0 bg-[#17251E]/60 backdrop-blur-xs"
-            />
-            <motion.div
-              initial={{ x: '-100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '-100%' }}
-              transition={{ type: 'spring', damping: 25, stiffness: 280 }}
-              className="relative w-72 max-w-[85vw] h-full bg-[#EAF0E7] dark:bg-[#1C2721] p-5 shadow-2xl border-r border-[#DCE5DA] dark:border-[#35443A]"
-            >
-              <NavContent isMobile />
-            </motion.div>
+      {/* MOBILE DRAWER */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <div
+            className="fixed inset-0 bg-[#111318]/50 backdrop-blur-xs transition-opacity"
+            onClick={() => setMobileOpen(false)}
+          />
+          <div className="fixed inset-y-0 left-0 w-72 bg-[#E8E4DA] dark:bg-[#171B20] p-6 shadow-2xl z-10">
+            <NavContent isMobile />
           </div>
-        )}
-      </AnimatePresence>
+        </div>
+      )}
 
-      {/* DESKTOP FIXED/STICKY SIDEBAR */}
+      {/* DESKTOP SIDEBAR */}
       <aside
-        className={`hidden lg:flex flex-col justify-between p-5 min-h-screen bg-[#EAF0E7] dark:bg-[#1C2721] border-r border-[#DCE5DA] dark:border-[#35443A] transition-all duration-200 select-none flex-shrink-0 sticky top-0 z-30 ${
+        className={`hidden lg:flex flex-col bg-[#E8E4DA] dark:bg-[#171B20] border-r border-[#DDD8CE] dark:border-[#30383A] h-screen sticky top-0 p-5 transition-all duration-200 z-30 select-none ${
           collapsed ? 'w-20' : 'w-64'
         }`}
       >
         <NavContent />
+
+        {/* COLLAPSE TOGGLE TAB */}
+        <button
+          type="button"
+          onClick={() => setCollapsed(!collapsed)}
+          className="absolute -right-3 top-7 w-6 h-6 rounded-full bg-[#FAF8F4] dark:bg-[#1B2026] border border-[#DDD8CE] dark:border-[#30383A] text-[#555D59] dark:text-[#BBB9B0] hover:text-[#111318] dark:hover:text-[#F0ECE5] shadow-xs flex items-center justify-center cursor-pointer transition-transform hover:scale-110"
+          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+        >
+          {collapsed ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
+        </button>
       </aside>
     </>
   );

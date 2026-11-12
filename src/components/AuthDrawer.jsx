@@ -1,7 +1,7 @@
 ﻿/**
  * AUTH DRAWER COMPONENT — FACULTY GUARD
  * Direction: Institutional Intelligence Aesthetic
- * Palette: Forest Green (#245B45), Canvas (#F5F7F3), Card White (#FFFFFF), Border (#DCE5DA), Primary Text (#17251E)
+ * Palette: Forest Green (#263B37), Canvas (#F0ECE5), Card White (#FFFFFF), Border (#DDD8CE), Primary Text (#111318)
  * Implements real Firebase Web SDK email verification delivery:
  * - Uses `sendEmailVerification(user, actionCodeSettings)` from `firebase/auth`.
  * - Delivers to the actual registered recipient email address.
@@ -433,7 +433,7 @@ export function AuthDrawer({ isOpen, onClose, mode = 'login', onSuccess }) {
             exit={{ opacity: 0 }}
             transition={{ duration: prefersReducedMotion ? 0 : 0.2 }}
             onClick={onClose}
-            className="fixed inset-0 bg-[#17251E]/60 backdrop-blur-xs z-[100]"
+            className="fixed inset-0 bg-[#111318]/60 backdrop-blur-xs z-[100]"
           />
 
           {/* SLIDING / CENTERED LUXURY CARD PANEL (max-width ~420px) */}
@@ -446,17 +446,17 @@ export function AuthDrawer({ isOpen, onClose, mode = 'login', onSuccess }) {
                 ? { duration: 0.15 }
                 : { type: 'spring', stiffness: 360, damping: 32 }
             }
-            className="relative w-full sm:max-w-[420px] bg-[#FFFFFF] dark:bg-[#222E27] rounded-t-[24px] sm:rounded-2xl z-[101] shadow-2xl overflow-hidden border border-[#DCE5DA] dark:border-[#35443A]"
+            className="relative w-full sm:max-w-[420px] bg-[#FFFFFF] dark:bg-[#1B2026] rounded-t-[24px] sm:rounded-2xl z-[101] shadow-2xl overflow-hidden border border-[#DDD8CE] dark:border-[#30383A]"
           >
             <div className="p-6 sm:p-7 relative">
               {/* MOBILE DRAG HANDLE */}
-              <div className="w-[36px] h-[3.5px] bg-[#DCE5DA] dark:bg-[#35443A] rounded-full mx-auto mb-4 sm:hidden" />
+              <div className="w-[36px] h-[3.5px] bg-[#DDD8CE] dark:bg-[#30383A] rounded-full mx-auto mb-4 sm:hidden" />
 
               {/* CLOSE BUTTON */}
               <button
                 type="button"
                 onClick={onClose}
-                className="absolute top-5 right-5 p-1 rounded-full text-[#5B6B60] dark:text-[#B2C0B5] hover:text-[#17251E] dark:hover:text-[#F0F4EE] hover:bg-[#EAF0E7] dark:hover:bg-[#1C2721] transition-colors cursor-pointer"
+                className="absolute top-5 right-5 p-1 rounded-full text-[#555D59] dark:text-[#BBB9B0] hover:text-[#111318] dark:hover:text-[#F0ECE5] hover:bg-[#E8E4DA] dark:hover:bg-[#1C2721] transition-colors cursor-pointer"
                 aria-label="Close"
               >
                 <X className="w-4 h-4" />
@@ -500,19 +500,19 @@ export function AuthDrawer({ isOpen, onClose, mode = 'login', onSuccess }) {
                   >
                     <div>
                       <div className="flex items-center gap-2 mb-2">
-                        <div className="w-6 h-6 rounded-md bg-[#245B45] text-white flex items-center justify-center font-serif font-bold text-xs shadow-2xs">
+                        <div className="w-6 h-6 rounded-md bg-[#263B37] text-white flex items-center justify-center font-heading font-bold text-xs shadow-2xs">
                           FG
                         </div>
-                        <span className="text-xs font-serif font-bold tracking-tight text-[#17251E] dark:text-[#F0F4EE]">
+                        <span className="text-xs font-heading font-bold tracking-tight text-[#111318] dark:text-[#F0ECE5]">
                           Faculty Guard
                         </span>
                       </div>
                       <h2
-                        className="font-serif text-2xl font-bold text-[#17251E] dark:text-[#F0F4EE] tracking-tight"
+                        className="font-heading text-2xl font-bold text-[#111318] dark:text-[#F0ECE5] tracking-tight"
                       >
                         {mode === 'login' ? 'Institutional Access' : 'Create Account'}
                       </h2>
-                      <p className="text-xs text-[#5B6B60] dark:text-[#B2C0B5] mt-1 leading-relaxed">
+                      <p className="text-xs text-[#555D59] dark:text-[#BBB9B0] mt-1 leading-relaxed">
                         {mode === 'login'
                           ? 'Authenticate with your verified credentials to enter the protected repository.'
                           : 'Institutional onboarding for verified educators, registrars, and department chairs.'}
@@ -524,49 +524,49 @@ export function AuthDrawer({ isOpen, onClose, mode = 'login', onSuccess }) {
                       <button
                         type="button"
                         onClick={() => handleSelectMethod('email')}
-                        className="w-full bg-[#FFFFFF] dark:bg-[#1C2721] border border-[#DCE5DA] dark:border-[#35443A] rounded-xl p-3.5 hover:border-[#245B45] dark:hover:border-[#78A88B] hover:bg-[#F5F7F3] dark:hover:bg-[#222E27] flex items-center justify-between transition-all cursor-pointer group text-left"
+                        className="w-full bg-[#FFFFFF] dark:bg-[#1C2721] border border-[#DDD8CE] dark:border-[#30383A] rounded-xl p-3.5 hover:border-[#263B37] dark:hover:border-[#7AA88E] hover:bg-[#F0ECE5] dark:hover:bg-[#1B2026] flex items-center justify-between transition-all cursor-pointer group text-left"
                       >
                         <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-lg bg-[#EAF0E7] dark:bg-[#1C2721] border border-[#DCE5DA] dark:border-[#35443A] flex items-center justify-center text-[#245B45] dark:text-[#78A88B] group-hover:scale-105 transition-transform">
+                          <div className="w-9 h-9 rounded-lg bg-[#E8E4DA] dark:bg-[#1C2721] border border-[#DDD8CE] dark:border-[#30383A] flex items-center justify-center text-[#263B37] dark:text-[#7AA88E] group-hover:scale-105 transition-transform">
                             <Mail className="w-4 h-4" />
                           </div>
                           <div>
-                            <span className="block text-xs font-semibold text-[#17251E] dark:text-[#F0F4EE]">
+                            <span className="block text-xs font-semibold text-[#111318] dark:text-[#F0ECE5]">
                               Institutional Email
                             </span>
-                            <span className="block text-[11px] text-[#5B6B60] dark:text-[#B2C0B5]">
+                            <span className="block text-[11px] text-[#555D59] dark:text-[#BBB9B0]">
                               College credentials with password
                             </span>
                           </div>
                         </div>
-                        <ArrowRight className="w-4 h-4 text-[#5B6B60] dark:text-[#B2C0B5] group-hover:text-[#245B45] dark:group-hover:text-[#78A88B] group-hover:translate-x-0.5 transition-all" />
+                        <ArrowRight className="w-4 h-4 text-[#555D59] dark:text-[#BBB9B0] group-hover:text-[#263B37] dark:group-hover:text-[#7AA88E] group-hover:translate-x-0.5 transition-all" />
                       </button>
 
                       {/* Option 2: Passkey */}
                       <button
                         type="button"
                         onClick={() => handleSelectMethod('passkey')}
-                        className="w-full bg-[#FFFFFF] dark:bg-[#1C2721] border border-[#DCE5DA] dark:border-[#35443A] rounded-xl p-3.5 hover:border-[#245B45] dark:hover:border-[#78A88B] hover:bg-[#F5F7F3] dark:hover:bg-[#222E27] flex items-center justify-between transition-all cursor-pointer group text-left"
+                        className="w-full bg-[#FFFFFF] dark:bg-[#1C2721] border border-[#DDD8CE] dark:border-[#30383A] rounded-xl p-3.5 hover:border-[#263B37] dark:hover:border-[#7AA88E] hover:bg-[#F0ECE5] dark:hover:bg-[#1B2026] flex items-center justify-between transition-all cursor-pointer group text-left"
                       >
                         <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-lg bg-[#EAF0E7] dark:bg-[#1C2721] border border-[#DCE5DA] dark:border-[#35443A] flex items-center justify-center text-[#245B45] dark:text-[#78A88B] group-hover:scale-105 transition-transform">
+                          <div className="w-9 h-9 rounded-lg bg-[#E8E4DA] dark:bg-[#1C2721] border border-[#DDD8CE] dark:border-[#30383A] flex items-center justify-center text-[#263B37] dark:text-[#7AA88E] group-hover:scale-105 transition-transform">
                             <Key className="w-4 h-4" />
                           </div>
                           <div>
-                            <span className="block text-xs font-semibold text-[#17251E] dark:text-[#F0F4EE]">
+                            <span className="block text-xs font-semibold text-[#111318] dark:text-[#F0ECE5]">
                               FIDO2 Hardware Passkey
                             </span>
-                            <span className="block text-[11px] text-[#5B6B60] dark:text-[#B2C0B5]">
+                            <span className="block text-[11px] text-[#555D59] dark:text-[#BBB9B0]">
                               Biometric or security key
                             </span>
                           </div>
                         </div>
-                        <ArrowRight className="w-4 h-4 text-[#5B6B60] dark:text-[#B2C0B5] group-hover:text-[#245B45] dark:group-hover:text-[#78A88B] group-hover:translate-x-0.5 transition-all" />
+                        <ArrowRight className="w-4 h-4 text-[#555D59] dark:text-[#BBB9B0] group-hover:text-[#263B37] dark:group-hover:text-[#7AA88E] group-hover:translate-x-0.5 transition-all" />
                       </button>
                     </div>
 
-                    <div className="pt-2 text-center border-t border-[#DCE5DA] dark:border-[#35443A]">
-                      <p className="text-[11px] text-[#5B6B60] dark:text-[#B2C0B5] tracking-wide">
+                    <div className="pt-2 text-center border-t border-[#DDD8CE] dark:border-[#30383A]">
+                      <p className="text-[11px] text-[#555D59] dark:text-[#BBB9B0] tracking-wide">
                         Faculty Guard · Secure Academic Management
                       </p>
                     </div>
@@ -586,17 +586,17 @@ export function AuthDrawer({ isOpen, onClose, mode = 'login', onSuccess }) {
                     <button
                       type="button"
                       onClick={() => setView('method')}
-                      className="inline-flex items-center gap-1 text-[11px] text-[#5B6B60] dark:text-[#B2C0B5] hover:text-[#17251E] dark:hover:text-[#F0F4EE] transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1 text-[11px] text-[#555D59] dark:text-[#BBB9B0] hover:text-[#111318] dark:hover:text-[#F0ECE5] transition-colors cursor-pointer"
                     >
                       <ChevronLeft className="w-3.5 h-3.5" />
                       <span>Back</span>
                     </button>
 
                     <div>
-                      <h2 className="font-serif text-2xl font-bold text-[#17251E] dark:text-[#F0F4EE] tracking-tight">
+                      <h2 className="font-heading text-2xl font-bold text-[#111318] dark:text-[#F0ECE5] tracking-tight">
                         {mode === 'signup' ? 'Faculty Credentials' : 'Sign In'}
                       </h2>
-                      <p className="text-xs text-[#5B6B60] dark:text-[#B2C0B5] mt-1">
+                      <p className="text-xs text-[#555D59] dark:text-[#BBB9B0] mt-1">
                         {mode === 'signup'
                           ? 'Enter your institutional details to register for repository clearance.'
                           : 'Enter your institutional email and password to log in.'}
@@ -607,7 +607,7 @@ export function AuthDrawer({ isOpen, onClose, mode = 'login', onSuccess }) {
                       {mode === 'signup' && (
                         <>
                           <div>
-                            <label className="block text-xs font-semibold text-[#17251E] dark:text-[#F0F4EE] mb-1">
+                            <label className="block text-xs font-semibold text-[#111318] dark:text-[#F0ECE5] mb-1">
                               Full name
                             </label>
                             <input
@@ -616,18 +616,18 @@ export function AuthDrawer({ isOpen, onClose, mode = 'login', onSuccess }) {
                               value={fullName}
                               onChange={(e) => setFullName(e.target.value)}
                               placeholder="Prof. Ananya Roy"
-                              className="w-full px-3.5 py-2.5 rounded-xl border border-[#DCE5DA] dark:border-[#35443A] text-xs text-[#17251E] dark:text-[#F0F4EE] focus:outline-none focus:border-[#245B45] dark:focus:border-[#78A88B] focus:ring-1 focus:ring-[#245B45] bg-[#FFFFFF] dark:bg-[#1C2721] transition-colors"
+                              className="w-full px-3.5 py-2.5 rounded-xl border border-[#DDD8CE] dark:border-[#30383A] text-xs text-[#111318] dark:text-[#F0ECE5] focus:outline-none focus:border-[#263B37] dark:focus:border-[#7AA88E] focus:ring-1 focus:ring-[#263B37] bg-[#FFFFFF] dark:bg-[#1C2721] transition-colors"
                             />
                           </div>
 
                           <div>
-                            <label className="block text-xs font-semibold text-[#17251E] dark:text-[#F0F4EE] mb-1">
+                            <label className="block text-xs font-semibold text-[#111318] dark:text-[#F0ECE5] mb-1">
                               Department
                             </label>
                             <select
                               value={department}
                               onChange={(e) => setDepartment(e.target.value)}
-                              className="w-full px-3.5 py-2.5 rounded-xl border border-[#DCE5DA] dark:border-[#35443A] text-xs text-[#17251E] dark:text-[#F0F4EE] focus:outline-none focus:border-[#245B45] dark:focus:border-[#78A88B] focus:ring-1 focus:ring-[#245B45] bg-[#FFFFFF] dark:bg-[#1C2721] transition-colors"
+                              className="w-full px-3.5 py-2.5 rounded-xl border border-[#DDD8CE] dark:border-[#30383A] text-xs text-[#111318] dark:text-[#F0ECE5] focus:outline-none focus:border-[#263B37] dark:focus:border-[#7AA88E] focus:ring-1 focus:ring-[#263B37] bg-[#FFFFFF] dark:bg-[#1C2721] transition-colors"
                             >
                               <option value="Physics">Department of Physics</option>
                               <option value="Chemistry">Department of Chemistry</option>
@@ -641,7 +641,7 @@ export function AuthDrawer({ isOpen, onClose, mode = 'login', onSuccess }) {
                       )}
 
                       <div>
-                        <label className="block text-xs font-semibold text-[#17251E] dark:text-[#F0F4EE] mb-1">
+                        <label className="block text-xs font-semibold text-[#111318] dark:text-[#F0ECE5] mb-1">
                           Institutional email
                         </label>
                         <input
@@ -650,14 +650,14 @@ export function AuthDrawer({ isOpen, onClose, mode = 'login', onSuccess }) {
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           placeholder="faculty@college.edu"
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-[#DCE5DA] dark:border-[#35443A] text-xs text-[#17251E] dark:text-[#F0F4EE] focus:outline-none focus:border-[#245B45] dark:focus:border-[#78A88B] focus:ring-1 focus:ring-[#245B45] bg-[#FFFFFF] dark:bg-[#1C2721] transition-colors"
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-[#DDD8CE] dark:border-[#30383A] text-xs text-[#111318] dark:text-[#F0ECE5] focus:outline-none focus:border-[#263B37] dark:focus:border-[#7AA88E] focus:ring-1 focus:ring-[#263B37] bg-[#FFFFFF] dark:bg-[#1C2721] transition-colors"
                         />
                       </div>
 
                       {mode === 'login' && (
                         <div>
                           <div className="flex items-center justify-between mb-1">
-                            <label className="block text-xs font-semibold text-[#17251E] dark:text-[#F0F4EE]">
+                            <label className="block text-xs font-semibold text-[#111318] dark:text-[#F0ECE5]">
                               Password
                             </label>
                             <button
@@ -667,7 +667,7 @@ export function AuthDrawer({ isOpen, onClose, mode = 'login', onSuccess }) {
                                 setToastMessage('');
                                 setView('forgot_password');
                               }}
-                              className="text-[11px] font-semibold text-[#245B45] dark:text-[#78A88B] hover:underline cursor-pointer"
+                              className="text-[11px] font-semibold text-[#263B37] dark:text-[#7AA88E] hover:underline cursor-pointer"
                             >
                               Forgot password?
                             </button>
@@ -679,12 +679,12 @@ export function AuthDrawer({ isOpen, onClose, mode = 'login', onSuccess }) {
                               value={password}
                               onChange={(e) => setPassword(e.target.value)}
                               placeholder="••••••••"
-                              className="w-full px-3.5 py-2.5 rounded-xl border border-[#DCE5DA] dark:border-[#35443A] text-xs text-[#17251E] dark:text-[#F0F4EE] focus:outline-none focus:border-[#245B45] dark:focus:border-[#78A88B] focus:ring-1 focus:ring-[#245B45] bg-[#FFFFFF] dark:bg-[#1C2721] pr-9 transition-colors"
+                              className="w-full px-3.5 py-2.5 rounded-xl border border-[#DDD8CE] dark:border-[#30383A] text-xs text-[#111318] dark:text-[#F0ECE5] focus:outline-none focus:border-[#263B37] dark:focus:border-[#7AA88E] focus:ring-1 focus:ring-[#263B37] bg-[#FFFFFF] dark:bg-[#1C2721] pr-9 transition-colors"
                             />
                             <button
                               type="button"
                               onClick={() => setShowPassword(!showPassword)}
-                              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#87948A] dark:text-[#849489] hover:text-[#17251E] dark:hover:text-[#F0F4EE] cursor-pointer"
+                              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#838780] dark:text-[#767E80] hover:text-[#111318] dark:hover:text-[#F0ECE5] cursor-pointer"
                             >
                               {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                             </button>
@@ -695,7 +695,7 @@ export function AuthDrawer({ isOpen, onClose, mode = 'login', onSuccess }) {
                       <button
                         type="submit"
                         disabled={loading}
-                        className="w-full py-3 px-4 rounded-full bg-[#245B45] hover:bg-[#194735] dark:bg-[#78A88B] dark:hover:bg-[#91B99F] text-white dark:text-[#151B18] text-xs font-semibold shadow-xs hover:shadow transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                        className="w-full py-3 px-4 rounded-full bg-[#263B37] hover:bg-[#1D302C] dark:bg-[#7AA88E] dark:hover:bg-[#91B99F] text-white dark:text-[#111318] text-xs font-semibold shadow-xs hover:shadow transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                       >
                         {loading ? (
                           <>
@@ -722,41 +722,41 @@ export function AuthDrawer({ isOpen, onClose, mode = 'login', onSuccess }) {
                   >
                     {/* 1. Compact brand header */}
                     <div className="flex items-center justify-center gap-1.5 pb-1">
-                      <div className="w-5 h-5 rounded-md bg-[#245B45] text-white flex items-center justify-center font-serif font-bold text-[10px]">
+                      <div className="w-5 h-5 rounded-md bg-[#263B37] text-white flex items-center justify-center font-heading font-bold text-[10px]">
                         FG
                       </div>
-                      <span className="text-xs font-serif font-bold text-[#17251E] dark:text-[#F0F4EE] tracking-tight">
+                      <span className="text-xs font-heading font-bold text-[#111318] dark:text-[#F0ECE5] tracking-tight">
                         Faculty Guard
                       </span>
                     </div>
 
                     {/* 2. Elegant email icon inside soft Sage circle */}
-                    <div className="w-13 h-13 rounded-full bg-[#EAF0E7] dark:bg-[#1C2721] text-[#245B45] dark:text-[#78A88B] border border-[#DCE5DA] dark:border-[#35443A] flex items-center justify-center mx-auto shadow-xs">
+                    <div className="w-13 h-13 rounded-full bg-[#E8E4DA] dark:bg-[#1C2721] text-[#263B37] dark:text-[#7AA88E] border border-[#DDD8CE] dark:border-[#30383A] flex items-center justify-center mx-auto shadow-xs">
                       <Mail className="w-6 h-6 stroke-[1.75]" />
                     </div>
 
                     {/* 3. Heading & 4. Text & 5. Masked recipient email */}
                     <div className="space-y-1">
-                      <h2 className="font-serif text-2xl font-bold text-[#17251E] dark:text-[#F0F4EE] tracking-tight">
+                      <h2 className="font-heading text-2xl font-bold text-[#111318] dark:text-[#F0ECE5] tracking-tight">
                         Check your inbox
                       </h2>
-                      <p className="text-xs text-[#5B6B60] dark:text-[#B2C0B5]">
+                      <p className="text-xs text-[#555D59] dark:text-[#BBB9B0]">
                         We've sent a verification email to
                       </p>
                       <div className="pt-1">
-                        <span className="inline-block px-3 py-1 rounded-full bg-[#EAF0E7] dark:bg-[#1C2721] border border-[#DCE5DA] dark:border-[#35443A] text-xs font-medium text-[#17251E] dark:text-[#F0F4EE] font-mono tracking-tight">
+                        <span className="inline-block px-3 py-1 rounded-full bg-[#E8E4DA] dark:bg-[#1C2721] border border-[#DDD8CE] dark:border-[#30383A] text-xs font-medium text-[#111318] dark:text-[#F0ECE5] font-mono tracking-tight">
                           {maskEmail(email)}
                         </span>
                       </div>
                     </div>
 
                     {/* 6. Short info card titled "One last step" */}
-                    <div className="p-3.5 rounded-xl bg-[#F5F7F3] dark:bg-[#1C2721] border border-[#DCE5DA] dark:border-[#35443A] text-left text-xs space-y-1">
-                      <div className="font-semibold text-[#17251E] dark:text-[#F0F4EE] flex items-center gap-1.5">
-                        <ShieldCheck className="w-3.5 h-3.5 text-[#245B45] dark:text-[#78A88B]" />
+                    <div className="p-3.5 rounded-xl bg-[#F0ECE5] dark:bg-[#1C2721] border border-[#DDD8CE] dark:border-[#30383A] text-left text-xs space-y-1">
+                      <div className="font-semibold text-[#111318] dark:text-[#F0ECE5] flex items-center gap-1.5">
+                        <ShieldCheck className="w-3.5 h-3.5 text-[#263B37] dark:text-[#7AA88E]" />
                         <span>One last step</span>
                       </div>
-                      <p className="leading-relaxed text-[11.5px] text-[#5B6B60] dark:text-[#B2C0B5]">
+                      <p className="leading-relaxed text-[11.5px] text-[#555D59] dark:text-[#BBB9B0]">
                         Your account will be ready once your email address has been verified.
                       </p>
                     </div>
@@ -766,7 +766,7 @@ export function AuthDrawer({ isOpen, onClose, mode = 'login', onSuccess }) {
                       type="button"
                       onClick={handleCheckVerification}
                       disabled={loading}
-                      className="w-full py-3 px-4 rounded-full bg-[#245B45] hover:bg-[#194735] dark:bg-[#78A88B] dark:hover:bg-[#91B99F] text-white dark:text-[#151B18] text-xs font-semibold shadow-xs hover:shadow transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                      className="w-full py-3 px-4 rounded-full bg-[#263B37] hover:bg-[#1D302C] dark:bg-[#7AA88E] dark:hover:bg-[#91B99F] text-white dark:text-[#111318] text-xs font-semibold shadow-xs hover:shadow transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                     >
                       {loading ? (
                         <>
@@ -781,7 +781,7 @@ export function AuthDrawer({ isOpen, onClose, mode = 'login', onSuccess }) {
                     {/* 8. Secondary action: "Resend verification email" */}
                     <div className="text-center pt-0.5">
                       {resendCooldown > 0 ? (
-                        <span className="text-[11.5px] text-[#5B6B60] dark:text-[#B2C0B5]">
+                        <span className="text-[11.5px] text-[#555D59] dark:text-[#BBB9B0]">
                           Resend available in {resendCooldown}s
                         </span>
                       ) : (
@@ -789,7 +789,7 @@ export function AuthDrawer({ isOpen, onClose, mode = 'login', onSuccess }) {
                           type="button"
                           onClick={handleResendVerification}
                           disabled={loading}
-                          className="text-[11.5px] font-medium text-[#5B6B60] dark:text-[#B2C0B5] hover:text-[#245B45] dark:hover:text-[#78A88B] hover:underline cursor-pointer disabled:opacity-60 transition-colors"
+                          className="text-[11.5px] font-medium text-[#555D59] dark:text-[#BBB9B0] hover:text-[#263B37] dark:hover:text-[#7AA88E] hover:underline cursor-pointer disabled:opacity-60 transition-colors"
                         >
                           Resend verification email
                         </button>
@@ -797,8 +797,8 @@ export function AuthDrawer({ isOpen, onClose, mode = 'login', onSuccess }) {
                     </div>
 
                     {/* 9. Minimal footer */}
-                    <div className="pt-2 border-t border-[#DCE5DA] dark:border-[#35443A] text-center">
-                      <p className="text-[11px] text-[#5B6B60] dark:text-[#B2C0B5] tracking-wide">
+                    <div className="pt-2 border-t border-[#DDD8CE] dark:border-[#30383A] text-center">
+                      <p className="text-[11px] text-[#555D59] dark:text-[#BBB9B0] tracking-wide">
                         Faculty Guard · Secure Academic Management
                       </p>
                     </div>
@@ -818,24 +818,24 @@ export function AuthDrawer({ isOpen, onClose, mode = 'login', onSuccess }) {
                     <button
                       type="button"
                       onClick={() => setView('email')}
-                      className="inline-flex items-center gap-1 text-[11px] text-[#5B6B60] dark:text-[#B2C0B5] hover:text-[#17251E] dark:hover:text-[#F0F4EE] transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1 text-[11px] text-[#555D59] dark:text-[#BBB9B0] hover:text-[#111318] dark:hover:text-[#F0ECE5] transition-colors cursor-pointer"
                     >
                       <ChevronLeft className="w-3.5 h-3.5" />
                       <span>Back</span>
                     </button>
 
                     <div>
-                      <h2 className="font-serif text-2xl font-bold text-[#17251E] dark:text-[#F0F4EE] tracking-tight">
+                      <h2 className="font-heading text-2xl font-bold text-[#111318] dark:text-[#F0ECE5] tracking-tight">
                         Create Password
                       </h2>
-                      <p className="text-xs text-[#5B6B60] dark:text-[#B2C0B5] mt-1">
+                      <p className="text-xs text-[#555D59] dark:text-[#BBB9B0] mt-1">
                         Set a secure passphrase meeting institutional standards.
                       </p>
                     </div>
 
                     <form onSubmit={handleSignupSubmit} className="space-y-3.5">
                       <div>
-                        <label className="block text-xs font-semibold text-[#17251E] dark:text-[#F0F4EE] mb-1">
+                        <label className="block text-xs font-semibold text-[#111318] dark:text-[#F0ECE5] mb-1">
                           Password
                         </label>
                         <div className="relative">
@@ -845,12 +845,12 @@ export function AuthDrawer({ isOpen, onClose, mode = 'login', onSuccess }) {
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                             placeholder="Create password"
-                            className="w-full px-3.5 py-2.5 rounded-xl border border-[#DCE5DA] dark:border-[#35443A] text-xs text-[#17251E] dark:text-[#F0F4EE] focus:outline-none focus:border-[#245B45] dark:focus:border-[#78A88B] focus:ring-1 focus:ring-[#245B45] bg-[#FFFFFF] dark:bg-[#1C2721] pr-9 transition-colors"
+                            className="w-full px-3.5 py-2.5 rounded-xl border border-[#DDD8CE] dark:border-[#30383A] text-xs text-[#111318] dark:text-[#F0ECE5] focus:outline-none focus:border-[#263B37] dark:focus:border-[#7AA88E] focus:ring-1 focus:ring-[#263B37] bg-[#FFFFFF] dark:bg-[#1C2721] pr-9 transition-colors"
                           />
                           <button
                             type="button"
                             onClick={() => setShowPassword(!showPassword)}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-[#87948A] dark:text-[#849489] hover:text-[#17251E] dark:hover:text-[#F0F4EE] cursor-pointer"
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-[#838780] dark:text-[#767E80] hover:text-[#111318] dark:hover:text-[#F0ECE5] cursor-pointer"
                           >
                             {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                           </button>
@@ -859,11 +859,11 @@ export function AuthDrawer({ isOpen, onClose, mode = 'login', onSuccess }) {
                         {/* 3-Bar Strength Indicator */}
                         {password && (
                           <div className="mt-2 space-y-1">
-                            <div className="flex items-center justify-between text-[11px] text-[#5B6B60] dark:text-[#B2C0B5]">
+                            <div className="flex items-center justify-between text-[11px] text-[#555D59] dark:text-[#BBB9B0]">
                               <span>Strength</span>
-                              <span className="font-semibold text-[#17251E] dark:text-[#F0F4EE]">{strength.label}</span>
+                              <span className="font-semibold text-[#111318] dark:text-[#F0ECE5]">{strength.label}</span>
                             </div>
-                            <div className="h-1 w-full bg-[#DCE5DA] dark:bg-[#35443A] rounded-full overflow-hidden flex gap-1">
+                            <div className="h-1 w-full bg-[#DDD8CE] dark:bg-[#30383A] rounded-full overflow-hidden flex gap-1">
                               <div
                                 className={`h-full rounded-full transition-all duration-300 ${
                                   strength.score >= 1 ? 'bg-[#B3261E]' : 'bg-transparent'
@@ -888,7 +888,7 @@ export function AuthDrawer({ isOpen, onClose, mode = 'login', onSuccess }) {
                       </div>
 
                       <div>
-                        <label className="block text-xs font-semibold text-[#17251E] dark:text-[#F0F4EE] mb-1">
+                        <label className="block text-xs font-semibold text-[#111318] dark:text-[#F0ECE5] mb-1">
                           Confirm password
                         </label>
                         <input
@@ -897,14 +897,14 @@ export function AuthDrawer({ isOpen, onClose, mode = 'login', onSuccess }) {
                           value={confirmPassword}
                           onChange={(e) => setConfirmPassword(e.target.value)}
                           placeholder="Re-type password"
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-[#DCE5DA] dark:border-[#35443A] text-xs text-[#17251E] dark:text-[#F0F4EE] focus:outline-none focus:border-[#245B45] dark:focus:border-[#78A88B] focus:ring-1 focus:ring-[#245B45] bg-[#FFFFFF] dark:bg-[#1C2721] transition-colors"
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-[#DDD8CE] dark:border-[#30383A] text-xs text-[#111318] dark:text-[#F0ECE5] focus:outline-none focus:border-[#263B37] dark:focus:border-[#7AA88E] focus:ring-1 focus:ring-[#263B37] bg-[#FFFFFF] dark:bg-[#1C2721] transition-colors"
                         />
                       </div>
 
                       <button
                         type="submit"
                         disabled={loading}
-                        className="w-full py-3 px-4 rounded-full bg-[#245B45] hover:bg-[#194735] dark:bg-[#78A88B] dark:hover:bg-[#91B99F] text-white dark:text-[#151B18] text-xs font-semibold shadow-xs hover:shadow transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                        className="w-full py-3 px-4 rounded-full bg-[#263B37] hover:bg-[#1D302C] dark:bg-[#7AA88E] dark:hover:bg-[#91B99F] text-white dark:text-[#111318] text-xs font-semibold shadow-xs hover:shadow transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                       >
                         {loading ? (
                           <>
@@ -933,10 +933,10 @@ export function AuthDrawer({ isOpen, onClose, mode = 'login', onSuccess }) {
                       <Check className="w-6 h-6 stroke-[2.5]" />
                     </div>
 
-                    <h2 className="font-serif text-2xl font-bold text-[#17251E] dark:text-[#F0F4EE] tracking-tight">
+                    <h2 className="font-heading text-2xl font-bold text-[#111318] dark:text-[#F0ECE5] tracking-tight">
                       You're verified.
                     </h2>
-                    <p className="text-xs text-[#5B6B60] dark:text-[#B2C0B5]">
+                    <p className="text-xs text-[#555D59] dark:text-[#BBB9B0]">
                       Connecting to institutional dashboard...
                     </p>
                   </motion.div>
@@ -954,24 +954,24 @@ export function AuthDrawer({ isOpen, onClose, mode = 'login', onSuccess }) {
                     <button
                       type="button"
                       onClick={() => setView('email')}
-                      className="inline-flex items-center gap-1 text-[11px] text-[#5B6B60] dark:text-[#B2C0B5] hover:text-[#17251E] dark:hover:text-[#F0F4EE] transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1 text-[11px] text-[#555D59] dark:text-[#BBB9B0] hover:text-[#111318] dark:hover:text-[#F0ECE5] transition-colors cursor-pointer"
                     >
                       <ChevronLeft className="w-3.5 h-3.5" />
                       <span>Back to Sign In</span>
                     </button>
 
                     <div>
-                      <h2 className="font-serif text-2xl font-bold text-[#17251E] dark:text-[#F0F4EE] tracking-tight">
+                      <h2 className="font-heading text-2xl font-bold text-[#111318] dark:text-[#F0ECE5] tracking-tight">
                         Reset Password
                       </h2>
-                      <p className="text-xs text-[#5B6B60] dark:text-[#B2C0B5] mt-1 leading-relaxed">
+                      <p className="text-xs text-[#555D59] dark:text-[#BBB9B0] mt-1 leading-relaxed">
                         Enter your registered institutional email address. We will dispatch secure password recovery instructions.
                       </p>
                     </div>
 
                     <form onSubmit={handleForgotPassword} className="space-y-3.5">
                       <div>
-                        <label className="block text-xs font-semibold text-[#17251E] dark:text-[#F0F4EE] mb-1">
+                        <label className="block text-xs font-semibold text-[#111318] dark:text-[#F0ECE5] mb-1">
                           Institutional email
                         </label>
                         <input
@@ -980,14 +980,14 @@ export function AuthDrawer({ isOpen, onClose, mode = 'login', onSuccess }) {
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           placeholder="faculty@college.edu"
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-[#DCE5DA] dark:border-[#35443A] text-xs text-[#17251E] dark:text-[#F0F4EE] focus:outline-none focus:border-[#245B45] dark:focus:border-[#78A88B] focus:ring-1 focus:ring-[#245B45] bg-[#FFFFFF] dark:bg-[#1C2721] transition-colors"
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-[#DDD8CE] dark:border-[#30383A] text-xs text-[#111318] dark:text-[#F0ECE5] focus:outline-none focus:border-[#263B37] dark:focus:border-[#7AA88E] focus:ring-1 focus:ring-[#263B37] bg-[#FFFFFF] dark:bg-[#1C2721] transition-colors"
                         />
                       </div>
 
                       <button
                         type="submit"
                         disabled={loading}
-                        className="w-full py-3 px-4 rounded-full bg-[#245B45] hover:bg-[#194735] dark:bg-[#78A88B] dark:hover:bg-[#91B99F] text-white dark:text-[#151B18] text-xs font-semibold shadow-xs hover:shadow transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                        className="w-full py-3 px-4 rounded-full bg-[#263B37] hover:bg-[#1D302C] dark:bg-[#7AA88E] dark:hover:bg-[#91B99F] text-white dark:text-[#111318] text-xs font-semibold shadow-xs hover:shadow transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                       >
                         {loading ? (
                           <>
@@ -1017,11 +1017,11 @@ export function AuthDrawer({ isOpen, onClose, mode = 'login', onSuccess }) {
                     </div>
 
                     <div className="space-y-1">
-                      <h2 className="font-serif text-2xl font-bold text-[#17251E] dark:text-[#F0F4EE] tracking-tight">
+                      <h2 className="font-heading text-2xl font-bold text-[#111318] dark:text-[#F0ECE5] tracking-tight">
                         Check your inbox
                       </h2>
-                      <p className="text-xs text-[#5B6B60] dark:text-[#B2C0B5] leading-relaxed">
-                        If an institutional account exists for <span className="font-mono font-medium text-[#17251E] dark:text-[#F0F4EE]">{email}</span>, you will receive password reset instructions shortly.
+                      <p className="text-xs text-[#555D59] dark:text-[#BBB9B0] leading-relaxed">
+                        If an institutional account exists for <span className="font-mono font-medium text-[#111318] dark:text-[#F0ECE5]">{email}</span>, you will receive password reset instructions shortly.
                       </p>
                     </div>
 
@@ -1029,7 +1029,7 @@ export function AuthDrawer({ isOpen, onClose, mode = 'login', onSuccess }) {
                       <button
                         type="button"
                         onClick={() => setView('email')}
-                        className="w-full py-3 px-4 rounded-full bg-[#245B45] hover:bg-[#194735] dark:bg-[#78A88B] dark:hover:bg-[#91B99F] text-white dark:text-[#151B18] text-xs font-semibold shadow-xs hover:shadow transition-all flex items-center justify-center gap-2 cursor-pointer"
+                        className="w-full py-3 px-4 rounded-full bg-[#263B37] hover:bg-[#1D302C] dark:bg-[#7AA88E] dark:hover:bg-[#91B99F] text-white dark:text-[#111318] text-xs font-semibold shadow-xs hover:shadow transition-all flex items-center justify-center gap-2 cursor-pointer"
                       >
                         <span>Return to Sign In</span>
                       </button>

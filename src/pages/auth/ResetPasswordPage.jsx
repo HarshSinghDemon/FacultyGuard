@@ -2,7 +2,7 @@
  * LAYER 1 — RESET PASSWORD PAGE
  * Flow: User clicks email reset link, inputs new password & confirmation, validates complexity, and updates credentials.
  * Direction: Institutional Intelligence Aesthetic
- * Palette: Forest Green (#245B45), Surface Card (#FFFFFF), Page (#F5F7F3), Border (#DCE5DA), Text (#17251E)
+ * Palette: Forest Green (#263B37), Surface Card (#FFFFFF), Page (#F0ECE5), Border (#DDD8CE), Text (#111318)
  */
 
 import React, { useState, useEffect } from 'react';
@@ -105,7 +105,7 @@ export function ResetPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F7F3] dark:bg-[#151B18] text-[#17251E] dark:text-[#F0F4EE] flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 transition-colors">
+    <div className="min-h-screen bg-[#F0ECE5] dark:bg-[#111318] text-[#111318] dark:text-[#F0ECE5] flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 transition-colors">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
         <div className="flex items-center justify-between pb-6">
           <Link to="/">
@@ -114,21 +114,21 @@ export function ResetPasswordPage() {
           <ThemeToggle variant="icon" />
         </div>
 
-        <div className="bg-[#FFFFFF] dark:bg-[#222E27] py-8 px-6 shadow-xl rounded-2xl border border-[#DCE5DA] dark:border-[#35443A] sm:px-10 space-y-6">
+        <div className="bg-[#FFFFFF] dark:bg-[#1B2026] py-8 px-6 shadow-xl rounded-2xl border border-[#DDD8CE] dark:border-[#30383A] sm:px-10 space-y-6">
           {verifyingCode ? (
             <div className="py-12 text-center space-y-3">
-              <Loader2 className="w-6 h-6 animate-spin text-[#245B45] dark:text-[#78A88B] mx-auto" />
-              <p className="text-xs text-[#5B6B60] dark:text-[#B2C0B5]">Verifying security reset token...</p>
+              <Loader2 className="w-6 h-6 animate-spin text-[#263B37] dark:text-[#7AA88E] mx-auto" />
+              <p className="text-xs text-[#555D59] dark:text-[#BBB9B0]">Verifying security reset token...</p>
             </div>
           ) : success ? (
             <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="text-center space-y-4 py-4">
               <div className="w-12 h-12 rounded-full bg-[#E5F4EB] dark:bg-[#163023] text-[#237A53] dark:text-[#4ADE80] flex items-center justify-center mx-auto border border-[#237A53]/30">
                 <Check className="w-6 h-6 stroke-[2.5]" />
               </div>
-              <h2 className="font-serif text-2xl font-bold tracking-tight text-[#17251E] dark:text-[#F0F4EE]">
+              <h2 className="font-heading font-bold text-2xl font-bold tracking-tight text-[#111318] dark:text-[#F0ECE5]">
                 Password Updated
               </h2>
-              <p className="text-xs text-[#5B6B60] dark:text-[#B2C0B5] leading-relaxed">
+              <p className="text-xs text-[#555D59] dark:text-[#BBB9B0] leading-relaxed">
                 Your institutional credentials have been securely updated. You can now log in to the Faculty Guard repository.
               </p>
               <div className="pt-2">
@@ -145,10 +145,10 @@ export function ResetPasswordPage() {
           ) : (
             <div>
               <div className="space-y-1 mb-6">
-                <h2 className="font-serif text-2xl font-bold tracking-tight text-[#17251E] dark:text-[#F0F4EE]">
+                <h2 className="font-heading font-bold text-2xl font-bold tracking-tight text-[#111318] dark:text-[#F0ECE5]">
                   Set New Password
                 </h2>
-                <p className="text-xs text-[#5B6B60] dark:text-[#B2C0B5]">
+                <p className="text-xs text-[#555D59] dark:text-[#BBB9B0]">
                   Please enter a new password meeting university academic security standards.
                 </p>
               </div>
@@ -163,20 +163,20 @@ export function ResetPasswordPage() {
               <form onSubmit={handleSubmit} className="space-y-4">
                 {email && (
                   <div>
-                    <label className="block text-xs font-semibold text-[#17251E] dark:text-[#F0F4EE] mb-1">
+                    <label className="block text-xs font-semibold text-[#111318] dark:text-[#F0ECE5] mb-1">
                       Account
                     </label>
                     <input
                       type="text"
                       disabled
                       value={email}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-[#DCE5DA] dark:border-[#35443A] text-xs text-[#87948A] dark:text-[#849489] bg-[#F5F7F3] dark:bg-[#151B18] cursor-not-allowed"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-[#DDD8CE] dark:border-[#30383A] text-xs text-[#838780] dark:text-[#767E80] bg-[#F0ECE5] dark:bg-[#111318] cursor-not-allowed"
                     />
                   </div>
                 )}
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#17251E] dark:text-[#F0F4EE] mb-1">
+                  <label className="block text-xs font-semibold text-[#111318] dark:text-[#F0ECE5] mb-1">
                     New password
                   </label>
                   <div className="relative">
@@ -186,12 +186,12 @@ export function ResetPasswordPage() {
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
                       placeholder="At least 8 characters"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-[#DCE5DA] dark:border-[#35443A] text-xs text-[#17251E] dark:text-[#F0F4EE] focus:outline-none focus:border-[#245B45] dark:focus:border-[#78A88B] focus:ring-1 focus:ring-[#245B45] bg-[#FFFFFF] dark:bg-[#151B18] pr-9 transition-colors"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-[#DDD8CE] dark:border-[#30383A] text-xs text-[#111318] dark:text-[#F0ECE5] focus:outline-none focus:border-[#263B37] dark:focus:border-[#7AA88E] focus:ring-1 focus:ring-[#263B37] bg-[#FFFFFF] dark:bg-[#111318] pr-9 transition-colors"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#87948A] hover:text-[#17251E] dark:hover:text-[#F0F4EE] cursor-pointer"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#838780] hover:text-[#111318] dark:hover:text-[#F0ECE5] cursor-pointer"
                     >
                       {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                     </button>
@@ -199,11 +199,11 @@ export function ResetPasswordPage() {
 
                   {newPassword && (
                     <div className="mt-2 space-y-1">
-                      <div className="flex items-center justify-between text-[11px] text-[#5B6B60] dark:text-[#B2C0B5]">
+                      <div className="flex items-center justify-between text-[11px] text-[#555D59] dark:text-[#BBB9B0]">
                         <span>Complexity</span>
-                        <span className="font-semibold text-[#17251E] dark:text-[#F0F4EE]">{strength.label}</span>
+                        <span className="font-semibold text-[#111318] dark:text-[#F0ECE5]">{strength.label}</span>
                       </div>
-                      <div className="h-1 w-full bg-[#DCE5DA] dark:bg-[#35443A] rounded-full overflow-hidden flex gap-1">
+                      <div className="h-1 w-full bg-[#DDD8CE] dark:bg-[#30383A] rounded-full overflow-hidden flex gap-1">
                         <div
                           className={`h-full rounded-full transition-all duration-300 ${
                             strength.score >= 1 ? 'bg-[#B3261E]' : 'bg-transparent'
@@ -228,7 +228,7 @@ export function ResetPasswordPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#17251E] dark:text-[#F0F4EE] mb-1">
+                  <label className="block text-xs font-semibold text-[#111318] dark:text-[#F0ECE5] mb-1">
                     Confirm new password
                   </label>
                   <input
@@ -237,7 +237,7 @@ export function ResetPasswordPage() {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Re-type password"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#DCE5DA] dark:border-[#35443A] text-xs text-[#17251E] dark:text-[#F0F4EE] focus:outline-none focus:border-[#245B45] dark:focus:border-[#78A88B] focus:ring-1 focus:ring-[#245B45] bg-[#FFFFFF] dark:bg-[#151B18] transition-colors"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#DDD8CE] dark:border-[#30383A] text-xs text-[#111318] dark:text-[#F0ECE5] focus:outline-none focus:border-[#263B37] dark:focus:border-[#7AA88E] focus:ring-1 focus:ring-[#263B37] bg-[#FFFFFF] dark:bg-[#111318] transition-colors"
                   />
                 </div>
 
@@ -260,7 +260,7 @@ export function ResetPasswordPage() {
                 <div className="pt-2 text-center">
                   <Link
                     to="/login"
-                    className="text-xs text-[#5B6B60] dark:text-[#B2C0B5] hover:text-[#245B45] dark:hover:text-[#78A88B] hover:underline"
+                    className="text-xs text-[#555D59] dark:text-[#BBB9B0] hover:text-[#263B37] dark:hover:text-[#7AA88E] hover:underline"
                   >
                     Return to Sign In
                   </Link>

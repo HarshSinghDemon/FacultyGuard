@@ -74,7 +74,7 @@ export function LoginPage() {
             </div>
 
             <div className="space-y-1 mb-8">
-              <h1 className="font-serif text-3xl font-bold text-[#1F2937]">Welcome back</h1>
+              <h1 className="font-heading font-bold text-3xl font-bold text-[#1F2937]">Welcome back</h1>
               <p className="text-sm text-[#6B7280]">
                 Log in with your college account. You will see the pages for your role.
               </p>
@@ -202,7 +202,7 @@ export function LoginPage() {
                     </div>
                   </div>
                 </div>
-                <span className="font-serif font-bold text-sm text-[#1F2937] pl-3">
+                <span className="font-heading font-bold font-bold text-sm text-[#1F2937] pl-3">
                   {item.score}
                 </span>
               </motion.div>
@@ -210,7 +210,7 @@ export function LoginPage() {
           </div>
 
           <div className="pt-8 space-y-2">
-            <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#1F2937] leading-tight">
+            <h2 className="font-heading font-bold text-2xl sm:text-3xl font-bold text-[#1F2937] leading-tight">
               Every action on an exam paper is recorded, and unusual ones are flagged.
             </h2>
             <p className="text-xs text-[#6B7280] font-medium">

@@ -2,7 +2,7 @@
  * LAYER 1 — PRESENTATION EMAIL VERIFICATION RESULT PAGE
  * Route: /verify-email
  * Direction: Quiet Luxury × Academic Authority × Modern Enterprise SaaS
- * Palette: Deep Wine (#590907), Warm Sand (#E8D2B5), Muted Sage (#A5A79B), Warm Ivory (#F7F4EE)
+ * Palette: Deep Wine (#590907), Warm Sand (#C7A86B), Muted Sage (#7AA88E), Warm Ivory (#F0ECE5)
  * Handles:
  * - Firebase action code verification via `applyActionCode(auth, oobCode)` and backend validation.
  * - Exact text requirements: "Check your inbox", "One last step", "Your account will be ready once your email address has been verified.", "I've verified my email", "Resend verification email".
@@ -222,7 +222,7 @@ export function VerifyEmailPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F4EE] dark:bg-[#292321] text-[#292420] dark:text-[#F5EDE3] flex flex-col justify-between py-8 px-4 sm:px-6 transition-colors">
+    <div className="min-h-screen bg-[#F0ECE5] dark:bg-[#111318] text-[#111318] dark:text-[#F5EDE3] flex flex-col justify-between py-8 px-4 sm:px-6 transition-colors">
       {/* Top Header */}
       <div className="max-w-[420px] w-full mx-auto flex items-center justify-between pb-4">
         <Link to="/">
@@ -235,7 +235,7 @@ export function VerifyEmailPage() {
 
       {/* Main Verification Card (max-width ~420px) */}
       <div className="max-w-[420px] w-full mx-auto my-auto">
-        <div className="bg-[#FFFCF7] dark:bg-[#38302C] rounded-2xl border border-[#DED8CF] dark:border-[#514640] shadow-2xl overflow-hidden p-6 sm:p-7 text-center">
+        <div className="bg-[#FFFCF7] dark:bg-[#1B2026] rounded-2xl border border-[#DED8CF] dark:border-[#30383A] shadow-2xl overflow-hidden p-6 sm:p-7 text-center">
           {/* Toast Notification */}
           {toastMessage && (
             <div className="mb-4 p-2.5 rounded-xl bg-[#F0F4EF] dark:bg-[#20271F] border border-[#CCD7CA] dark:border-[#384337] flex items-center gap-2 text-xs font-medium text-[#334632] dark:text-[#A7BAA6] text-left">
@@ -262,14 +262,14 @@ export function VerifyEmailPage() {
                 exit={{ opacity: 0, scale: 0.98 }}
                 className="py-6 space-y-4"
               >
-                <div className="w-13 h-13 rounded-full bg-[#E8D2B5]/40 dark:bg-[#E8D2B5]/20 text-[#590907] dark:text-[#E8D2B5] border border-[#E8D2B5]/80 flex items-center justify-center mx-auto">
+                <div className="w-13 h-13 rounded-full bg-[#C7A86B]/40 dark:bg-[#C7A86B]/20 text-[#590907] dark:text-[#C7A86B] border border-[#C7A86B]/80 flex items-center justify-center mx-auto">
                   <Loader2 className="w-6 h-6 animate-spin" />
                 </div>
                 <div className="space-y-1">
-                  <h2 className="text-xl font-serif font-bold text-[#292420] dark:text-[#F5EDE3] tracking-tight">
+                  <h2 className="text-xl font-heading font-bold font-bold text-[#111318] dark:text-[#F5EDE3] tracking-tight">
                     Verifying Credentials
                   </h2>
-                  <p className="text-xs text-[#746C63] dark:text-[#C5B8AA]">
+                  <p className="text-xs text-[#555D59] dark:text-[#C5B8AA]">
                     Validating cryptographic token with Faculty Guard...
                   </p>
                 </div>
@@ -290,23 +290,23 @@ export function VerifyEmailPage() {
                 </div>
 
                 <div className="space-y-1">
-                  <h2 className="text-2xl font-serif font-bold text-[#292420] dark:text-[#F5EDE3] tracking-tight">
+                  <h2 className="text-2xl font-heading font-bold font-bold text-[#111318] dark:text-[#F5EDE3] tracking-tight">
                     Email Verified
                   </h2>
-                  <p className="text-xs text-[#746C63] dark:text-[#C5B8AA]">
+                  <p className="text-xs text-[#555D59] dark:text-[#C5B8AA]">
                     Your account has been activated and granted repository clearance.
                   </p>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-[#F7F4EE] dark:bg-[#423933] border border-[#DED8CF] dark:border-[#514640] text-left text-xs space-y-1.5">
+                <div className="p-3.5 rounded-xl bg-[#F0ECE5] dark:bg-[#423933] border border-[#DED8CF] dark:border-[#30383A] text-left text-xs space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-[#746C63] dark:text-[#C5B8AA]">Account</span>
-                    <span className="font-semibold text-[#292420] dark:text-[#F5EDE3] font-mono">
+                    <span className="text-[#555D59] dark:text-[#C5B8AA]">Account</span>
+                    <span className="font-semibold text-[#111318] dark:text-[#F5EDE3] font-mono">
                       {maskEmail(verifiedUser?.email || emailParam)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-[#746C63] dark:text-[#C5B8AA]">Clearance</span>
+                    <span className="text-[#555D59] dark:text-[#C5B8AA]">Clearance</span>
                     <span className="font-semibold text-[#5D735C] dark:text-[#7F997E] inline-flex items-center gap-1">
                       <CheckCircle2 className="w-3 h-3" />
                       <span>Active</span>
@@ -334,15 +334,15 @@ export function VerifyEmailPage() {
                 exit={{ opacity: 0, scale: 0.98 }}
                 className="space-y-4"
               >
-                <div className="w-13 h-13 rounded-full bg-[#E8D2B5]/40 dark:bg-[#E8D2B5]/20 text-[#590907] dark:text-[#E8D2B5] border border-[#E8D2B5]/80 flex items-center justify-center mx-auto shadow-xs">
+                <div className="w-13 h-13 rounded-full bg-[#C7A86B]/40 dark:bg-[#C7A86B]/20 text-[#590907] dark:text-[#C7A86B] border border-[#C7A86B]/80 flex items-center justify-center mx-auto shadow-xs">
                   <ShieldCheck className="w-6 h-6" />
                 </div>
 
                 <div className="space-y-1">
-                  <h2 className="text-2xl font-serif font-bold text-[#292420] dark:text-[#F5EDE3] tracking-tight">
+                  <h2 className="text-2xl font-heading font-bold font-bold text-[#111318] dark:text-[#F5EDE3] tracking-tight">
                     Already Verified
                   </h2>
-                  <p className="text-xs text-[#746C63] dark:text-[#C5B8AA]">
+                  <p className="text-xs text-[#555D59] dark:text-[#C5B8AA]">
                     Your account is already active. You can log in directly.
                   </p>
                 </div>
@@ -368,23 +368,23 @@ export function VerifyEmailPage() {
                 className="space-y-4"
               >
                 {/* 2. Email icon inside refined Warm Sand circle */}
-                <div className="w-13 h-13 rounded-full bg-[#E8D2B5]/40 dark:bg-[#E8D2B5]/20 text-[#590907] dark:text-[#E8D2B5] border border-[#E8D2B5]/80 flex items-center justify-center mx-auto shadow-xs">
+                <div className="w-13 h-13 rounded-full bg-[#C7A86B]/40 dark:bg-[#C7A86B]/20 text-[#590907] dark:text-[#C7A86B] border border-[#C7A86B]/80 flex items-center justify-center mx-auto shadow-xs">
                   <Mail className="w-6 h-6 stroke-[1.75]" />
                 </div>
 
                 {/* 3. Heading & 4. Text & 5. Masked email */}
                 <div className="space-y-1">
-                  <h2 className="font-serif text-2xl font-bold text-[#292420] dark:text-[#F5EDE3] tracking-tight">
+                  <h2 className="font-heading font-bold text-2xl font-bold text-[#111318] dark:text-[#F5EDE3] tracking-tight">
                     {status === 'error' ? 'Verification Link Expired' : 'Check your inbox'}
                   </h2>
-                  <p className="text-xs text-[#746C63] dark:text-[#C5B8AA]">
+                  <p className="text-xs text-[#555D59] dark:text-[#C5B8AA]">
                     {status === 'error'
                       ? 'This link has expired or has already been used.'
                       : "We've sent a verification email to"}
                   </p>
                   {emailParam && (
                     <div className="pt-1">
-                      <span className="inline-block px-3 py-1 rounded-full bg-[#E8D2B5]/30 dark:bg-[#E8D2B5]/15 border border-[#E8D2B5]/70 text-xs font-medium text-[#292420] dark:text-[#F5EDE3] font-mono tracking-tight">
+                      <span className="inline-block px-3 py-1 rounded-full bg-[#C7A86B]/30 dark:bg-[#C7A86B]/15 border border-[#C7A86B]/70 text-xs font-medium text-[#111318] dark:text-[#F5EDE3] font-mono tracking-tight">
                         {maskEmail(emailParam)}
                       </span>
                     </div>
@@ -392,12 +392,12 @@ export function VerifyEmailPage() {
                 </div>
 
                 {/* 6. Information card: "One last step" */}
-                <div className="p-3.5 rounded-xl bg-[#F7F4EE] dark:bg-[#423933] border border-[#DED8CF] dark:border-[#514640] text-left text-xs space-y-1">
-                  <div className="font-semibold text-[#292420] dark:text-[#F5EDE3] flex items-center gap-1.5">
-                    <ShieldCheck className="w-3.5 h-3.5 text-[#590907] dark:text-[#E8D2B5]" />
+                <div className="p-3.5 rounded-xl bg-[#F0ECE5] dark:bg-[#423933] border border-[#DED8CF] dark:border-[#30383A] text-left text-xs space-y-1">
+                  <div className="font-semibold text-[#111318] dark:text-[#F5EDE3] flex items-center gap-1.5">
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#590907] dark:text-[#C7A86B]" />
                     <span>One last step</span>
                   </div>
-                  <p className="leading-relaxed text-[11.5px] text-[#746C63] dark:text-[#C5B8AA]">
+                  <p className="leading-relaxed text-[11.5px] text-[#555D59] dark:text-[#C5B8AA]">
                     Your account will be ready once your email address has been verified.
                   </p>
                 </div>
@@ -423,7 +423,7 @@ export function VerifyEmailPage() {
                 {emailParam && (
                   <div className="text-center pt-0.5">
                     {cooldown > 0 ? (
-                      <span className="text-[11.5px] text-[#746C63] dark:text-[#C5B8AA]">
+                      <span className="text-[11.5px] text-[#555D59] dark:text-[#C5B8AA]">
                         Resend available in {cooldown}s
                       </span>
                     ) : (
@@ -431,7 +431,7 @@ export function VerifyEmailPage() {
                         type="button"
                         onClick={handleResendLink}
                         disabled={resending}
-                        className="text-[11.5px] font-medium text-[#746C63] dark:text-[#C5B8AA] hover:text-[#590907] dark:hover:text-[#E8D2B5] hover:underline cursor-pointer disabled:opacity-60 transition-colors"
+                        className="text-[11.5px] font-medium text-[#555D59] dark:text-[#C5B8AA] hover:text-[#590907] dark:hover:text-[#C7A86B] hover:underline cursor-pointer disabled:opacity-60 transition-colors"
                       >
                         Resend verification email
                       </button>
@@ -439,8 +439,8 @@ export function VerifyEmailPage() {
                   </div>
                 )}
 
-                <div className="pt-2 border-t border-[#DED8CF] dark:border-[#514640] text-center">
-                  <Link to="/login" className="text-xs font-medium text-[#746C63] dark:text-[#C5B8AA] hover:text-[#292420] dark:hover:text-[#F5EDE3] transition-colors">
+                <div className="pt-2 border-t border-[#DED8CF] dark:border-[#30383A] text-center">
+                  <Link to="/login" className="text-xs font-medium text-[#555D59] dark:text-[#C5B8AA] hover:text-[#111318] dark:hover:text-[#F5EDE3] transition-colors">
                     &larr; Back to sign in
                   </Link>
                 </div>
@@ -451,7 +451,7 @@ export function VerifyEmailPage() {
       </div>
 
       {/* 9. Minimal footer */}
-      <div className="text-center text-xs text-[#746C63] dark:text-[#C5B8AA] py-3 flex items-center justify-center gap-1.5">
+      <div className="text-center text-xs text-[#555D59] dark:text-[#C5B8AA] py-3 flex items-center justify-center gap-1.5">
         <Lock className="w-3.5 h-3.5" />
         <span>Faculty Guard · Secure Academic Management</span>
       </div>

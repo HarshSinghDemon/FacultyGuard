@@ -118,7 +118,7 @@ export function GlobalSearchModal({ isOpen, onClose }) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-[#17251E]/60 dark:bg-[#000000]/75 backdrop-blur-xs"
+            className="fixed inset-0 bg-[#111318]/60 dark:bg-[#000000]/75 backdrop-blur-xs"
           />
 
           {/* Dialog Container */}
@@ -127,30 +127,30 @@ export function GlobalSearchModal({ isOpen, onClose }) {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: -8 }}
             transition={{ duration: 0.18, ease: 'easeOut' }}
-            className="relative w-full max-w-2xl bg-[#FFFFFF] dark:bg-[#222E27] rounded-2xl border border-[#DCE5DA] dark:border-[#35443A] shadow-2xl overflow-hidden flex flex-col z-10"
+            className="relative w-full max-w-2xl bg-[#FFFFFF] dark:bg-[#1B2026] rounded-2xl border border-[#DDD8CE] dark:border-[#30383A] shadow-2xl overflow-hidden flex flex-col z-10"
           >
             {/* Search Input Bar */}
-            <div className="flex items-center px-4 py-3.5 border-b border-[#DCE5DA] dark:border-[#35443A] gap-3 bg-[#F5F7F3] dark:bg-[#1C2721]">
-              <Search className="w-5 h-5 text-[#87948A] dark:text-[#849489] flex-shrink-0" />
+            <div className="flex items-center px-4 py-3.5 border-b border-[#DDD8CE] dark:border-[#30383A] gap-3 bg-[#F0ECE5] dark:bg-[#1C2721]">
+              <Search className="w-5 h-5 text-[#838780] dark:text-[#767E80] flex-shrink-0" />
               <input
                 ref={inputRef}
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search documents, faculty, departments, metadata, or alert logs..."
-                className="w-full bg-transparent text-sm sm:text-base text-[#17251E] dark:text-[#F0F4EE] placeholder-[#87948A] dark:placeholder-[#849489] focus:outline-none"
+                className="w-full bg-transparent text-sm sm:text-base text-[#111318] dark:text-[#F0ECE5] placeholder-[#838780] dark:placeholder-[#767E80] focus:outline-none"
               />
-              {loading && <Loader2 className="w-4 h-4 text-[#245B45] dark:text-[#78A88B] animate-spin flex-shrink-0" />}
+              {loading && <Loader2 className="w-4 h-4 text-[#263B37] dark:text-[#7AA88E] animate-spin flex-shrink-0" />}
               {query && !loading && (
                 <button
                   type="button"
                   onClick={() => setQuery('')}
-                  className="p-1 rounded-md text-[#87948A] hover:text-[#17251E] dark:hover:text-[#F0F4EE] cursor-pointer"
+                  className="p-1 rounded-md text-[#838780] hover:text-[#111318] dark:hover:text-[#F0ECE5] cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               )}
-              <div className="hidden sm:flex items-center gap-1 px-2 py-0.5 rounded border border-[#DCE5DA] dark:border-[#35443A] text-[10px] text-[#87948A] dark:text-[#849489] font-mono select-none">
+              <div className="hidden sm:flex items-center gap-1 px-2 py-0.5 rounded border border-[#DDD8CE] dark:border-[#30383A] text-[10px] text-[#838780] dark:text-[#767E80] font-mono select-none">
                 <span>ESC</span>
               </div>
             </div>
@@ -160,13 +160,13 @@ export function GlobalSearchModal({ isOpen, onClose }) {
               {/* Initial hint state */}
               {!query && (
                 <div className="py-8 text-center space-y-2">
-                  <div className="w-10 h-10 rounded-full bg-[#EAF0E7] dark:bg-[#2B3A31] text-[#245B45] dark:text-[#78A88B] flex items-center justify-center mx-auto">
+                  <div className="w-10 h-10 rounded-full bg-[#E8E4DA] dark:bg-[#232A30] text-[#263B37] dark:text-[#7AA88E] flex items-center justify-center mx-auto">
                     <Search className="w-5 h-5" />
                   </div>
-                  <h4 className="text-sm font-semibold text-[#17251E] dark:text-[#F0F4EE]">
+                  <h4 className="text-sm font-semibold text-[#111318] dark:text-[#F0ECE5]">
                     Global Academic Repository Search
                   </h4>
-                  <p className="text-xs text-[#5B6B60] dark:text-[#B2C0B5] max-w-sm mx-auto">
+                  <p className="text-xs text-[#555D59] dark:text-[#BBB9B0] max-w-sm mx-auto">
                     Type a query to search across examination vaults, research papers, faculty profiles, or departmental security events.
                   </p>
                 </div>
@@ -178,10 +178,10 @@ export function GlobalSearchModal({ isOpen, onClose }) {
                   <div className="w-10 h-10 rounded-full bg-[#FCE9E7] dark:bg-[#3A1A18] text-[#B3261E] dark:text-[#F87171] flex items-center justify-center mx-auto">
                     <FileText className="w-5 h-5" />
                   </div>
-                  <h4 className="text-sm font-semibold text-[#17251E] dark:text-[#F0F4EE]">
+                  <h4 className="text-sm font-semibold text-[#111318] dark:text-[#F0ECE5]">
                     No matching records found
                   </h4>
-                  <p className="text-xs text-[#5B6B60] dark:text-[#B2C0B5]">
+                  <p className="text-xs text-[#555D59] dark:text-[#BBB9B0]">
                     No files or records matched "{query}". Try searching by category, department, or owner name.
                   </p>
                 </div>
@@ -190,41 +190,41 @@ export function GlobalSearchModal({ isOpen, onClose }) {
               {/* SECTION: DOCUMENTS */}
               {results.documents.length > 0 && (
                 <div className="space-y-1.5">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#87948A] dark:text-[#849489] px-2 block">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#838780] dark:text-[#767E80] px-2 block">
                     Documents ({results.documents.length})
                   </span>
                   {results.documents.map((doc) => (
                     <div
                       key={doc.id}
                       onClick={() => handleSelect({ ...doc, url: `/faculty/documents?id=${doc.id}` })}
-                      className="group flex items-center justify-between p-2.5 rounded-xl hover:bg-[#F5F7F3] dark:hover:bg-[#1C2721] border border-transparent hover:border-[#DCE5DA] dark:hover:border-[#35443A] transition-all cursor-pointer"
+                      className="group flex items-center justify-between p-2.5 rounded-xl hover:bg-[#F0ECE5] dark:hover:bg-[#1C2721] border border-transparent hover:border-[#DDD8CE] dark:hover:border-[#30383A] transition-all cursor-pointer"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-8 h-8 rounded-lg bg-[#EAF0E7] dark:bg-[#2B3A31] text-[#245B45] dark:text-[#78A88B] flex items-center justify-center flex-shrink-0">
+                        <div className="w-8 h-8 rounded-lg bg-[#E8E4DA] dark:bg-[#232A30] text-[#263B37] dark:text-[#7AA88E] flex items-center justify-center flex-shrink-0">
                           <FileText className="w-4 h-4" />
                         </div>
                         <div className="min-w-0">
-                          <div className="text-xs sm:text-sm font-semibold text-[#17251E] dark:text-[#F0F4EE] truncate group-hover:text-[#245B45] dark:group-hover:text-[#78A88B]">
+                          <div className="text-xs sm:text-sm font-semibold text-[#111318] dark:text-[#F0ECE5] truncate group-hover:text-[#263B37] dark:group-hover:text-[#7AA88E]">
                             {doc.title}
                           </div>
-                          <div className="text-[11px] text-[#5B6B60] dark:text-[#B2C0B5] flex items-center gap-2 truncate">
+                          <div className="text-[11px] text-[#555D59] dark:text-[#BBB9B0] flex items-center gap-2 truncate">
                             <span>{doc.department}</span>
                             <span>·</span>
                             <span>{doc.category}</span>
                             {doc.folder && (
                               <>
                                 <span>·</span>
-                                <span className="text-[#87948A]">{doc.folder}</span>
+                                <span className="text-[#838780]">{doc.folder}</span>
                               </>
                             )}
                           </div>
                         </div>
                       </div>
                       <div className="flex items-center gap-2 flex-shrink-0">
-                        <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-[#EAF0E7] dark:bg-[#2B3A31] text-[#245B45] dark:text-[#78A88B]">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-[#E8E4DA] dark:bg-[#232A30] text-[#263B37] dark:text-[#7AA88E]">
                           {doc.fileFormat || 'PDF'}
                         </span>
-                        <ArrowRight className="w-4 h-4 text-[#87948A] group-hover:text-[#245B45] dark:group-hover:text-[#78A88B] group-hover:translate-x-0.5 transition-all" />
+                        <ArrowRight className="w-4 h-4 text-[#838780] group-hover:text-[#263B37] dark:group-hover:text-[#7AA88E] group-hover:translate-x-0.5 transition-all" />
                       </div>
                     </div>
                   ))}
@@ -233,30 +233,30 @@ export function GlobalSearchModal({ isOpen, onClose }) {
 
               {/* SECTION: FACULTY & PERSONNEL */}
               {results.faculty.length > 0 && (
-                <div className="space-y-1.5 pt-2 border-t border-[#DCE5DA] dark:border-[#35443A]">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#87948A] dark:text-[#849489] px-2 block">
+                <div className="space-y-1.5 pt-2 border-t border-[#DDD8CE] dark:border-[#30383A]">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#838780] dark:text-[#767E80] px-2 block">
                     Faculty Personnel ({results.faculty.length})
                   </span>
                   {results.faculty.map((f) => (
                     <div
                       key={f.id}
                       onClick={() => handleSelect({ ...f, url: `/admin/users` })}
-                      className="group flex items-center justify-between p-2.5 rounded-xl hover:bg-[#F5F7F3] dark:hover:bg-[#1C2721] border border-transparent hover:border-[#DCE5DA] dark:hover:border-[#35443A] transition-all cursor-pointer"
+                      className="group flex items-center justify-between p-2.5 rounded-xl hover:bg-[#F0ECE5] dark:hover:bg-[#1C2721] border border-transparent hover:border-[#DDD8CE] dark:hover:border-[#30383A] transition-all cursor-pointer"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-8 h-8 rounded-full bg-[#EAF0E7] dark:bg-[#2B3A31] text-[#245B45] dark:text-[#78A88B] flex items-center justify-center font-bold text-xs flex-shrink-0">
+                        <div className="w-8 h-8 rounded-full bg-[#E8E4DA] dark:bg-[#232A30] text-[#263B37] dark:text-[#7AA88E] flex items-center justify-center font-bold text-xs flex-shrink-0">
                           {f.avatar || f.name.charAt(0)}
                         </div>
                         <div className="min-w-0">
-                          <div className="text-xs sm:text-sm font-semibold text-[#17251E] dark:text-[#F0F4EE] truncate">
+                          <div className="text-xs sm:text-sm font-semibold text-[#111318] dark:text-[#F0ECE5] truncate">
                             {f.name}
                           </div>
-                          <div className="text-[11px] text-[#5B6B60] dark:text-[#B2C0B5]">
+                          <div className="text-[11px] text-[#555D59] dark:text-[#BBB9B0]">
                             {f.department} · {f.email}
                           </div>
                         </div>
                       </div>
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#EAF0E7] dark:bg-[#222E27] text-[#17251E] dark:text-[#F0F4EE] capitalize">
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#E8E4DA] dark:bg-[#1B2026] text-[#111318] dark:text-[#F0ECE5] capitalize">
                         {f.role}
                       </span>
                     </div>
@@ -266,8 +266,8 @@ export function GlobalSearchModal({ isOpen, onClose }) {
 
               {/* SECTION: DEPARTMENTS */}
               {results.departments.length > 0 && (
-                <div className="space-y-1.5 pt-2 border-t border-[#DCE5DA] dark:border-[#35443A]">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#87948A] dark:text-[#849489] px-2 block">
+                <div className="space-y-1.5 pt-2 border-t border-[#DDD8CE] dark:border-[#30383A]">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#838780] dark:text-[#767E80] px-2 block">
                     Departments ({results.departments.length})
                   </span>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -275,15 +275,15 @@ export function GlobalSearchModal({ isOpen, onClose }) {
                       <div
                         key={dept.name}
                         onClick={() => handleSelect({ ...dept, url: `/faculty/documents?department=${dept.name}` })}
-                        className="p-3 rounded-xl bg-[#F5F7F3] dark:bg-[#1C2721] border border-[#DCE5DA] dark:border-[#35443A] hover:border-[#245B45] transition-all cursor-pointer flex items-center justify-between"
+                        className="p-3 rounded-xl bg-[#F0ECE5] dark:bg-[#1C2721] border border-[#DDD8CE] dark:border-[#30383A] hover:border-[#263B37] transition-all cursor-pointer flex items-center justify-between"
                       >
                         <div className="flex items-center gap-2.5 truncate">
-                          <Building2 className="w-4 h-4 text-[#245B45] dark:text-[#78A88B] flex-shrink-0" />
-                          <span className="text-xs font-semibold text-[#17251E] dark:text-[#F0F4EE] truncate">
+                          <Building2 className="w-4 h-4 text-[#263B37] dark:text-[#7AA88E] flex-shrink-0" />
+                          <span className="text-xs font-semibold text-[#111318] dark:text-[#F0ECE5] truncate">
                             {dept.name}
                           </span>
                         </div>
-                        <span className="text-[10px] text-[#87948A] dark:text-[#849489] flex-shrink-0">
+                        <span className="text-[10px] text-[#838780] dark:text-[#767E80] flex-shrink-0">
                           {dept.documentCount} docs
                         </span>
                       </div>
@@ -294,13 +294,13 @@ export function GlobalSearchModal({ isOpen, onClose }) {
             </div>
 
             {/* Footer keyboard guidance */}
-            <div className="px-4 py-2.5 bg-[#F5F7F3] dark:bg-[#1C2721] border-t border-[#DCE5DA] dark:border-[#35443A] flex items-center justify-between text-[11px] text-[#87948A] dark:text-[#849489]">
+            <div className="px-4 py-2.5 bg-[#F0ECE5] dark:bg-[#1C2721] border-t border-[#DDD8CE] dark:border-[#30383A] flex items-center justify-between text-[11px] text-[#838780] dark:text-[#767E80]">
               <div className="flex items-center gap-3">
                 <span className="flex items-center gap-1">
-                  <kbd className="px-1.5 py-0.5 rounded bg-[#FFFFFF] dark:bg-[#222E27] border border-[#DCE5DA] dark:border-[#35443A] text-[10px]">↵</kbd> select
+                  <kbd className="px-1.5 py-0.5 rounded bg-[#FFFFFF] dark:bg-[#1B2026] border border-[#DDD8CE] dark:border-[#30383A] text-[10px]">↵</kbd> select
                 </span>
                 <span className="flex items-center gap-1">
-                  <kbd className="px-1.5 py-0.5 rounded bg-[#FFFFFF] dark:bg-[#222E27] border border-[#DCE5DA] dark:border-[#35443A] text-[10px]">esc</kbd> close
+                  <kbd className="px-1.5 py-0.5 rounded bg-[#FFFFFF] dark:bg-[#1B2026] border border-[#DDD8CE] dark:border-[#30383A] text-[10px]">esc</kbd> close
                 </span>
               </div>
               <span>Enforcing Institutional RBAC Access</span>

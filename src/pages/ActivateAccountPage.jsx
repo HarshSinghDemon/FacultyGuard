@@ -1,7 +1,7 @@
 /**
  * LAYER 1 — PRESENTATION ACTIVATE ACCOUNT PAGE
  * Direction: Quiet Luxury × Academic Authority × Modern Enterprise SaaS
- * Palette: Deep Wine (#590907), Warm Sand (#E8D2B5), Muted Sage (#A5A79B), Warm Ivory (#F7F4EE)
+ * Palette: Deep Wine (#590907), Warm Sand (#C7A86B), Muted Sage (#7AA88E), Warm Ivory (#F0ECE5)
  */
 
 import React, { useState } from 'react';
@@ -49,8 +49,8 @@ export function ActivateAccountPage() {
   const strength = getStrengthLevel();
 
   return (
-    <div className="min-h-screen bg-[#F7F4EE] dark:bg-[#292321] text-[#292420] dark:text-[#F5EDE3] flex items-center justify-center p-4 sm:p-6 lg:p-8 transition-colors">
-      <div className="max-w-4xl w-full bg-[#FFFCF7] dark:bg-[#423933] rounded-3xl border border-[#DED8CF] dark:border-[#514640] shadow-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+    <div className="min-h-screen bg-[#F0ECE5] dark:bg-[#111318] text-[#111318] dark:text-[#F5EDE3] flex items-center justify-center p-4 sm:p-6 lg:p-8 transition-colors">
+      <div className="max-w-4xl w-full bg-[#FFFCF7] dark:bg-[#423933] rounded-3xl border border-[#DED8CF] dark:border-[#30383A] shadow-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12">
         
         {/* LEFT FORM */}
         <div className="lg:col-span-6 p-8 sm:p-10 flex flex-col justify-between">
@@ -63,10 +63,10 @@ export function ActivateAccountPage() {
             </div>
 
             <div className="space-y-1 mb-6">
-              <h1 className="font-serif text-3xl font-bold text-[#292420] dark:text-[#F5EDE3]">
+              <h1 className="font-heading font-bold text-3xl font-bold text-[#111318] dark:text-[#F5EDE3]">
                 Activate Your Account
               </h1>
-              <p className="text-sm text-[#746C63] dark:text-[#C5B8AA]">
+              <p className="text-sm text-[#555D59] dark:text-[#C5B8AA]">
                 Accounts are provisioned by registrar invitation to protect university examination repositories.
               </p>
             </div>
@@ -74,7 +74,7 @@ export function ActivateAccountPage() {
             <form onSubmit={handleActivate} className="space-y-3.5">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#292420] dark:text-[#F5EDE3] mb-1">
+                  <label className="block text-xs font-semibold text-[#111318] dark:text-[#F5EDE3] mb-1">
                     Full name
                   </label>
                   <input
@@ -83,11 +83,11 @@ export function ActivateAccountPage() {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Ananya Roy"
-                    className="w-full px-3 py-2 rounded-xl border border-[#DED8CF] dark:border-[#514640] text-sm text-[#292420] dark:text-[#F5EDE3] focus:outline-none focus:border-[#590907] dark:focus:border-[#E8D2B5] bg-[#F7F4EE]/50 dark:bg-[#38302C]"
+                    className="w-full px-3 py-2 rounded-xl border border-[#DED8CF] dark:border-[#30383A] text-sm text-[#111318] dark:text-[#F5EDE3] focus:outline-none focus:border-[#590907] dark:focus:border-[#C7A86B] bg-[#F0ECE5]/50 dark:bg-[#1B2026]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#292420] dark:text-[#F5EDE3] mb-1">
+                  <label className="block text-xs font-semibold text-[#111318] dark:text-[#F5EDE3] mb-1">
                     Department
                   </label>
                   <input
@@ -96,13 +96,13 @@ export function ActivateAccountPage() {
                     value={department}
                     onChange={(e) => setDepartment(e.target.value)}
                     placeholder="Physics"
-                    className="w-full px-3 py-2 rounded-xl border border-[#DED8CF] dark:border-[#514640] text-sm text-[#292420] dark:text-[#F5EDE3] focus:outline-none focus:border-[#590907] dark:focus:border-[#E8D2B5] bg-[#F7F4EE]/50 dark:bg-[#38302C]"
+                    className="w-full px-3 py-2 rounded-xl border border-[#DED8CF] dark:border-[#30383A] text-sm text-[#111318] dark:text-[#F5EDE3] focus:outline-none focus:border-[#590907] dark:focus:border-[#C7A86B] bg-[#F0ECE5]/50 dark:bg-[#1B2026]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#292420] dark:text-[#F5EDE3] mb-1">
+                <label className="block text-xs font-semibold text-[#111318] dark:text-[#F5EDE3] mb-1">
                   College institutional email
                 </label>
                 <input
@@ -111,12 +111,12 @@ export function ActivateAccountPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="ananya.roy@college.edu"
-                  className="w-full px-3 py-2 rounded-xl border border-[#DED8CF] dark:border-[#514640] text-sm text-[#292420] dark:text-[#F5EDE3] focus:outline-none focus:border-[#590907] dark:focus:border-[#E8D2B5] bg-[#F7F4EE]/50 dark:bg-[#38302C]"
+                  className="w-full px-3 py-2 rounded-xl border border-[#DED8CF] dark:border-[#30383A] text-sm text-[#111318] dark:text-[#F5EDE3] focus:outline-none focus:border-[#590907] dark:focus:border-[#C7A86B] bg-[#F0ECE5]/50 dark:bg-[#1B2026]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#292420] dark:text-[#F5EDE3] mb-1">
+                <label className="block text-xs font-semibold text-[#111318] dark:text-[#F5EDE3] mb-1">
                   Institutional invitation code
                 </label>
                 <input
@@ -125,12 +125,12 @@ export function ActivateAccountPage() {
                   value={inviteCode}
                   onChange={(e) => setInviteCode(e.target.value)}
                   placeholder="INV-PHYS-2026-9081"
-                  className="w-full px-3 py-2 rounded-xl border border-[#DED8CF] dark:border-[#514640] text-sm text-[#292420] dark:text-[#F5EDE3] font-mono focus:outline-none focus:border-[#590907] dark:focus:border-[#E8D2B5] bg-[#F7F4EE]/50 dark:bg-[#38302C]"
+                  className="w-full px-3 py-2 rounded-xl border border-[#DED8CF] dark:border-[#30383A] text-sm text-[#111318] dark:text-[#F5EDE3] font-mono focus:outline-none focus:border-[#590907] dark:focus:border-[#C7A86B] bg-[#F0ECE5]/50 dark:bg-[#1B2026]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#292420] dark:text-[#F5EDE3] mb-1">
+                <label className="block text-xs font-semibold text-[#111318] dark:text-[#F5EDE3] mb-1">
                   Create master passphrase
                 </label>
                 <input
@@ -139,7 +139,7 @@ export function ActivateAccountPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Create your password"
-                  className="w-full px-3 py-2 rounded-xl border border-[#DED8CF] dark:border-[#514640] text-sm text-[#292420] dark:text-[#F5EDE3] focus:outline-none focus:border-[#590907] dark:focus:border-[#E8D2B5] bg-[#F7F4EE]/50 dark:bg-[#38302C]"
+                  className="w-full px-3 py-2 rounded-xl border border-[#DED8CF] dark:border-[#30383A] text-sm text-[#111318] dark:text-[#F5EDE3] focus:outline-none focus:border-[#590907] dark:focus:border-[#C7A86B] bg-[#F0ECE5]/50 dark:bg-[#1B2026]"
                 />
 
                 {/* Password strength bar: Wine / Sand / Sage */}
@@ -154,7 +154,7 @@ export function ActivateAccountPage() {
                             : strength === 2
                             ? 'bg-[#B47D42] dark:bg-[#D4A163]'
                             : 'bg-[#590907] dark:bg-[#C93B37]'
-                          : 'bg-[#DED8CF] dark:bg-[#514640]'
+                          : 'bg-[#DED8CF] dark:bg-[#30383A]'
                       }`}
                     />
                   ))}
@@ -169,26 +169,26 @@ export function ActivateAccountPage() {
             </form>
           </div>
 
-          <div className="pt-6 border-t border-[#DED8CF] dark:border-[#514640] text-center text-xs text-[#746C63] dark:text-[#C5B8AA]">
+          <div className="pt-6 border-t border-[#DED8CF] dark:border-[#30383A] text-center text-xs text-[#555D59] dark:text-[#C5B8AA]">
             Already active?{' '}
-            <Link to="/login" className="text-[#590907] dark:text-[#E8D2B5] font-semibold hover:underline">
+            <Link to="/login" className="text-[#590907] dark:text-[#C7A86B] font-semibold hover:underline">
               Log in directly
             </Link>
           </div>
         </div>
 
         {/* RIGHT PREVIEW */}
-        <div className="hidden lg:flex lg:col-span-6 bg-[#F0ECE1] dark:bg-[#151110] p-8 sm:p-10 flex-col justify-between border-l border-[#DED8CF] dark:border-[#514640]">
+        <div className="hidden lg:flex lg:col-span-6 bg-[#F0ECE1] dark:bg-[#151110] p-8 sm:p-10 flex-col justify-between border-l border-[#DED8CF] dark:border-[#30383A]">
           <div className="space-y-6">
             <div className="space-y-2">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E8D2B5]/40 text-[#590907] text-xs font-serif font-bold uppercase tracking-wider">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#C7A86B]/40 text-[#590907] text-xs font-heading font-bold font-bold uppercase tracking-wider">
                 <ShieldCheck className="w-3.5 h-3.5" />
                 <span>Zero-Trust Architecture</span>
               </div>
-              <h3 className="font-serif text-2xl font-bold text-[#292420] dark:text-[#F5EDE3]">
+              <h3 className="font-heading font-bold text-2xl font-bold text-[#111318] dark:text-[#F5EDE3]">
                 Autonomous Security Telemetry
               </h3>
-              <p className="text-xs text-[#746C63] dark:text-[#C5B8AA] leading-relaxed">
+              <p className="text-xs text-[#555D59] dark:text-[#C5B8AA] leading-relaxed">
                 Faculty Guard runs continuous Isolation Forest algorithms to detect examination paper leaks and access spikes.
               </p>
             </div>
@@ -197,16 +197,16 @@ export function ActivateAccountPage() {
               {alertsPreview.map((item, idx) => (
                 <div
                   key={idx}
-                  className="p-3.5 rounded-xl bg-[#FFFCF7] dark:bg-[#38302C] border border-[#DED8CF] dark:border-[#514640] flex items-center justify-between text-xs"
+                  className="p-3.5 rounded-xl bg-[#FFFCF7] dark:bg-[#1B2026] border border-[#DED8CF] dark:border-[#30383A] flex items-center justify-between text-xs"
                 >
                   <div className="flex items-center gap-2.5 min-w-0 pr-2">
                     <RiskMark type={item.type} />
                     <div className="truncate">
-                      <div className="font-semibold text-[#292420] dark:text-[#F5EDE3] truncate">{item.title}</div>
-                      <div className="text-[10px] text-[#746C63] dark:text-[#C5B8AA]">{item.sub}</div>
+                      <div className="font-semibold text-[#111318] dark:text-[#F5EDE3] truncate">{item.title}</div>
+                      <div className="text-[10px] text-[#555D59] dark:text-[#C5B8AA]">{item.sub}</div>
                     </div>
                   </div>
-                  <span className="font-mono font-bold text-[#292420] dark:text-[#F5EDE3] flex-shrink-0">
+                  <span className="font-mono font-bold text-[#111318] dark:text-[#F5EDE3] flex-shrink-0">
                     {item.score}
                   </span>
                 </div>
@@ -214,8 +214,8 @@ export function ActivateAccountPage() {
             </div>
           </div>
 
-          <div className="text-xs text-[#746C63] dark:text-[#C5B8AA] flex items-center gap-2">
-            <Lock className="w-3.5 h-3.5 text-[#590907] dark:text-[#E8D2B5]" />
+          <div className="text-xs text-[#555D59] dark:text-[#C5B8AA] flex items-center gap-2">
+            <Lock className="w-3.5 h-3.5 text-[#590907] dark:text-[#C7A86B]" />
             <span>End-to-End Key Wrapping with WebCrypto Enclave</span>
           </div>
         </div>

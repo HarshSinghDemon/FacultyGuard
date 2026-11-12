@@ -81,19 +81,19 @@ export function AdminSettingsPage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#F5F7F3] dark:bg-[#151B18] text-[#17251E] dark:text-[#F0F4EE] transition-colors">
+    <div className="flex min-h-screen bg-[#F0ECE5] dark:bg-[#111318] text-[#111318] dark:text-[#F0ECE5] transition-colors">
       <Sidebar role="admin" />
 
       <main className="flex-1 p-6 sm:p-10 max-w-4xl overflow-y-auto t-page-enter">
         <div className="mb-8">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EAF0E7] dark:bg-[#222E27] text-[#17251E] dark:text-[#F0F4EE] text-[10px] font-bold uppercase tracking-wider mb-2 border border-[#DCE5DA] dark:border-[#35443A]">
-            <SlidersHorizontal className="w-3.5 h-3.5 text-[#245B45] dark:text-[#78A88B]" />
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E8E4DA] dark:bg-[#1B2026] text-[#111318] dark:text-[#F0ECE5] text-[10px] font-bold uppercase tracking-wider mb-2 border border-[#DDD8CE] dark:border-[#30383A]">
+            <SlidersHorizontal className="w-3.5 h-3.5 text-[#263B37] dark:text-[#7AA88E]" />
             <span>Campus Threat Engine</span>
           </div>
-          <h1 className="font-serif text-3xl sm:text-4xl font-bold tracking-tight text-[#17251E] dark:text-[#F0F4EE]">
+          <h1 className="font-heading font-bold text-3xl sm:text-4xl font-bold tracking-tight text-[#111318] dark:text-[#F0ECE5]">
             System settings & threat tuning
           </h1>
-          <p className="text-sm text-[#5B6B60] dark:text-[#B2C0B5] mt-1.5">
+          <p className="text-sm text-[#555D59] dark:text-[#BBB9B0] mt-1.5">
             Ensemble calibration parameters, burst detection windows, academic domain whitelists, and emergency isolation.
           </p>
         </div>
@@ -111,7 +111,7 @@ export function AdminSettingsPage() {
             className={`p-6 rounded-2xl border transition-all ${
               emergencyLockdown
                 ? 'bg-[#FCE9E7] border-[#B3261E] dark:bg-[#3A1A18] dark:border-[#F87171]'
-                : 'bg-[#FFFFFF] dark:bg-[#222E27] border-[#DCE5DA] dark:border-[#35443A]'
+                : 'bg-[#FFFFFF] dark:bg-[#1B2026] border-[#DDD8CE] dark:border-[#30383A]'
             } shadow-xs`}
           >
             <div className="flex items-start justify-between gap-4">
@@ -126,10 +126,10 @@ export function AdminSettingsPage() {
                   <AlertOctagon className="w-6 h-6" />
                 </div>
                 <div>
-                  <h3 className="font-serif text-lg font-bold text-[#17251E] dark:text-[#F0F4EE]">
+                  <h3 className="font-heading font-bold text-lg font-bold text-[#111318] dark:text-[#F0ECE5]">
                     Emergency Institution Lockdown
                   </h3>
-                  <p className="text-xs text-[#5B6B60] dark:text-[#B2C0B5] mt-1 max-w-lg leading-relaxed">
+                  <p className="text-xs text-[#555D59] dark:text-[#BBB9B0] mt-1 max-w-lg leading-relaxed">
                     Immediately suspends all document downloads, decryptions, and external shares campus-wide. Read-only metadata view remains for administrative investigation.
                   </p>
                 </div>
@@ -142,16 +142,16 @@ export function AdminSettingsPage() {
                   onChange={(e) => setEmergencyLockdown(e.target.checked)}
                   className="sr-only peer"
                 />
-                <div className="w-12 h-6 bg-[#DCE5DA] dark:bg-[#35443A] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-6 peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#B3261E]"></div>
+                <div className="w-12 h-6 bg-[#DDD8CE] dark:bg-[#30383A] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-6 peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#B3261E]"></div>
               </label>
             </div>
           </div>
 
           {/* Anomaly Detection Sensitivity */}
-          <div className="bg-[#FFFFFF] dark:bg-[#222E27] rounded-2xl border border-[#DCE5DA] dark:border-[#35443A] shadow-xs p-6 space-y-4">
-            <div className="flex items-center gap-2 pb-3 border-b border-[#DCE5DA] dark:border-[#35443A]">
-              <Cpu className="w-5 h-5 text-[#245B45] dark:text-[#78A88B]" />
-              <h3 className="font-serif text-base font-bold text-[#17251E] dark:text-[#F0F4EE]">
+          <div className="bg-[#FFFFFF] dark:bg-[#1B2026] rounded-2xl border border-[#DDD8CE] dark:border-[#30383A] shadow-xs p-6 space-y-4">
+            <div className="flex items-center gap-2 pb-3 border-b border-[#DDD8CE] dark:border-[#30383A]">
+              <Cpu className="w-5 h-5 text-[#263B37] dark:text-[#7AA88E]" />
+              <h3 className="font-heading font-bold text-base font-bold text-[#111318] dark:text-[#F0ECE5]">
                 Anomaly Detector Sensitivity
               </h3>
             </div>
@@ -167,17 +167,17 @@ export function AdminSettingsPage() {
                   onClick={() => setSensitivity(opt.level)}
                   className={`p-4 rounded-xl border cursor-pointer transition-all ${
                     sensitivity === opt.level
-                      ? 'border-[#245B45] dark:border-[#78A88B] bg-[#EAF0E7] dark:bg-[#2B3A31] text-[#17251E] dark:text-[#F0F4EE]'
-                      : 'border-[#DCE5DA] dark:border-[#35443A] bg-[#F5F7F3] dark:bg-[#1C2721] hover:bg-[#EAF0E7]/40 text-[#5B6B60] dark:text-[#B2C0B5]'
+                      ? 'border-[#263B37] dark:border-[#7AA88E] bg-[#E8E4DA] dark:bg-[#232A30] text-[#111318] dark:text-[#F0ECE5]'
+                      : 'border-[#DDD8CE] dark:border-[#30383A] bg-[#F0ECE5] dark:bg-[#1C2721] hover:bg-[#E8E4DA]/40 text-[#555D59] dark:text-[#BBB9B0]'
                   }`}
                 >
-                  <div className="text-xs font-bold text-[#17251E] dark:text-[#F0F4EE] flex items-center justify-between">
+                  <div className="text-xs font-bold text-[#111318] dark:text-[#F0ECE5] flex items-center justify-between">
                     <span>{opt.level} Sensitivity</span>
                     {sensitivity === opt.level && (
-                      <span className="w-2.5 h-2.5 rounded-full bg-[#245B45] dark:bg-[#78A88B]" />
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#263B37] dark:bg-[#7AA88E]" />
                     )}
                   </div>
-                  <div className="text-[0.72rem] text-[#5B6B60] dark:text-[#B2C0B5] mt-1.5 leading-relaxed">
+                  <div className="text-[0.72rem] text-[#555D59] dark:text-[#BBB9B0] mt-1.5 leading-relaxed">
                     {opt.desc}
                   </div>
                 </div>
@@ -186,17 +186,17 @@ export function AdminSettingsPage() {
           </div>
 
           {/* Burst Detector Window */}
-          <div className="bg-[#FFFFFF] dark:bg-[#222E27] rounded-2xl border border-[#DCE5DA] dark:border-[#35443A] shadow-xs p-6 space-y-4">
-            <div className="flex items-center gap-2 pb-3 border-b border-[#DCE5DA] dark:border-[#35443A]">
-              <Clock className="w-5 h-5 text-[#245B45] dark:text-[#78A88B]" />
-              <h3 className="font-serif text-base font-bold text-[#17251E] dark:text-[#F0F4EE]">
+          <div className="bg-[#FFFFFF] dark:bg-[#1B2026] rounded-2xl border border-[#DDD8CE] dark:border-[#30383A] shadow-xs p-6 space-y-4">
+            <div className="flex items-center gap-2 pb-3 border-b border-[#DDD8CE] dark:border-[#30383A]">
+              <Clock className="w-5 h-5 text-[#263B37] dark:text-[#7AA88E]" />
+              <h3 className="font-heading font-bold text-base font-bold text-[#111318] dark:text-[#F0ECE5]">
                 Burst Detector Parameters
               </h3>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-[#17251E] dark:text-[#F0F4EE] mb-1.5">
+                <label className="block text-xs font-semibold text-[#111318] dark:text-[#F0ECE5] mb-1.5">
                   Time Window (minutes)
                 </label>
                 <input
@@ -205,12 +205,12 @@ export function AdminSettingsPage() {
                   max="60"
                   value={burstWindowMinutes}
                   onChange={(e) => setBurstWindowMinutes(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#DCE5DA] dark:border-[#35443A] text-xs text-[#17251E] dark:text-[#F0F4EE] bg-[#F5F7F3] dark:bg-[#1C2721] focus:outline-none focus:border-[#245B45]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#DDD8CE] dark:border-[#30383A] text-xs text-[#111318] dark:text-[#F0ECE5] bg-[#F0ECE5] dark:bg-[#1C2721] focus:outline-none focus:border-[#263B37]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#17251E] dark:text-[#F0F4EE] mb-1.5">
+                <label className="block text-xs font-semibold text-[#111318] dark:text-[#F0ECE5] mb-1.5">
                   Threshold Count (files)
                 </label>
                 <input
@@ -219,36 +219,36 @@ export function AdminSettingsPage() {
                   max="50"
                   value={burstThresholdCount}
                   onChange={(e) => setBurstThresholdCount(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#DCE5DA] dark:border-[#35443A] text-xs text-[#17251E] dark:text-[#F0F4EE] bg-[#F5F7F3] dark:bg-[#1C2721] focus:outline-none focus:border-[#245B45]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#DDD8CE] dark:border-[#30383A] text-xs text-[#111318] dark:text-[#F0ECE5] bg-[#F0ECE5] dark:bg-[#1C2721] focus:outline-none focus:border-[#263B37]"
                 />
               </div>
             </div>
           </div>
 
           {/* Domain Restrictions & Sessions */}
-          <div className="bg-[#FFFFFF] dark:bg-[#222E27] rounded-2xl border border-[#DCE5DA] dark:border-[#35443A] shadow-xs p-6 space-y-4">
-            <div className="flex items-center gap-2 pb-3 border-b border-[#DCE5DA] dark:border-[#35443A]">
-              <Globe className="w-5 h-5 text-[#245B45] dark:text-[#78A88B]" />
-              <h3 className="font-serif text-base font-bold text-[#17251E] dark:text-[#F0F4EE]">
+          <div className="bg-[#FFFFFF] dark:bg-[#1B2026] rounded-2xl border border-[#DDD8CE] dark:border-[#30383A] shadow-xs p-6 space-y-4">
+            <div className="flex items-center gap-2 pb-3 border-b border-[#DDD8CE] dark:border-[#30383A]">
+              <Globe className="w-5 h-5 text-[#263B37] dark:text-[#7AA88E]" />
+              <h3 className="font-heading font-bold text-base font-bold text-[#111318] dark:text-[#F0ECE5]">
                 Institutional Whitelist & Session Lifecycle
               </h3>
             </div>
 
             <div className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-[#17251E] dark:text-[#F0F4EE] mb-1.5">
+                <label className="block text-xs font-semibold text-[#111318] dark:text-[#F0ECE5] mb-1.5">
                   Permitted Faculty Email Domains (comma-separated)
                 </label>
                 <input
                   type="text"
                   value={allowedDomains}
                   onChange={(e) => setAllowedDomains(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#DCE5DA] dark:border-[#35443A] text-xs text-[#17251E] dark:text-[#F0F4EE] bg-[#F5F7F3] dark:bg-[#1C2721] focus:outline-none focus:border-[#245B45]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#DDD8CE] dark:border-[#30383A] text-xs text-[#111318] dark:text-[#F0ECE5] bg-[#F0ECE5] dark:bg-[#1C2721] focus:outline-none focus:border-[#263B37]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#17251E] dark:text-[#F0F4EE] mb-1.5">
+                <label className="block text-xs font-semibold text-[#111318] dark:text-[#F0ECE5] mb-1.5">
                   Session Token Inactivity Timeout (minutes)
                 </label>
                 <input
@@ -268,7 +268,7 @@ export function AdminSettingsPage() {
             <button
               type="button"
               onClick={handleResetDefaults}
-              className="px-5 py-2.5 rounded-full border border-[#DCE5DA] dark:border-[#35443A] bg-[#FFFFFF] dark:bg-[#222E27] hover:bg-[#EAF0E7] text-xs font-semibold text-[#5B6B60] dark:text-[#B2C0B5] flex items-center gap-2 cursor-pointer transition-colors"
+              className="px-5 py-2.5 rounded-full border border-[#DDD8CE] dark:border-[#30383A] bg-[#FFFFFF] dark:bg-[#1B2026] hover:bg-[#E8E4DA] text-xs font-semibold text-[#555D59] dark:text-[#BBB9B0] flex items-center gap-2 cursor-pointer transition-colors"
             >
               <RotateCcw className="w-4 h-4" />
               <span>Reset to default</span>
@@ -276,7 +276,7 @@ export function AdminSettingsPage() {
             <button
               type="submit"
               disabled={isSaving}
-              className="px-6 py-2.5 rounded-full bg-[#245B45] hover:bg-[#194735] dark:bg-[#78A88B] dark:text-[#151B18] text-white text-xs font-semibold shadow-xs flex items-center gap-2 cursor-pointer disabled:opacity-60 transition-all"
+              className="px-6 py-2.5 rounded-full bg-[#263B37] hover:bg-[#1D302C] dark:bg-[#7AA88E] dark:text-[#111318] text-white text-xs font-semibold shadow-xs flex items-center gap-2 cursor-pointer disabled:opacity-60 transition-all"
             >
               <Save className="w-4 h-4" />
               <span>{isSaving ? 'Calibrating...' : 'Save settings'}</span>

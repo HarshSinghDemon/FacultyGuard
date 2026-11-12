@@ -258,7 +258,7 @@ export function ScriptedDemo() {
                 <div className="flex items-center gap-4">
                   <RiskScoreGauge score={91} size={64} strokeWidth={5} />
                   <div>
-                    <h4 className="font-serif font-bold text-lg text-[#1F2937]">High Risk Anomaly (91)</h4>
+                    <h4 className="font-heading font-bold font-bold text-lg text-[#1F2937]">High Risk Anomaly (91)</h4>
                     <p className="text-xs text-[#6B7280]">Isolation forest + Burst velocity scoring</p>
                   </div>
                 </div>
@@ -284,7 +284,7 @@ export function ScriptedDemo() {
                   <div className="flex items-center justify-between border-b border-[#E5E7EB] pb-3">
                     <div className="flex items-center gap-2">
                       <Lock className="w-4 h-4 text-[#C12E45]" />
-                      <span className="font-serif font-bold text-sm text-[#1F2937]">Upload to Secure Vault</span>
+                      <span className="font-heading font-bold font-bold text-sm text-[#1F2937]">Upload to Secure Vault</span>
                     </div>
                     <span className="text-[11px] text-emerald-600 font-medium">AES-256 Client Encryption</span>
                   </div>
@@ -358,7 +358,7 @@ export function ScriptedDemo() {
                   <div className="flex items-center justify-between border-b border-[#E5E7EB] pb-3">
                     <div className="flex items-center gap-2.5">
                       <span className="w-2.5 h-2.5 rounded-full bg-[#C12E45] animate-ping" />
-                      <h4 className="font-serif font-bold text-base text-[#1F2937]">Anomaly Evaluation Engine</h4>
+                      <h4 className="font-heading font-bold font-bold text-base text-[#1F2937]">Anomaly Evaluation Engine</h4>
                     </div>
                     <span className="text-[11px] font-mono text-stone-500">Isolation Forest + Burst Model</span>
                   </div>
@@ -366,7 +366,7 @@ export function ScriptedDemo() {
                   <div className="grid grid-cols-1 sm:grid-cols-12 gap-6 items-center">
                     <div className="sm:col-span-5 flex flex-col items-center justify-center p-4 bg-[#FAF8F5] rounded-xl border border-[#E5E7EB] text-center">
                       <RiskScoreGauge score={riskScore} size={76} strokeWidth={6} />
-                      <div className="font-serif font-bold text-sm text-[#1F2937] mt-2">
+                      <div className="font-heading font-bold font-bold text-sm text-[#1F2937] mt-2">
                         {riskScore >= 70 ? 'High Risk Anomaly' : 'Calculating...'}
                       </div>
                       <div className="text-[11px] text-[#6B7280]">Calibrated Risk Score</div>
@@ -393,7 +393,7 @@ export function ScriptedDemo() {
                   className="max-w-xl mx-auto w-full space-y-3"
                 >
                   <div className="flex items-center justify-between px-1">
-                    <h4 className="font-serif font-bold text-base text-[#1F2937]">Live Anomaly Alerts</h4>
+                    <h4 className="font-heading font-bold font-bold text-base text-[#1F2937]">Live Anomaly Alerts</h4>
                     <span className="text-xs text-emerald-600 font-mono">Stream Active</span>
                   </div>
 
@@ -432,7 +432,7 @@ export function ScriptedDemo() {
                   className="max-w-2xl mx-auto w-full bg-white rounded-2xl border border-[#E5E7EB] p-5 shadow-xs space-y-3"
                 >
                   <div className="flex items-center justify-between border-b border-[#E5E7EB] pb-3">
-                    <h4 className="font-serif font-bold text-base text-[#1F2937]">Immutable Audit Trail</h4>
+                    <h4 className="font-heading font-bold font-bold text-base text-[#1F2937]">Immutable Audit Trail</h4>
                     <span className="text-[11px] text-[#6B7280]">Cryptographically logged events</span>
                   </div>
 
@@ -481,7 +481,7 @@ export function ScriptedDemo() {
                   <div className="w-12 h-12 rounded-full bg-[#C12E45]/10 text-[#C12E45] mx-auto flex items-center justify-center mb-2">
                     <ShieldCheck className="w-6 h-6" />
                   </div>
-                  <h3 className="font-serif text-2xl sm:text-3xl font-bold text-[#1F2937] leading-tight">
+                  <h3 className="font-heading font-bold text-2xl sm:text-3xl font-bold text-[#1F2937] leading-tight">
                     Every action. Every risk. Every reason behind it.
                   </h3>
                   <p className="text-sm text-[#4B5563]">
