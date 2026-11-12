@@ -2,47 +2,46 @@
 
 @layer base {
   :root {
-    /* ── MANDATORY 5-COLOUR BRAND SYSTEM ───────────────────────── */
-    --brand-linen: #F0ECE5;
-    --brand-obsidian: #111318;
-    --brand-gold: #C7A86B;
-    --brand-deep-green: #263B37;
-    --brand-sage: #7AA88E;
+    /* ── PRIORITY 3: FINAL MANDATORY BRAND COLOUR SYSTEM ──────────── */
+    --brand-sage: #9CAF88;
+    --brand-offwhite: #F7F5EF;
+    --brand-tomato: #E85D3F;
 
     /* ── LIGHT MODE (MANDATORY DEFAULT) ────────────────────────── */
-    --bg-page: #F0ECE5;
-    --bg-page-alt: #F7F5F0;
-    --sidebar-bg: #E8E4DA;
-    --card-surface: #FAF8F4;
+    --bg-page: #F7F5EF;
+    --bg-page-alt: #E9EDE4;
+    --sidebar-bg: #E9EDE4;
+    --card-surface: #FFFFFF;
     --card-raised: #FFFFFF;
-    --border-subtle: #DDD8CE;
-    --border-strong: #C8C2B6;
+    --border-subtle: #DDE2D7;
+    --border-strong: #CBD2C5;
 
-    --text-primary: #111318;
-    --text-secondary: #555D59;
-    --text-muted: #838780;
+    --text-primary: #242922;
+    --text-secondary: #536052;
+    --text-muted: #7D8678;
 
-    --color-primary: #263B37;
-    --color-primary-hover: #1D302C;
-    --color-accent: #C7A86B;
-    --color-sage: #7AA88E;
+    --color-primary: #9CAF88;
+    --color-primary-hover: #8A9D76;
+    --color-accent: #E85D3F;
+    --color-accent-hover: #D54B2D;
+    --color-sage: #9CAF88;
 
-    --nav-pill-active: #DDD8CE;
-    --nav-text-active: #111318;
+    --nav-pill-active: #E9EDE4;
+    --nav-text-active: #242922;
 
     /* ── CHART TOKENS ─────────────────────────────────────────── */
-    --chart-normal: #C8D6C7;
-    --chart-risk: #B3261E;
+    --chart-normal: #9CAF88;
+    --chart-risk: #E85D3F;
 
     /* ── RISK COLOURS ─────────────────────────────────────────── */
-    --risk-high-text: #B3261E;
-    --risk-high-bg: #FCE9E7;
-    --risk-med-text: #A15C07;
-    --risk-med-bg: #FFF3DD;
-    --risk-low-text: #237A53;
-    --risk-low-bg: #E5F4EB;
-    --risk-info-text: #315F8B;
-    --risk-info-bg: #EAF1F8;
+    --risk-high-text: #E85D3F;
+    --risk-high-bg: #FDF1EE;
+    --risk-med-text: #B47228;
+    --risk-med-bg: #FEF7EE;
+    --risk-low-text: #487A5B;
+    --risk-low-bg: #EDF5F0;
+    --risk-info-text: #3B6C7E;
+    --risk-info-bg: #EFF6F9;
 
     /* ── TRANSITIONS.DEV MOTION SCALE ─────────────────────────── */
     --duration-stagger: 40ms;
@@ -141,48 +140,64 @@
   }
 
   .dark {
-    /* ── DARK MODE (OPTIONAL THEME) ────────────────────────────── */
-    --bg-page: #111318;
-    --bg-page-alt: #14171D;
-    --sidebar-bg: #171B20;
-    --card-surface: #1B2026;
-    --card-raised: #232A30;
-    --border-subtle: #30383A;
-    --border-strong: #3D474A;
+    /* ── DARK MODE (PRIORITY 3: CHARCOAL SURFACES) ──────────────── */
+    --bg-page: #20251F;
+    --bg-page-alt: #272E26;
+    --sidebar-bg: #272E26;
+    --card-surface: #30382F;
+    --card-raised: #384237;
+    --border-subtle: #424A40;
+    --border-strong: #4F584C;
 
-    --text-primary: #F0ECE5;
-    --text-secondary: #BBB9B0;
-    --text-muted: #767E80;
+    --text-primary: #F7F5EF;
+    --text-secondary: #CBD2C5;
+    --text-muted: #8E9888;
 
-    --color-primary: #263B37;
-    --color-primary-hover: #324B46;
-    --color-accent: #C7A86B;
-    --color-sage: #7AA88E;
+    --color-primary: #9CAF88;
+    --color-primary-hover: #ADC099;
+    --color-accent: #E85D3F;
+    --color-accent-hover: #F06F53;
+    --color-sage: #9CAF88;
 
-    --nav-pill-active: #232A30;
-    --nav-text-active: #F0ECE5;
+    --nav-pill-active: #30382F;
+    --nav-text-active: #F7F5EF;
 
     /* ── CHART TOKENS ─────────────────────────────────────────── */
-    --chart-normal: #374B3F;
-    --chart-risk: #EF4444;
+    --chart-normal: #9CAF88;
+    --chart-risk: #E85D3F;
 
     /* ── RISK COLOURS ─────────────────────────────────────────── */
     --risk-high-text: #F87171;
-    --risk-high-bg: #3A1A18;
+    --risk-high-bg: #3E1E1B;
     --risk-med-text: #FBBF24;
-    --risk-med-bg: #36250F;
-    --risk-low-text: #4ADE80;
-    --risk-low-bg: #163023;
-    --risk-info-text: #60A5FA;
-    --risk-info-bg: #16283B;
+    --risk-med-bg: #3A2E19;
+    --risk-low-text: #86EFAC;
+    --risk-low-bg: #1B3526;
+    --risk-info-text: #7DD3FC;
+    --risk-info-bg: #1A313C;
 
     /* Shimmer text dark */
-    --shimmer-base: #BBB9B0;
-    --shimmer-highlight: #F0ECE5;
+    --shimmer-base: #CBD2C5;
+    --shimmer-highlight: #F7F5EF;
 
     /* Tooltip dark */
-    --tt-bg: #232A30;
-    --tt-fg: #F0ECE5;
+    --tt-bg: #30382F;
+    --tt-fg: #F7F5EF;
+  }
+
+  /* Microsoft Edge & Chrome native password reveal button suppressor */
+  input::-ms-reveal,
+  input::-ms-clear {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+  }
+
+  /* Universal password input hygiene */
+  input[type="password"],
+  input[type="text"],
+  input[type="email"] {
+    pointer-events: auto !important;
   }
 
   body {
@@ -523,5 +538,36 @@
   }
   .t-shimmer::before {
     animation: none !important;
+  }
+}
+
+/* ── PRIORITY 2: RESTORED HORIZONTAL CONTINUOUS MARQUEE ──────── */
+@keyframes fg-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.fg-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: fg-marquee 32s linear infinite;
+  will-change: transform;
+}
+
+.fg-marquee-track:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fg-marquee-track {
+    animation: none !important;
+    transform: none !important;
+    width: auto !important;
+    flex-wrap: wrap !important;
+    justify-content: center !important;
   }
 }

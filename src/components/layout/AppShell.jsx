@@ -5,7 +5,7 @@
  * - AppHeader with breadcrumbs, global search, theme toggle, and DropdownMenuMorph profile
  * - AppSidebar with role-specific navigation, department badge, and IconSwap collapse
  * - Transitions.dev: IconSwap, DropdownMenuMorph, Tooltip, BannerStack
- * - 5 Brand Tokens: Linen (#F0ECE5), Obsidian (#111318), Gold (#C7A86B), Deep Green (#263B37), Sage (#7AA88E).
+ * - Palette: Sage (#9CAF88), Off-White (#F7F5EF), Pale Sage Sidebar (#E9EDE4), Tomato (#E85D3F), Border (#DDE2D7).
  */
 
 import React, { useState, useEffect } from 'react';
@@ -30,14 +30,12 @@ import {
   Search,
   ChevronDown,
   ShieldCheck,
-  Compass,
-  Lock,
   ExternalLink,
 } from 'lucide-react';
 import { FacultyGuardLogo } from '../common/FacultyGuardLogo.jsx';
 import { ThemeToggle } from '../common/ThemeToggle.jsx';
 import { GlobalSearchModal } from '../common/GlobalSearchModal.jsx';
-import { IconSwap, DropdownMenuMorph, Tooltip } from '../transitions/index.jsx';
+import { IconSwap, DropdownMenuMorph } from '../transitions/index.jsx';
 import { useAuthStore } from '../../shared/store/authStore.js';
 import { cn } from '../../lib/utils.js';
 
@@ -82,48 +80,42 @@ export function AppShell({
   };
 
   const facultyNavItems = [
-    { label: 'Personal Vault', to: '/faculty/dashboard', icon: LayoutDashboard },
+    { label: 'Overview', to: '/faculty/dashboard', icon: LayoutDashboard },
     { label: 'My Documents', to: '/faculty/documents', icon: FileText },
     { label: 'Access History', to: '/faculty/access-history', icon: History },
-    { label: 'Weekly Digest', to: '/faculty/reports', icon: BarChart3 },
-    { label: 'File Permissions', to: '/faculty/file-controls', icon: SlidersHorizontal },
+    { label: 'Weekly Reports', to: '/faculty/reports', icon: BarChart3 },
+    { label: 'File Controls', to: '/faculty/file-controls', icon: SlidersHorizontal },
     { label: 'Security Notices', to: '/faculty/notices', icon: Bell },
   ];
 
   const adminNavItems = [
-    { label: 'Security Operations', to: '/admin/dashboard', icon: LayoutDashboard },
-    { label: 'Faculty Registry', to: '/admin/users', icon: Users },
-    { label: 'Vault Storage', to: '/admin/documents', icon: FolderOpen },
+    { label: 'Overview', to: '/admin/dashboard', icon: LayoutDashboard },
     { label: 'Security Alerts', to: '/admin/alerts', icon: ShieldAlert },
+    { label: 'Documents', to: '/admin/documents', icon: FolderOpen },
+    { label: 'Faculty Registry', to: '/admin/users', icon: Users },
     { label: 'Audit Trail', to: '/admin/audit-log', icon: ClipboardList },
-    { label: 'Institutional Reports', to: '/admin/reports', icon: BarChart3 },
-    { label: 'Threat Settings', to: '/admin/settings', icon: Settings },
+    { label: 'Reports', to: '/admin/reports', icon: BarChart3 },
+    { label: 'Settings', to: '/admin/settings', icon: Settings },
   ];
 
   const navLinks = role === 'admin' ? adminNavItems : facultyNavItems;
-
-  const currentRoleLabel = role === 'admin' ? 'Administrator' : 'Faculty Member';
-  const currentDept = user?.department || (role === 'admin' ? 'Central IT' : 'Physics');
+  const currentDept = user?.department || (role === 'admin' ? 'Security & Registrar' : 'Department of Physics');
 
   const SidebarContent = ({ isMobile = false }) => (
     <div className="flex flex-col h-full justify-between">
       <div>
-        {/* Brand Header */}
-        <div className="pb-4 border-b border-[#DDD8CE] dark:border-[#30383A] flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2 group">
-            {sidebarCollapsed && !isMobile ? (
-              <div className="w-9 h-9 rounded-xl bg-[#263B37] text-[#F0ECE5] flex items-center justify-center font-heading font-bold text-sm shadow-xs">
-                FG
-              </div>
-            ) : (
-              <FacultyGuardLogo subtitle={role === 'admin' ? 'SECURITY COMMAND' : 'ACADEMIC VAULT'} />
-            )}
+        {/* Logo & Toggle Header */}
+        <div className="flex items-center justify-between">
+          <Link to="/" className="flex items-center gap-2 overflow-hidden">
+            <FacultyGuardLogo
+              subtitle={sidebarCollapsed && !isMobile ? undefined : role === 'admin' ? 'COMMAND' : 'ACADEMIC VAULT'}
+            />
           </Link>
           {isMobile && (
             <button
               type="button"
               onClick={() => setMobileDrawerOpen(false)}
-              className="p-1.5 text-[#555D59] hover:text-[#111318] dark:text-[#BBB9B0] dark:hover:text-[#F0ECE5] rounded-lg"
+              className="p-1 rounded-lg text-[#536052] dark:text-[#CBD2C5]"
             >
               <X className="w-5 h-5" />
             </button>
@@ -132,15 +124,15 @@ export function AppShell({
 
         {/* Role Badge Pill */}
         {(!sidebarCollapsed || isMobile) && (
-          <div className="mt-4 px-3 py-1.5 rounded-full bg-[#FAF8F4] dark:bg-[#1B2026] border border-[#DDD8CE] dark:border-[#30383A] flex items-center justify-between shadow-2xs">
-            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#111318] dark:text-[#F0ECE5] flex items-center gap-1.5">
+          <div className="mt-4 px-3 py-1.5 rounded-full bg-[#FFFFFF] dark:bg-[#30382F] border border-[#DDE2D7] dark:border-[#424A40] flex items-center justify-between shadow-2xs">
+            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#242922] dark:text-[#F7F5EF] flex items-center gap-1.5">
               <span>{role === 'admin' ? 'ADMIN' : 'FACULTY'}</span>
-              <span className="text-[#838780]">·</span>
-              <span className="font-sans font-medium text-[#555D59] dark:text-[#BBB9B0] truncate max-w-[100px]">
+              <span className="text-[#7D8678]">·</span>
+              <span className="font-sans font-medium text-[#536052] dark:text-[#CBD2C5] truncate max-w-[100px]">
                 {currentDept}
               </span>
             </span>
-            <span className="w-1.5 h-1.5 rounded-full bg-[#237A53] dark:bg-[#4ADE80]" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[#9CAF88]" />
           </div>
         )}
 
@@ -157,8 +149,8 @@ export function AppShell({
                   cn(
                     'group flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition-all duration-150 cursor-pointer',
                     isActive
-                      ? 'bg-[#DDD8CE] text-[#111318] dark:bg-[#232A30] dark:text-[#F0ECE5] font-semibold shadow-2xs'
-                      : 'text-[#555D59] dark:text-[#BBB9B0] hover:text-[#111318] dark:hover:text-[#F0ECE5] hover:bg-[#DDD8CE]/50 dark:hover:bg-[#232A30]/50',
+                      ? 'bg-[#FFFFFF] text-[#242922] dark:bg-[#30382F] dark:text-[#F7F5EF] font-semibold shadow-2xs border border-[#DDE2D7] dark:border-[#424A40]'
+                      : 'text-[#536052] dark:text-[#CBD2C5] hover:text-[#242922] dark:hover:text-[#F7F5EF] hover:bg-[#FFFFFF]/60 dark:hover:bg-[#30382F]/60',
                     sidebarCollapsed && !isMobile && 'justify-center px-2'
                   )
                 }
@@ -174,10 +166,10 @@ export function AppShell({
       </div>
 
       {/* Footer Profile Section */}
-      <div className="pt-4 border-t border-[#DDD8CE] dark:border-[#30383A] space-y-3">
+      <div className="pt-4 border-t border-[#DDE2D7] dark:border-[#424A40] space-y-3">
         {(!sidebarCollapsed || isMobile) && (
           <div className="flex items-center justify-between px-1">
-            <span className="text-[10px] font-mono font-semibold text-[#838780] dark:text-[#767E80] uppercase tracking-wider">
+            <span className="text-[10px] font-mono font-semibold text-[#7D8678] dark:text-[#8E9888] uppercase tracking-wider">
               Enclave Theme
             </span>
             <ThemeToggle />
@@ -187,19 +179,19 @@ export function AppShell({
         {/* User Profile Card */}
         <div
           className={cn(
-            'flex items-center gap-3 p-2 rounded-xl bg-[#FAF8F4] dark:bg-[#1B2026] border border-[#DDD8CE] dark:border-[#30383A] shadow-2xs',
+            'flex items-center gap-3 p-2 rounded-xl bg-[#FFFFFF] dark:bg-[#30382F] border border-[#DDE2D7] dark:border-[#424A40] shadow-2xs',
             sidebarCollapsed && !isMobile && 'justify-center p-1.5'
           )}
         >
-          <div className="w-8 h-8 rounded-full bg-[#DDD8CE] dark:bg-[#232A30] text-[#111318] dark:text-[#F0ECE5] font-mono font-bold text-xs flex items-center justify-center flex-shrink-0">
+          <div className="w-8 h-8 rounded-full bg-[#E9EDE4] dark:bg-[#272E26] text-[#242922] dark:text-[#F7F5EF] font-mono font-bold text-xs flex items-center justify-center flex-shrink-0 border border-[#DDE2D7] dark:border-[#424A40]">
             {user?.name ? user.name.slice(0, 2).toUpperCase() : role === 'admin' ? 'AD' : 'FC'}
           </div>
           {(!sidebarCollapsed || isMobile) && (
             <div className="min-w-0 flex-1">
-              <div className="text-xs font-semibold text-[#111318] dark:text-[#F0ECE5] truncate">
+              <div className="text-xs font-semibold text-[#242922] dark:text-[#F7F5EF] truncate">
                 {user?.name || (role === 'admin' ? 'Security Admin' : 'Faculty Member')}
               </div>
-              <div className="text-[10px] text-[#838780] dark:text-[#767E80] truncate font-mono">
+              <div className="text-[10px] text-[#7D8678] dark:text-[#8E9888] truncate font-mono">
                 {user?.email || 'verified@college.edu'}
               </div>
             </div>
@@ -210,7 +202,7 @@ export function AppShell({
           type="button"
           onClick={handleLogout}
           className={cn(
-            'w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium text-[#B3261E] dark:text-[#F87171] hover:bg-[#FCE9E7] dark:hover:bg-[#3A1A18] transition-colors cursor-pointer',
+            'w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium text-[#E85D3F] hover:bg-[#FDF1EE] dark:hover:bg-[#3E1E1B] transition-colors cursor-pointer',
             sidebarCollapsed && !isMobile && 'justify-center px-1'
           )}
           title="Sign out"
@@ -223,11 +215,11 @@ export function AppShell({
   );
 
   return (
-    <div className="flex min-h-screen bg-[#F0ECE5] dark:bg-[#111318] text-[#111318] dark:text-[#F0ECE5] transition-colors">
-      {/* DESKTOP SIDEBAR */}
+    <div className="min-h-screen bg-[#F7F5EF] dark:bg-[#20251F] text-[#242922] dark:text-[#F7F5EF] flex flex-row transition-colors">
+      {/* DESKTOP COLLAPSIBLE SIDEBAR */}
       <aside
         className={cn(
-          'hidden lg:flex flex-col bg-[#E8E4DA] dark:bg-[#171B20] border-r border-[#DDD8CE] dark:border-[#30383A] h-screen sticky top-0 p-5 transition-all duration-200 z-30 select-none',
+          'hidden lg:flex flex-col bg-[#E9EDE4] dark:bg-[#272E26] border-r border-[#DDE2D7] dark:border-[#424A40] h-screen sticky top-0 p-5 transition-all duration-200 z-30 select-none',
           sidebarCollapsed ? 'w-20' : 'w-64'
         )}
       >
@@ -237,7 +229,7 @@ export function AppShell({
         <button
           type="button"
           onClick={toggleSidebar}
-          className="absolute -right-3 top-7 w-6 h-6 rounded-full bg-[#FAF8F4] dark:bg-[#1B2026] border border-[#DDD8CE] dark:border-[#30383A] text-[#555D59] dark:text-[#BBB9B0] hover:text-[#111318] dark:hover:text-[#F0ECE5] shadow-xs flex items-center justify-center cursor-pointer transition-transform hover:scale-110"
+          className="absolute -right-3 top-7 w-6 h-6 rounded-full bg-[#FFFFFF] dark:bg-[#30382F] border border-[#DDE2D7] dark:border-[#424A40] text-[#536052] dark:text-[#CBD2C5] hover:text-[#242922] dark:hover:text-[#F7F5EF] shadow-xs flex items-center justify-center cursor-pointer transition-transform hover:scale-110"
           title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         >
           {sidebarCollapsed ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
@@ -248,10 +240,10 @@ export function AppShell({
       {mobileDrawerOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div
-            className="fixed inset-0 bg-[#111318]/50 backdrop-blur-xs transition-opacity"
+            className="fixed inset-0 bg-[#20251F]/50 backdrop-blur-xs transition-opacity"
             onClick={() => setMobileDrawerOpen(false)}
           />
-          <div className="fixed inset-y-0 left-0 w-72 bg-[#E8E4DA] dark:bg-[#171B20] p-6 shadow-2xl z-10">
+          <div className="fixed inset-y-0 left-0 w-72 bg-[#E9EDE4] dark:bg-[#272E26] p-6 shadow-2xl z-10">
             <SidebarContent isMobile />
           </div>
         </div>
@@ -260,34 +252,34 @@ export function AppShell({
       {/* MAIN CONTENT WRAPPER */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* APP HEADER */}
-        <header className="sticky top-0 z-20 h-14 bg-[#FAF8F4]/90 dark:bg-[#1B2026]/90 backdrop-blur-md border-b border-[#DDD8CE] dark:border-[#30383A] px-4 sm:px-8 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-20 h-14 bg-[#FFFFFF]/90 dark:bg-[#30382F]/90 backdrop-blur-md border-b border-[#DDE2D7] dark:border-[#424A40] px-4 sm:px-8 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             {/* Mobile menu button */}
             <button
               type="button"
               onClick={() => setMobileDrawerOpen(true)}
-              className="lg:hidden p-2 rounded-lg border border-[#DDD8CE] dark:border-[#30383A] text-[#111318] dark:text-[#F0ECE5]"
+              className="lg:hidden p-2 rounded-lg border border-[#DDE2D7] dark:border-[#424A40] text-[#242922] dark:text-[#F7F5EF]"
               aria-label="Open mobile menu"
             >
               <Menu className="w-4 h-4" />
             </button>
 
             {/* Breadcrumb Trail */}
-            <div className="hidden sm:flex items-center gap-1.5 text-xs text-[#555D59] dark:text-[#BBB9B0]">
-              <span className="font-mono text-[#838780] dark:text-[#767E80]">
+            <div className="hidden sm:flex items-center gap-1.5 text-xs text-[#536052] dark:text-[#CBD2C5]">
+              <span className="font-mono text-[#7D8678] dark:text-[#8E9888]">
                 {role === 'admin' ? 'Security Operations' : 'Academic Vault'}
               </span>
               <span>/</span>
               {breadcrumbs.map((crumb, idx) => (
                 <React.Fragment key={idx}>
-                  <span className={idx === breadcrumbs.length - 1 ? 'font-semibold text-[#111318] dark:text-[#F0ECE5]' : ''}>
+                  <span className={idx === breadcrumbs.length - 1 ? 'font-semibold text-[#242922] dark:text-[#F7F5EF]' : ''}>
                     {crumb}
                   </span>
                   {idx < breadcrumbs.length - 1 && <span>/</span>}
                 </React.Fragment>
               ))}
               {breadcrumbs.length === 0 && (
-                <span className="font-semibold text-[#111318] dark:text-[#F0ECE5]">{title || 'Dashboard'}</span>
+                <span className="font-semibold text-[#242922] dark:text-[#F7F5EF]">{title || 'Dashboard'}</span>
               )}
             </div>
           </div>
@@ -298,11 +290,11 @@ export function AppShell({
             <button
               type="button"
               onClick={() => setSearchModalOpen(true)}
-              className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[#DDD8CE] dark:border-[#30383A] bg-[#FFFFFF] dark:bg-[#232A30] text-xs text-[#838780] hover:text-[#111318] dark:hover:text-[#F0ECE5] shadow-2xs transition-colors"
+              className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[#DDE2D7] dark:border-[#424A40] bg-[#F7F5EF] dark:bg-[#272E26] text-xs text-[#7D8678] hover:text-[#242922] dark:hover:text-[#F7F5EF] shadow-2xs transition-colors"
             >
               <Search className="w-3.5 h-3.5" />
               <span>Search vault...</span>
-              <kbd className="font-mono text-[10px] bg-[#E8E4DA] dark:bg-[#171B20] px-1.5 py-0.5 rounded text-[#555D59] dark:text-[#BBB9B0]">
+              <kbd className="font-mono text-[10px] bg-[#E9EDE4] dark:bg-[#30382F] px-1.5 py-0.5 rounded text-[#536052] dark:text-[#CBD2C5]">
                 ⌘K
               </kbd>
             </button>
@@ -314,15 +306,15 @@ export function AppShell({
               <button
                 type="button"
                 onClick={() => setUserMenuOpen(!userMenuOpen)}
-                className="flex items-center gap-2 p-1.5 sm:px-2.5 sm:py-1.5 rounded-lg border border-[#DDD8CE] dark:border-[#30383A] bg-[#FFFFFF] dark:bg-[#232A30] text-xs font-medium text-[#111318] dark:text-[#F0ECE5] shadow-2xs hover:bg-[#E8E4DA] dark:hover:bg-[#171B20] transition-colors cursor-pointer"
+                className="flex items-center gap-2 p-1.5 sm:px-2.5 sm:py-1.5 rounded-lg border border-[#DDE2D7] dark:border-[#424A40] bg-[#F7F5EF] dark:bg-[#272E26] text-xs font-medium text-[#242922] dark:text-[#F7F5EF] shadow-2xs hover:bg-[#E9EDE4] dark:hover:bg-[#30382F] transition-colors cursor-pointer"
               >
-                <div className="w-6 h-6 rounded-full bg-[#263B37] text-[#F0ECE5] flex items-center justify-center font-mono text-[11px] font-bold">
+                <div className="w-6 h-6 rounded-full bg-[#9CAF88] text-[#242922] flex items-center justify-center font-mono text-[11px] font-bold">
                   {user?.name ? user.name.slice(0, 2).toUpperCase() : role === 'admin' ? 'AD' : 'FC'}
                 </div>
                 <span className="hidden sm:inline-block max-w-[110px] truncate">
                   {user?.name || (role === 'admin' ? 'Admin' : 'Faculty')}
                 </span>
-                <ChevronDown className="w-3.5 h-3.5 text-[#838780]" />
+                <ChevronDown className="w-3.5 h-3.5 text-[#7D8678]" />
               </button>
 
               <DropdownMenuMorph
@@ -331,11 +323,11 @@ export function AppShell({
                 origin="top-right"
                 className="right-0 top-full mt-2 w-56"
               >
-                <div className="p-3 border-b border-[#DDD8CE] dark:border-[#30383A]">
-                  <p className="text-xs font-semibold text-[#111318] dark:text-[#F0ECE5] truncate">
+                <div className="p-3 border-b border-[#DDE2D7] dark:border-[#424A40]">
+                  <p className="text-xs font-semibold text-[#242922] dark:text-[#F7F5EF] truncate">
                     {user?.name || (role === 'admin' ? 'Administrator' : 'Faculty Member')}
                   </p>
-                  <p className="text-[11px] font-mono text-[#838780] dark:text-[#767E80] truncate mt-0.5">
+                  <p className="text-[11px] font-mono text-[#7D8678] dark:text-[#8E9888] truncate mt-0.5">
                     {user?.email || 'authenticated@college.edu'}
                   </p>
                 </div>
@@ -343,7 +335,7 @@ export function AppShell({
                   <Link
                     to={role === 'admin' ? '/admin/settings' : '/faculty/file-controls'}
                     onClick={() => setUserMenuOpen(false)}
-                    className="flex items-center gap-2 px-3 py-2 text-xs text-[#555D59] dark:text-[#BBB9B0] hover:text-[#111318] dark:hover:text-[#F0ECE5] hover:bg-[#E8E4DA] dark:hover:bg-[#232A30] rounded-md transition-colors"
+                    className="flex items-center gap-2 px-3 py-2 text-xs text-[#536052] dark:text-[#CBD2C5] hover:text-[#242922] dark:hover:text-[#F7F5EF] hover:bg-[#E9EDE4] dark:hover:bg-[#30382F] rounded-md transition-colors"
                   >
                     <Settings className="w-3.5 h-3.5" />
                     <span>Account & Security Settings</span>
@@ -351,20 +343,20 @@ export function AppShell({
                   <Link
                     to="/"
                     onClick={() => setUserMenuOpen(false)}
-                    className="flex items-center gap-2 px-3 py-2 text-xs text-[#555D59] dark:text-[#BBB9B0] hover:text-[#111318] dark:hover:text-[#F0ECE5] hover:bg-[#E8E4DA] dark:hover:bg-[#232A30] rounded-md transition-colors"
+                    className="flex items-center gap-2 px-3 py-2 text-xs text-[#536052] dark:text-[#CBD2C5] hover:text-[#242922] dark:hover:text-[#F7F5EF] hover:bg-[#E9EDE4] dark:hover:bg-[#30382F] rounded-md transition-colors"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                     <span>Public Platform Overview</span>
                   </Link>
                 </div>
-                <div className="p-1 border-t border-[#DDD8CE] dark:border-[#30383A]">
+                <div className="p-1 border-t border-[#DDE2D7] dark:border-[#424A40]">
                   <button
                     type="button"
                     onClick={() => {
                       setUserMenuOpen(false);
                       handleLogout();
                     }}
-                    className="w-full flex items-center gap-2 px-3 py-2 text-xs text-[#B3261E] dark:text-[#F87171] hover:bg-[#FCE9E7] dark:hover:bg-[#3A1A18] rounded-md transition-colors cursor-pointer"
+                    className="w-full flex items-center gap-2 px-3 py-2 text-xs text-[#E85D3F] hover:bg-[#FDF1EE] dark:hover:bg-[#3E1E1B] rounded-md transition-colors cursor-pointer"
                   >
                     <LogOut className="w-3.5 h-3.5" />
                     <span>Sign Out</span>

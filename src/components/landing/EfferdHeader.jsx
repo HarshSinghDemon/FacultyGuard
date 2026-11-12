@@ -1,16 +1,20 @@
 /**
  * @efferd/header-2 — Institutional Enterprise Header
- * Public Header for Faculty Guard.
- * Navigation: Platform, Security, For Institutions, Sign In + Primary CTA.
- * 5 Brand Tokens: Linen (#F0ECE5), Obsidian (#111318), Gold (#C7A86B), Deep Green (#263B37), Sage (#7AA88E).
+ * Clean, compact header with exact links:
+ * - Faculty Guard logo
+ * - Platform
+ * - Security
+ * - For Institutions
+ * - Sign In
+ * - Primary Action: "Access Vault"
+ * Palette: Sage (#9CAF88), Off-White (#F7F5EF), Tomato (#E85D3F), Border (#DDE2D7).
  */
 
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Menu, X, Shield, ArrowRight } from 'lucide-react';
+import { Menu, X, ArrowRight } from 'lucide-react';
 import { FacultyGuardLogo } from '../common/FacultyGuardLogo.jsx';
 import { ThemeToggle } from '../common/ThemeToggle.jsx';
-import { IconSwap } from '../transitions/index.jsx';
 import { cn } from '../../lib/utils.js';
 
 export const publicNavLinks = [
@@ -52,8 +56,8 @@ export function EfferdHeader() {
         className={cn(
           'flex h-14 w-full items-center justify-between px-4 sm:px-6 rounded-2xl border transition-all duration-300',
           scrolled
-            ? 'bg-[#FAF8F4]/95 dark:bg-[#1B2026]/95 backdrop-blur-md border-[#DDD8CE] dark:border-[#30383A] shadow-sm'
-            : 'bg-[#FAF8F4]/80 dark:bg-[#1B2026]/80 backdrop-blur-xs border-[#DDD8CE]/60 dark:border-[#30383A]/60'
+            ? 'bg-[#FFFFFF]/95 dark:bg-[#30382F]/95 backdrop-blur-md border-[#DDE2D7] dark:border-[#424A40] shadow-xs'
+            : 'bg-[#FFFFFF]/80 dark:bg-[#30382F]/80 backdrop-blur-xs border-[#DDE2D7]/70 dark:border-[#424A40]/70'
         )}
       >
         {/* LOGO */}
@@ -61,14 +65,14 @@ export function EfferdHeader() {
           <FacultyGuardLogo subtitle="ACADEMIC VAULT" />
         </Link>
 
-        {/* DESKTOP RELEVANT DESTINATIONS */}
+        {/* DESKTOP NAV */}
         <nav className="hidden md:flex items-center gap-1">
           {publicNavLinks.map((link) => (
             <a
               key={link.label}
               href={link.href}
               onClick={(e) => handleNavClick(e, link.href)}
-              className="px-3 py-1.5 text-xs font-medium text-[#555D59] dark:text-[#BBB9B0] hover:text-[#111318] dark:hover:text-[#F0ECE5] rounded-lg transition-colors hover:bg-[#E8E4DA]/60 dark:hover:bg-[#232A30]"
+              className="px-3 py-1.5 text-xs font-medium text-[#536052] dark:text-[#CBD2C5] hover:text-[#242922] dark:hover:text-[#F7F5EF] rounded-lg transition-colors hover:bg-[#E9EDE4] dark:hover:bg-[#384237]"
             >
               {link.label}
             </a>
@@ -81,14 +85,14 @@ export function EfferdHeader() {
 
           <Link
             to="/login"
-            className="px-3.5 py-1.5 text-xs font-medium text-[#111318] dark:text-[#F0ECE5] hover:bg-[#E8E4DA]/60 dark:hover:bg-[#232A30] rounded-lg transition-colors"
+            className="px-3.5 py-1.5 text-xs font-medium text-[#242922] dark:text-[#F7F5EF] hover:bg-[#E9EDE4] dark:hover:bg-[#384237] rounded-lg transition-colors"
           >
             Sign In
           </Link>
 
           <Link
             to="/signup"
-            className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold rounded-lg bg-[#263B37] hover:bg-[#1D302C] text-[#F0ECE5] shadow-xs transition-all hover:translate-y-[-0.5px]"
+            className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold rounded-xl bg-[#9CAF88] hover:bg-[#8A9D76] text-[#242922] shadow-xs transition-all hover:translate-y-[-0.5px]"
           >
             <span>Access Vault</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -101,44 +105,42 @@ export function EfferdHeader() {
           <button
             type="button"
             onClick={() => setMobileOpen(!mobileOpen)}
-            className="p-2 rounded-lg border border-[#DDD8CE] dark:border-[#30383A] bg-[#FAF8F4] dark:bg-[#1B2026] text-[#111318] dark:text-[#F0ECE5]"
-            aria-label="Toggle navigation"
+            className="p-2 rounded-xl text-[#536052] dark:text-[#CBD2C5] hover:bg-[#E9EDE4] dark:hover:bg-[#384237]"
+            aria-label="Toggle navigation menu"
           >
-            <IconSwap
-              state={mobileOpen ? 'b' : 'a'}
-              iconA={<Menu className="w-4 h-4" />}
-              iconB={<X className="w-4 h-4" />}
-            />
+            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
         </div>
       </div>
 
       {/* MOBILE DRAWER */}
       {mobileOpen && (
-        <div className="md:hidden mt-2 p-4 rounded-2xl border border-[#DDD8CE] dark:border-[#30383A] bg-[#FAF8F4] dark:bg-[#1B2026] shadow-xl space-y-3 animate-in fade-in-50 duration-200">
+        <div className="md:hidden mt-2 p-4 rounded-2xl bg-[#FFFFFF] dark:bg-[#30382F] border border-[#DDE2D7] dark:border-[#424A40] shadow-xl space-y-3">
           <div className="flex flex-col space-y-1">
             {publicNavLinks.map((link) => (
               <a
                 key={link.label}
                 href={link.href}
                 onClick={(e) => handleNavClick(e, link.href)}
-                className="px-3 py-2 text-xs font-medium text-[#555D59] dark:text-[#BBB9B0] hover:text-[#111318] dark:hover:text-[#F0ECE5] rounded-lg hover:bg-[#E8E4DA] dark:hover:bg-[#232A30]"
+                className="px-3 py-2 text-xs font-medium text-[#536052] dark:text-[#CBD2C5] hover:text-[#242922] dark:hover:text-[#F7F5EF] rounded-lg hover:bg-[#E9EDE4] dark:hover:bg-[#384237]"
               >
                 {link.label}
               </a>
             ))}
           </div>
 
-          <div className="pt-2 border-t border-[#DDD8CE] dark:border-[#30383A] grid grid-cols-2 gap-2">
+          <div className="pt-3 border-t border-[#DDE2D7] dark:border-[#424A40] flex flex-col gap-2">
             <Link
               to="/login"
-              className="w-full text-center py-2 text-xs font-semibold rounded-lg border border-[#DDD8CE] dark:border-[#30383A] text-[#111318] dark:text-[#F0ECE5]"
+              onClick={() => setMobileOpen(false)}
+              className="w-full text-center py-2 text-xs font-medium text-[#242922] dark:text-[#F7F5EF] rounded-xl border border-[#DDE2D7] dark:border-[#424A40]"
             >
               Sign In
             </Link>
             <Link
               to="/signup"
-              className="w-full text-center py-2 text-xs font-semibold rounded-lg bg-[#263B37] text-[#F0ECE5]"
+              onClick={() => setMobileOpen(false)}
+              className="w-full text-center py-2 text-xs font-semibold rounded-xl bg-[#9CAF88] text-[#242922]"
             >
               Access Vault
             </Link>
