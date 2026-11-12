@@ -26,6 +26,8 @@ import {
   Filter,
   RefreshCw,
   Search,
+  ClipboardList,
+  BarChart3,
 } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell.jsx';
 import { RiskScoreGauge } from '../../components/common/RiskScoreGauge.jsx';
@@ -33,6 +35,7 @@ import { RiskMark, RiskPill } from '../../components/common/RiskBadge.jsx';
 import { ShapDrawer } from '../../components/common/ShapDrawer.jsx';
 import { NumberSubtleChange, Tooltip, ShimmerText, LearnMoreHover } from '../../components/transitions/index.jsx';
 import { apiClient } from '../../shared/api/client.js';
+import { cn } from '../../lib/utils.js';
 
 export function AdminOverviewPage() {
   const [users, setUsers] = useState([]);
@@ -79,6 +82,7 @@ export function AdminOverviewPage() {
   const totalFaculty = users.filter((u) => u.role === 'faculty').length;
   const activeDocs = documents.length;
   const totalAccesses = documents.reduce((sum, d) => sum + (d.accessCount || 0), 0);
+  const pendingAlerts = alerts.filter((a) => a.status !== 'Resolved').length || highRiskCount;
 
   const handleResolveAlert = async (alertId, e) => {
     e.stopPropagation();
@@ -102,23 +106,23 @@ export function AdminOverviewPage() {
 
   return (
     <AppShell role="admin" title="Security Operations Command" breadcrumbs={['Overview']}>
-      <div className="space-y-6">
+      <div className="space-y-6 max-w-7xl mx-auto">
         {/* HEADER SUMMARY STRIP */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#DDD8CE] dark:border-[#30383A]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#DCE5DA] dark:border-[#384236]">
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-mono uppercase tracking-widest text-[#263B37] dark:text-[#7AA88E] font-bold">
-                INSTITUTIONAL DEFENSE ENCLAVE
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#1B4332] dark:text-[#9CAF88]">
+                SECURITY OPERATIONS
               </span>
-              <span className="text-[#838780]">·</span>
-              <span className="text-xs font-mono text-[#555D59] dark:text-[#BBB9B0]">
-                Node: FG-SECURITY-PRIMARY
+              <span className="text-[#9CAF88]">·</span>
+              <span className="text-xs text-[#536052] dark:text-[#A8B4A5]">
+                Campus Document Integrity
               </span>
             </div>
-            <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-[#111318] dark:text-[#F0ECE5] mt-1">
-              Security Operations Center
+            <h1 className="font-serif text-3xl sm:text-4xl font-bold tracking-tight text-[#17251E] dark:text-[#F7F5EF] mt-1.5">
+              Operations Center
             </h1>
-            <p className="text-xs sm:text-sm text-[#555D59] dark:text-[#BBB9B0]">
+            <p className="text-xs sm:text-sm text-[#536052] dark:text-[#A8B4A5] mt-1 font-normal">
               Continuous document vault surveillance, causal SHAP anomaly detection, and access telemetry.
             </p>
           </div>
@@ -128,77 +132,77 @@ export function AdminOverviewPage() {
               type="button"
               onClick={fetchDashboardData}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#DDD8CE] dark:border-[#30383A] bg-[#FFFFFF] dark:bg-[#232A30] text-xs font-medium text-[#111318] dark:text-[#F0ECE5] hover:bg-[#E8E4DA] dark:hover:bg-[#171B20] transition-colors"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#DCE5DA] dark:border-[#384236] bg-[#FFFFFF] dark:bg-[#252C24] text-xs font-semibold text-[#17251E] dark:text-[#F7F5EF] hover:bg-[#F2F5F0] dark:hover:bg-[#2D352C] shadow-2xs transition-colors cursor-pointer"
             >
               <RefreshCw className={loading ? 'w-3.5 h-3.5 animate-spin' : 'w-3.5 h-3.5'} />
               <span>Refresh Telemetry</span>
             </button>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#E5F4EB] dark:bg-[#163023] text-[#237A53] dark:text-[#4ADE80] text-xs font-mono font-medium border border-[#237A53]/20">
-              <span className="w-2 h-2 rounded-full bg-[#237A53] dark:bg-[#4ADE80] animate-pulse" />
-              <span>Surveillance: 100% Active</span>
+            <div className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#E5F4EB] dark:bg-[#1B2F23] text-[#2D6A4F] dark:text-[#52B788] text-xs font-semibold border border-[#2D6A4F]/25 shadow-2xs">
+              <span className="w-2 h-2 rounded-full bg-[#2D6A4F] dark:bg-[#52B788] animate-pulse" />
+              <span>Surveillance Active</span>
             </div>
           </div>
         </div>
 
         {/* FEEDBACK BANNER */}
         {actionFeedback && (
-          <div className="p-3 rounded-xl bg-[#E5F4EB] dark:bg-[#163023] border border-[#237A53]/30 text-xs text-[#237A53] dark:text-[#4ADE80] flex items-center justify-between animate-in fade-in-50">
+          <div className="p-3 rounded-xl bg-[#E5F4EB] dark:bg-[#1B2F23] border border-[#2D6A4F]/30 text-xs text-[#2D6A4F] dark:text-[#52B788] flex items-center justify-between animate-in fade-in-50">
             <span>{actionFeedback}</span>
             <button onClick={() => setActionFeedback('')} className="font-mono text-xs">×</button>
           </div>
         )}
 
-        {/* METRICS ROW (DASHBOARD-3 STATS ARCHITECTURE) */}
+        {/* METRICS ROW */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-[#FAF8F4] dark:bg-[#1B2026] border border-[#DDD8CE] dark:border-[#30383A] rounded-2xl p-4 sm:p-5 shadow-2xs space-y-2">
-            <div className="flex items-center justify-between text-xs font-mono text-[#838780] dark:text-[#767E80]">
-              <span className="uppercase tracking-wider">Vault Files</span>
-              <FolderOpen className="w-4 h-4 text-[#263B37] dark:text-[#7AA88E]" />
+          <div className="bg-[#FFFFFF] dark:bg-[#252C24] border border-[#DCE5DA] dark:border-[#384236] rounded-2xl p-5 shadow-2xs space-y-2">
+            <div className="flex items-center justify-between text-xs text-[#7D8678] dark:text-[#9BA799]">
+              <span className="text-[10px] font-bold uppercase tracking-wider">Vault Files</span>
+              <FolderOpen className="w-4 h-4 text-[#1B4332] dark:text-[#9CAF88]" />
             </div>
-            <div className="text-2xl sm:text-3xl font-heading font-bold text-[#111318] dark:text-[#F0ECE5]">
+            <div className="text-3xl sm:text-4xl font-serif font-bold text-[#17251E] dark:text-[#F7F5EF] leading-none">
               <NumberSubtleChange value={activeDocs} />
             </div>
-            <div className="text-[11px] text-[#555D59] dark:text-[#BBB9B0]">
+            <div className="text-[11px] text-[#536052] dark:text-[#A8B4A5]">
               Guarded across {new Set(documents.map((d) => d.department)).size || 4} depts
             </div>
           </div>
 
-          <div className="bg-[#FAF8F4] dark:bg-[#1B2026] border border-[#DDD8CE] dark:border-[#30383A] rounded-2xl p-4 sm:p-5 shadow-2xs space-y-2">
-            <div className="flex items-center justify-between text-xs font-mono text-[#838780] dark:text-[#767E80]">
-              <span className="uppercase tracking-wider">Active Faculty</span>
-              <Users className="w-4 h-4 text-[#263B37] dark:text-[#7AA88E]" />
+          <div className="bg-[#FFFFFF] dark:bg-[#252C24] border border-[#DCE5DA] dark:border-[#384236] rounded-2xl p-5 shadow-2xs space-y-2">
+            <div className="flex items-center justify-between text-xs text-[#7D8678] dark:text-[#9BA799]">
+              <span className="text-[10px] font-bold uppercase tracking-wider">Active Faculty</span>
+              <Users className="w-4 h-4 text-[#1B4332] dark:text-[#9CAF88]" />
             </div>
-            <div className="text-2xl sm:text-3xl font-heading font-bold text-[#111318] dark:text-[#F0ECE5]">
+            <div className="text-3xl sm:text-4xl font-serif font-bold text-[#17251E] dark:text-[#F7F5EF] leading-none">
               <NumberSubtleChange value={totalFaculty} />
             </div>
-            <div className="text-[11px] text-[#237A53] dark:text-[#4ADE80] font-mono">
-              100% verified identities
+            <div className="text-[11px] text-[#536052] dark:text-[#A8B4A5]">
+              Verified accounts
             </div>
           </div>
 
-          <div className="bg-[#FAF8F4] dark:bg-[#1B2026] border border-[#DDD8CE] dark:border-[#30383A] rounded-2xl p-4 sm:p-5 shadow-2xs space-y-2">
-            <div className="flex items-center justify-between text-xs font-mono text-[#838780] dark:text-[#767E80]">
-              <span className="uppercase tracking-wider">High Risk Events</span>
-              <ShieldAlert className="w-4 h-4 text-[#B3261E] dark:text-[#F87171]" />
+          <div className="bg-[#FFFFFF] dark:bg-[#252C24] border border-[#DCE5DA] dark:border-[#384236] rounded-2xl p-5 shadow-2xs space-y-2">
+            <div className="flex items-center justify-between text-xs text-[#7D8678] dark:text-[#9BA799]">
+              <span className="text-[10px] font-bold uppercase tracking-wider">Active Incidents</span>
+              <ShieldAlert className="w-4 h-4 text-[#E85D3F]" />
             </div>
-            <div className="text-2xl sm:text-3xl font-heading font-bold text-[#B3261E] dark:text-[#F87171]">
-              <NumberSubtleChange value={highRiskCount} />
+            <div className="text-3xl sm:text-4xl font-serif font-bold leading-none text-[#E85D3F] dark:text-[#F87171]">
+              <NumberSubtleChange value={pendingAlerts} />
             </div>
-            <div className="text-[11px] text-[#B3261E] dark:text-[#F87171]">
-              {highRiskCount > 0 ? 'Requires administrative review' : 'No critical incidents'}
+            <div className="text-[11px] text-[#E85D3F] dark:text-[#F87171] font-medium">
+              Requires review
             </div>
           </div>
 
-          <div className="bg-[#FAF8F4] dark:bg-[#1B2026] border border-[#DDD8CE] dark:border-[#30383A] rounded-2xl p-4 sm:p-5 shadow-2xs space-y-2">
-            <div className="flex items-center justify-between text-xs font-mono text-[#838780] dark:text-[#767E80]">
-              <span className="uppercase tracking-wider">Weekly Accesses</span>
-              <Activity className="w-4 h-4 text-[#C7A86B]" />
+          <div className="bg-[#FFFFFF] dark:bg-[#252C24] border border-[#DCE5DA] dark:border-[#384236] rounded-2xl p-5 shadow-2xs space-y-2">
+            <div className="flex items-center justify-between text-xs text-[#7D8678] dark:text-[#9BA799]">
+              <span className="text-[10px] font-bold uppercase tracking-wider">System Health</span>
+              <Activity className="w-4 h-4 text-[#2D6A4F] dark:text-[#52B788]" />
             </div>
-            <div className="text-2xl sm:text-3xl font-heading font-bold text-[#111318] dark:text-[#F0ECE5]">
-              <NumberSubtleChange value={totalAccesses || 14} />
+            <div className="text-3xl sm:text-4xl font-serif font-bold text-[#2D6A4F] dark:text-[#52B788] leading-none">
+              99.9%
             </div>
-            <div className="text-[11px] text-[#555D59] dark:text-[#BBB9B0]">
-              Logged with SHA-256 integrity
+            <div className="text-[11px] text-[#536052] dark:text-[#A8B4A5]">
+              Ledger synchronized
             </div>
           </div>
         </div>

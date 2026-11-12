@@ -100,24 +100,24 @@ export function FacultyOverviewPage() {
 
   return (
     <AppShell role="faculty" title="Faculty Vault" breadcrumbs={['Overview']}>
-      <div className="space-y-6">
-        {/* GREETING & ENCLAVE BAR */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#DDD8CE] dark:border-[#30383A]">
+      <div className="space-y-6 max-w-7xl mx-auto">
+        {/* HEADER & ENCLAVE BAR */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#DCE5DA] dark:border-[#384236]">
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-mono uppercase tracking-widest text-[#263B37] dark:text-[#7AA88E] font-bold">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#1B4332] dark:text-[#9CAF88]">
                 PERSONAL ACADEMIC VAULT
               </span>
-              <span className="text-[#838780]">·</span>
-              <span className="text-xs font-mono text-[#555D59] dark:text-[#BBB9B0]">
+              <span className="text-[#9CAF88]">·</span>
+              <span className="text-xs text-[#536052] dark:text-[#A8B4A5]">
                 {user?.department || 'Physics'} Department
               </span>
             </div>
-            <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-[#111318] dark:text-[#F0ECE5] mt-1">
-              Welcome back, {user?.name || 'Professor'}
+            <h1 className="font-serif text-3xl sm:text-4xl font-bold tracking-tight text-[#17251E] dark:text-[#F7F5EF] mt-1.5">
+              Personal Vault
             </h1>
-            <p className="text-xs sm:text-sm text-[#555D59] dark:text-[#BBB9B0]">
-              Your documents are encrypted at rest with AES-256 and monitored for unauthorized access.
+            <p className="text-xs sm:text-sm text-[#536052] dark:text-[#A8B4A5] mt-1 font-normal">
+              Your research drafts, exam papers, and student evaluations are guarded with real-time access monitoring.
             </p>
           </div>
 
@@ -125,24 +125,24 @@ export function FacultyOverviewPage() {
             <button
               type="button"
               onClick={() => setUploadModalOpen(true)}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#263B37] hover:bg-[#1D302C] text-[#F0ECE5] font-medium text-xs shadow-xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#1B4332] hover:bg-[#143326] text-white dark:bg-[#9CAF88] dark:text-[#17251E] font-semibold text-xs shadow-2xs transition-colors cursor-pointer"
             >
               <Upload className="w-3.5 h-3.5" />
               <span>Deposit Document</span>
             </button>
             <Link
               to="/faculty/reports"
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#DDD8CE] dark:border-[#30383A] bg-[#FFFFFF] dark:bg-[#232A30] text-xs font-medium text-[#111318] dark:text-[#F0ECE5] hover:bg-[#E8E4DA] dark:hover:bg-[#171B20] transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#DCE5DA] dark:border-[#384236] bg-[#FFFFFF] dark:bg-[#252C24] text-xs font-semibold text-[#17251E] dark:text-[#F7F5EF] hover:bg-[#F2F5F0] dark:hover:bg-[#2D352C] shadow-2xs transition-colors"
             >
               <span>Weekly Digest</span>
-              <ChevronRight className="w-3.5 h-3.5 text-[#838780]" />
+              <ChevronRight className="w-3.5 h-3.5 text-[#7D8678]" />
             </Link>
           </div>
         </div>
 
         {/* FEEDBACK BANNER */}
         {uploadFeedback && (
-          <div className="p-3 rounded-xl bg-[#E5F4EB] dark:bg-[#163023] border border-[#237A53]/30 text-xs text-[#237A53] dark:text-[#4ADE80] flex items-center justify-between animate-in fade-in-50">
+          <div className="p-3.5 rounded-xl bg-[#E5F4EB] dark:bg-[#1B2F23] border border-[#2D6A4F]/30 text-xs text-[#2D6A4F] dark:text-[#52B788] flex items-center justify-between animate-in fade-in-50">
             <span>{uploadFeedback}</span>
             <button onClick={() => setUploadFeedback('')} className="font-mono text-xs">×</button>
           </div>
@@ -150,54 +150,54 @@ export function FacultyOverviewPage() {
 
         {/* METRICS ROW */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-[#FAF8F4] dark:bg-[#1B2026] border border-[#DDD8CE] dark:border-[#30383A] rounded-2xl p-4 sm:p-5 shadow-2xs space-y-2">
-            <div className="flex items-center justify-between text-xs font-mono text-[#838780] dark:text-[#767E80]">
-              <span className="uppercase tracking-wider">My Vault Documents</span>
-              <FileText className="w-4 h-4 text-[#263B37] dark:text-[#7AA88E]" />
+          <div className="bg-[#FFFFFF] dark:bg-[#252C24] border border-[#DCE5DA] dark:border-[#384236] rounded-2xl p-5 shadow-2xs space-y-2">
+            <div className="flex items-center justify-between text-xs text-[#7D8678] dark:text-[#9BA799]">
+              <span className="text-[10px] font-bold uppercase tracking-wider">My Vault Documents</span>
+              <FileText className="w-4 h-4 text-[#1B4332] dark:text-[#9CAF88]" />
             </div>
-            <div className="text-2xl sm:text-3xl font-heading font-bold text-[#111318] dark:text-[#F0ECE5]">
+            <div className="text-3xl sm:text-4xl font-serif font-bold text-[#17251E] dark:text-[#F7F5EF] leading-none">
               <NumberSubtleChange value={totalVaultFiles} />
             </div>
-            <div className="text-[11px] text-[#555D59] dark:text-[#BBB9B0]">
+            <div className="text-[11px] text-[#536052] dark:text-[#A8B4A5]">
               Encrypted &amp; private
             </div>
           </div>
 
-          <div className="bg-[#FAF8F4] dark:bg-[#1B2026] border border-[#DDD8CE] dark:border-[#30383A] rounded-2xl p-4 sm:p-5 shadow-2xs space-y-2">
-            <div className="flex items-center justify-between text-xs font-mono text-[#838780] dark:text-[#767E80]">
-              <span className="uppercase tracking-wider">Total Accesses</span>
-              <Eye className="w-4 h-4 text-[#C7A86B]" />
+          <div className="bg-[#FFFFFF] dark:bg-[#252C24] border border-[#DCE5DA] dark:border-[#384236] rounded-2xl p-5 shadow-2xs space-y-2">
+            <div className="flex items-center justify-between text-xs text-[#7D8678] dark:text-[#9BA799]">
+              <span className="text-[10px] font-bold uppercase tracking-wider">Total Accesses</span>
+              <Eye className="w-4 h-4 text-[#1B4332] dark:text-[#9CAF88]" />
             </div>
-            <div className="text-2xl sm:text-3xl font-heading font-bold text-[#111318] dark:text-[#F0ECE5]">
+            <div className="text-3xl sm:text-4xl font-serif font-bold text-[#17251E] dark:text-[#F7F5EF] leading-none">
               <NumberSubtleChange value={totalTouches} />
             </div>
-            <div className="text-[11px] text-[#237A53] dark:text-[#4ADE80] font-mono">
-              +14% vs last week
+            <div className="text-[11px] text-[#536052] dark:text-[#A8B4A5]">
+              {totalTouches > 0 ? '+14% vs last week' : 'No accesses this week'}
             </div>
           </div>
 
-          <div className="bg-[#FAF8F4] dark:bg-[#1B2026] border border-[#DDD8CE] dark:border-[#30383A] rounded-2xl p-4 sm:p-5 shadow-2xs space-y-2">
-            <div className="flex items-center justify-between text-xs font-mono text-[#838780] dark:text-[#767E80]">
-              <span className="uppercase tracking-wider">Security Notices</span>
-              <Bell className="w-4 h-4 text-[#263B37] dark:text-[#7AA88E]" />
+          <div className="bg-[#FFFFFF] dark:bg-[#252C24] border border-[#DCE5DA] dark:border-[#384236] rounded-2xl p-5 shadow-2xs space-y-2">
+            <div className="flex items-center justify-between text-xs text-[#7D8678] dark:text-[#9BA799]">
+              <span className="text-[10px] font-bold uppercase tracking-wider">Security Notices</span>
+              <Bell className="w-4 h-4 text-[#E85D3F]" />
             </div>
-            <div className="text-2xl sm:text-3xl font-heading font-bold text-[#111318] dark:text-[#F0ECE5]">
+            <div className="text-3xl sm:text-4xl font-serif font-bold text-[#17251E] dark:text-[#F7F5EF] leading-none">
               <NumberSubtleChange value={pendingSecurityNotices} />
             </div>
-            <div className="text-[11px] text-[#555D59] dark:text-[#BBB9B0]">
+            <div className="text-[11px] text-[#536052] dark:text-[#A8B4A5]">
               Account access confirmations
             </div>
           </div>
 
-          <div className="bg-[#FAF8F4] dark:bg-[#1B2026] border border-[#DDD8CE] dark:border-[#30383A] rounded-2xl p-4 sm:p-5 shadow-2xs space-y-2">
-            <div className="flex items-center justify-between text-xs font-mono text-[#838780] dark:text-[#767E80]">
-              <span className="uppercase tracking-wider">Vault Integrity</span>
-              <ShieldCheck className="w-4 h-4 text-[#237A53] dark:text-[#4ADE80]" />
+          <div className="bg-[#FFFFFF] dark:bg-[#252C24] border border-[#DCE5DA] dark:border-[#384236] rounded-2xl p-5 shadow-2xs space-y-2">
+            <div className="flex items-center justify-between text-xs text-[#7D8678] dark:text-[#9BA799]">
+              <span className="text-[10px] font-bold uppercase tracking-wider">Vault Integrity</span>
+              <ShieldCheck className="w-4 h-4 text-[#2D6A4F] dark:text-[#52B788]" />
             </div>
-            <div className="text-2xl sm:text-3xl font-heading font-bold text-[#237A53] dark:text-[#4ADE80]">
+            <div className="text-3xl sm:text-4xl font-serif font-bold text-[#2D6A4F] dark:text-[#52B788] leading-none">
               100%
             </div>
-            <div className="text-[11px] text-[#555D59] dark:text-[#BBB9B0]">
+            <div className="text-[11px] text-[#536052] dark:text-[#A8B4A5]">
               SHA-256 verified hashes
             </div>
           </div>
@@ -206,13 +206,13 @@ export function FacultyOverviewPage() {
         {/* ASYMMETRIC FACULTY GRID */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* MY RECENT DOCUMENTS (Col-span-8) */}
-          <div className="lg:col-span-8 bg-[#FAF8F4] dark:bg-[#1B2026] border border-[#DDD8CE] dark:border-[#30383A] rounded-2xl p-5 shadow-2xs space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-[#DDD8CE] dark:border-[#30383A]">
+          <div className="lg:col-span-8 bg-[#FFFFFF] dark:bg-[#252C24] border border-[#DCE5DA] dark:border-[#384236] rounded-2xl p-6 shadow-2xs space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[#DCE5DA] dark:border-[#384236]">
               <div>
-                <h3 className="font-heading font-bold text-base text-[#111318] dark:text-[#F0ECE5]">
+                <h3 className="font-serif text-xl font-bold text-[#17251E] dark:text-[#F7F5EF]">
                   My Guarded Documents
                 </h3>
-                <p className="text-xs text-[#555D59] dark:text-[#BBB9B0]">
+                <p className="text-xs text-[#536052] dark:text-[#A8B4A5] mt-0.5">
                   Upcoming exam papers, research drafts, and grading rubrics.
                 </p>
               </div>

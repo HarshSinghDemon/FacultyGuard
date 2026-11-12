@@ -104,37 +104,37 @@ export function FacultyReportsPage() {
   const getRiskPillClass = (score) => {
     const s = Number(score);
     if (s >= 0.7) {
-      return 'bg-[#FCE9E7] text-[#B3261E] dark:bg-[#3A1A18] dark:text-[#F87171] border border-[#B3261E]/30';
+      return 'bg-[#FCE9E7] text-[#E85D3F] dark:bg-[#3D1E1B] dark:text-[#F87171] border border-[#E85D3F]/25';
     }
     if (s >= 0.4) {
-      return 'bg-[#FFF3DD] text-[#A15C07] dark:bg-[#36250F] dark:text-[#FBBF24] border border-[#A15C07]/30';
+      return 'bg-[#FEF3C7] text-[#D97706] dark:bg-[#392812] dark:text-[#FBBF24] border border-[#D97706]/25';
     }
-    return 'bg-[#E5F4EB] text-[#237A53] dark:bg-[#163023] dark:text-[#4ADE80] border border-[#237A53]/30';
+    return 'bg-[#E5F4EB] text-[#2D6A4F] dark:bg-[#1B2F23] dark:text-[#52B788] border border-[#2D6A4F]/25';
   };
 
   return (
     <AppShell role="faculty" title="Weekly Reports" breadcrumbs={['Weekly Reports']}>
-      <div className="space-y-6">
+      <div className="space-y-6 max-w-7xl mx-auto">
           
-          {/* TOP CONTROLS & HEADER */}
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          {/* TOP CONTROLS & HEADER (MATCHING REFERENCE IMAGE 1) */}
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pt-1">
             <div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E8E4DA] dark:bg-[#1B2026] text-[#111318] dark:text-[#F0ECE5] text-[10px] font-bold uppercase tracking-wider mb-2 border border-[#DDD8CE] dark:border-[#30383A]">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E2ECE0] dark:bg-[#2D352C] text-[#17251E] dark:text-[#F7F5EF] text-[10px] font-bold uppercase tracking-wider mb-2.5 border border-[#DCE5DA] dark:border-[#384236]">
                 <span>WEEKLY DEPARTMENT DIGEST</span>
               </div>
-              <h1 className="font-heading font-bold text-3xl md:text-4xl font-bold tracking-tight text-[#111318] dark:text-[#F0ECE5]">
+              <h1 className="font-serif text-4xl md:text-5xl font-bold tracking-tight text-[#17251E] dark:text-[#F7F5EF]">
                 Weekly report
               </h1>
-              <p className="text-sm text-[#555D59] dark:text-[#BBB9B0] mt-1">
+              <p className="text-sm text-[#536052] dark:text-[#A8B4A5] mt-1.5 font-normal">
                 Your activity summary for the week of{' '}
-                <span className="font-semibold text-[#111318] dark:text-[#F0ECE5]">
+                <span className="font-semibold text-[#17251E] dark:text-[#F7F5EF]">
                   {report?.weekRange || 'Nov 9 – Nov 15, 2026'}
                 </span>
                 .
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
               {/* Week selector dropdown */}
               <div className="relative">
                 <select
@@ -144,14 +144,14 @@ export function FacultyReportsPage() {
                     setWeekOffset(Number(e.target.value));
                     setEmailHtml('');
                   }}
-                  className="appearance-none bg-[#FFFFFF] dark:bg-[#1B2026] border border-[#DDD8CE] dark:border-[#30383A] hover:border-[#263B37] dark:hover:border-[#7AA88E] rounded-full px-4 py-2 pr-9 text-xs font-semibold text-[#111318] dark:text-[#F0ECE5] focus:outline-none focus:ring-1 focus:ring-[#263B37] shadow-xs cursor-pointer transition-colors"
+                  className="appearance-none bg-[#FFFFFF] dark:bg-[#252C24] border border-[#DCE5DA] dark:border-[#384236] hover:border-[#1B4332] dark:hover:border-[#9CAF88] rounded-full px-4 py-2 pr-9 text-xs font-semibold text-[#17251E] dark:text-[#F7F5EF] focus:outline-none focus:ring-1 focus:ring-[#1B4332] shadow-2xs cursor-pointer transition-colors"
                 >
                   <option value={0}>This week</option>
                   <option value={1}>Last week</option>
                   <option value={2}>2 weeks ago</option>
                   <option value={3}>3 weeks ago</option>
                 </select>
-                <ChevronDown className="w-4 h-4 text-[#555D59] dark:text-[#BBB9B0] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <ChevronDown className="w-3.5 h-3.5 text-[#536052] dark:text-[#A8B4A5] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
 
               {/* Download PDF button */}
@@ -159,7 +159,7 @@ export function FacultyReportsPage() {
                 type="button"
                 id="download-pdf-btn"
                 onClick={handleDownloadPdf}
-                className="inline-flex items-center gap-2 bg-[#FFFFFF] dark:bg-[#1B2026] border border-[#DDD8CE] dark:border-[#30383A] hover:bg-[#E8E4DA] dark:hover:bg-[#232A30] text-[#111318] dark:text-[#F0ECE5] px-4 py-2 rounded-full text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 bg-[#FFFFFF] dark:bg-[#252C24] border border-[#DCE5DA] dark:border-[#384236] hover:bg-[#F2F5F0] dark:hover:bg-[#2D352C] text-[#17251E] dark:text-[#F7F5EF] px-4 py-2 rounded-full text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
               >
                 <span>Download PDF</span>
               </button>
@@ -170,7 +170,7 @@ export function FacultyReportsPage() {
                 id="send-email-now-btn"
                 onClick={handleSendReportNow}
                 disabled={isSending}
-                className="inline-flex items-center gap-2 bg-[#263B37] hover:bg-[#1D302C] text-white dark:bg-[#7AA88E] dark:text-[#111318] px-5 py-2 rounded-full text-xs font-semibold shadow-xs transition-all cursor-pointer disabled:opacity-60"
+                className="inline-flex items-center gap-2 bg-[#1B4332] hover:bg-[#143326] text-white dark:bg-[#9CAF88] dark:text-[#17251E] px-5 py-2 rounded-full text-xs font-semibold shadow-2xs transition-all cursor-pointer disabled:opacity-60"
               >
                 <Mail className="w-3.5 h-3.5" />
                 <span>{isSending ? 'Dispatching...' : 'Send me this report'}</span>
@@ -183,8 +183,8 @@ export function FacultyReportsPage() {
             <div
               className={`p-3.5 rounded-xl text-xs font-semibold flex items-center gap-2.5 border transition-all ${
                 notificationMsg.type === 'success'
-                  ? 'bg-[#E5F4EB] border-[#237A53]/30 text-[#237A53] dark:bg-[#163023] dark:text-[#4ADE80]'
-                  : 'bg-[#FCE9E7] border-[#B3261E]/30 text-[#B3261E] dark:bg-[#3A1A18] dark:text-[#F87171]'
+                  ? 'bg-[#E5F4EB] border-[#2D6A4F]/30 text-[#2D6A4F] dark:bg-[#1B2F23] dark:text-[#52B788]'
+                  : 'bg-[#FCE9E7] border-[#E85D3F]/30 text-[#E85D3F] dark:bg-[#3D1E1B] dark:text-[#F87171]'
               }`}
             >
               <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
@@ -192,66 +192,66 @@ export function FacultyReportsPage() {
             </div>
           )}
 
-          {/* 4 SUMMARY STAT CARDS */}
+          {/* 4 SUMMARY STAT CARDS (MATCHING REFERENCE IMAGE 1 EXACTLY) */}
           <section aria-label="Activity Summary">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               
               {/* Card 1: TOTAL ACCESSES */}
-              <div className="bg-[#FFFFFF] dark:bg-[#1B2026] p-5 rounded-2xl border border-[#DDD8CE] dark:border-[#30383A] shadow-xs flex flex-col justify-between t-lift">
+              <div className="bg-[#FFFFFF] dark:bg-[#252C24] p-6 rounded-2xl border border-[#DCE5DA] dark:border-[#384236] shadow-2xs flex flex-col justify-between">
                 <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#555D59] dark:text-[#BBB9B0]">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#7D8678] dark:text-[#9BA799]">
                     TOTAL ACCESSES
                   </span>
-                  <div className="font-heading font-bold text-4xl font-bold text-[#111318] dark:text-[#F0ECE5] leading-tight mt-1">
+                  <div className="font-serif text-5xl font-bold text-[#17251E] dark:text-[#F7F5EF] leading-none mt-2">
                     {report?.metrics?.totalAccesses?.value ?? 7}
                   </div>
                 </div>
-                <div className="mt-3 flex items-center gap-1 text-xs font-medium text-[#555D59] dark:text-[#BBB9B0]">
+                <div className="mt-4 flex items-center gap-1 text-xs font-medium text-[#536052] dark:text-[#A8B4A5]">
                   <span>{report?.metrics?.totalAccesses?.trend || '+40%'} vs last week</span>
                 </div>
               </div>
 
               {/* Card 2: UNIQUE VISITORS */}
-              <div className="bg-[#FFFFFF] dark:bg-[#1B2026] p-5 rounded-2xl border border-[#DDD8CE] dark:border-[#30383A] shadow-xs flex flex-col justify-between t-lift">
+              <div className="bg-[#FFFFFF] dark:bg-[#252C24] p-6 rounded-2xl border border-[#DCE5DA] dark:border-[#384236] shadow-2xs flex flex-col justify-between">
                 <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#555D59] dark:text-[#BBB9B0]">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#7D8678] dark:text-[#9BA799]">
                     UNIQUE VISITORS
                   </span>
-                  <div className="font-heading font-bold text-4xl font-bold text-[#111318] dark:text-[#F0ECE5] leading-tight mt-1">
+                  <div className="font-serif text-5xl font-bold text-[#17251E] dark:text-[#F7F5EF] leading-none mt-2">
                     {report?.metrics?.uniqueVisitors?.value ?? 6}
                   </div>
                 </div>
-                <div className="mt-3 flex items-center gap-1 text-xs font-medium text-[#555D59] dark:text-[#BBB9B0]">
+                <div className="mt-4 flex items-center gap-1 text-xs font-medium text-[#536052] dark:text-[#A8B4A5]">
                   <span>{report?.metrics?.uniqueVisitors?.trend || '+20%'} vs last week</span>
                 </div>
               </div>
 
               {/* Card 3: HIGH-RISK EVENTS */}
-              <div className="bg-[#FFFFFF] dark:bg-[#1B2026] p-5 rounded-2xl border border-[#DDD8CE] dark:border-[#30383A] shadow-xs flex flex-col justify-between t-lift">
+              <div className="bg-[#FFFFFF] dark:bg-[#252C24] p-6 rounded-2xl border border-[#DCE5DA] dark:border-[#384236] shadow-2xs flex flex-col justify-between">
                 <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#555D59] dark:text-[#BBB9B0]">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#7D8678] dark:text-[#9BA799]">
                     HIGH-RISK EVENTS
                   </span>
-                  <div className="font-heading font-bold text-4xl font-bold leading-tight mt-1 text-[#B3261E] dark:text-[#F87171]">
+                  <div className="font-serif text-5xl font-bold leading-none mt-2 text-[#E85D3F] dark:text-[#F87171]">
                     {report?.metrics?.highRiskEvents?.value ?? 2}
                   </div>
                 </div>
-                <div className="mt-3 flex items-center gap-1 text-xs font-medium text-[#B3261E] dark:text-[#F87171]">
+                <div className="mt-4 flex items-center gap-1 text-xs font-medium text-[#E85D3F] dark:text-[#F87171]">
                   <span>{report?.metrics?.highRiskEvents?.trend || '+100%'} vs last week</span>
                 </div>
               </div>
 
               {/* Card 4: DOCUMENTS TOUCHED */}
-              <div className="bg-[#FFFFFF] dark:bg-[#1B2026] p-5 rounded-2xl border border-[#DDD8CE] dark:border-[#30383A] shadow-xs flex flex-col justify-between t-lift">
+              <div className="bg-[#FFFFFF] dark:bg-[#252C24] p-6 rounded-2xl border border-[#DCE5DA] dark:border-[#384236] shadow-2xs flex flex-col justify-between">
                 <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#555D59] dark:text-[#BBB9B0]">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#7D8678] dark:text-[#9BA799]">
                     DOCUMENTS TOUCHED
                   </span>
-                  <div className="font-heading font-bold text-4xl font-bold text-[#111318] dark:text-[#F0ECE5] leading-tight mt-1">
+                  <div className="font-serif text-5xl font-bold text-[#17251E] dark:text-[#F7F5EF] leading-none mt-2">
                     {report?.metrics?.documentsTouched?.value ?? 5}
                   </div>
                 </div>
-                <div className="mt-3 flex items-center gap-1 text-xs font-medium text-[#555D59] dark:text-[#BBB9B0]">
+                <div className="mt-4 flex items-center gap-1 text-xs font-medium text-[#536052] dark:text-[#A8B4A5]">
                   <span>{report?.metrics?.documentsTouched?.trend || '+25%'} vs last week</span>
                 </div>
               </div>
@@ -263,37 +263,37 @@ export function FacultyReportsPage() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
             
             {/* LEFT PANEL: MOST ACCESSED DOCUMENTS */}
-            <div className="bg-[#FFFFFF] dark:bg-[#1B2026] rounded-2xl border border-[#DDD8CE] dark:border-[#30383A] p-6 shadow-xs flex flex-col justify-between">
+            <div className="bg-[#FFFFFF] dark:bg-[#252C24] rounded-2xl border border-[#DCE5DA] dark:border-[#384236] p-6 shadow-2xs flex flex-col justify-between">
               <div>
-                <div className="flex items-center justify-between pb-4 border-b border-[#DDD8CE]/60 dark:border-[#30383A]">
-                  <h2 className="font-heading font-bold text-xl font-bold text-[#111318] dark:text-[#F0ECE5]">
+                <div className="flex items-center justify-between pb-4 border-b border-[#DCE5DA]/60 dark:border-[#384236]">
+                  <h2 className="font-serif text-2xl font-bold text-[#17251E] dark:text-[#F7F5EF]">
                     Most accessed documents
                   </h2>
-                  <span className="text-[10px] uppercase tracking-wider font-semibold text-[#838780] dark:text-[#767E80]">
+                  <span className="text-[10px] uppercase tracking-wider font-bold text-[#7D8678] dark:text-[#9BA799]">
                     TOP 5 FILES
                   </span>
                 </div>
 
-                <div className="divide-y divide-[#DDD8CE]/50 dark:divide-[#30383A]/60">
+                <div className="divide-y divide-[#DCE5DA]/50 dark:divide-[#384236]/60">
                   {topDocuments.map((doc, idx) => (
                     <div
                       key={doc.id || idx}
                       onClick={() => navigate(`/faculty/access-history?doc=${doc.id}`)}
-                      className="py-3.5 flex items-center justify-between hover:bg-[#F0ECE5] dark:hover:bg-[#111318]/50 px-2 rounded-lg cursor-pointer transition-colors"
+                      className="py-3.5 flex items-center justify-between hover:bg-[#F7F5EF] dark:hover:bg-[#2D352C] px-2 rounded-lg cursor-pointer transition-colors"
                     >
                       <div className="flex-1 min-w-0 pr-4">
-                        <span className="text-sm font-medium text-[#111318] dark:text-[#F0ECE5] truncate block">
+                        <span className="text-sm font-medium text-[#17251E] dark:text-[#F7F5EF] truncate block">
                           {doc.title}
                         </span>
                       </div>
 
                       <div className="flex items-center gap-6 flex-shrink-0">
-                        <span className="font-mono text-sm font-medium text-[#555D59] dark:text-[#BBB9B0] w-4 text-right">
+                        <span className="font-serif text-sm font-semibold text-[#17251E] dark:text-[#F7F5EF] w-4 text-right">
                           {doc.accesses}
                         </span>
 
                         <span
-                          className={`font-mono text-xs px-2.5 py-0.5 rounded-md font-semibold min-w-[48px] text-center ${getRiskPillClass(
+                          className={`font-mono text-xs px-2.5 py-0.5 rounded-full font-semibold min-w-[50px] text-center ${getRiskPillClass(
                             doc.highestRiskScore
                           )}`}
                         >
@@ -307,17 +307,17 @@ export function FacultyReportsPage() {
             </div>
 
             {/* RIGHT PANEL: WHEN YOUR FILES WERE ACCESSED (BAR CHART) */}
-            <div className="bg-[#FFFFFF] dark:bg-[#1B2026] rounded-2xl border border-[#DDD8CE] dark:border-[#30383A] p-6 shadow-xs flex flex-col justify-between">
+            <div className="bg-[#FFFFFF] dark:bg-[#252C24] rounded-2xl border border-[#DCE5DA] dark:border-[#384236] p-6 shadow-2xs flex flex-col justify-between">
               <div>
-                <h2 className="font-heading font-bold text-xl font-bold text-[#111318] dark:text-[#F0ECE5]">
+                <h2 className="font-serif text-2xl font-bold text-[#17251E] dark:text-[#F7F5EF]">
                   When your files were accessed
                 </h2>
-                <p className="text-xs text-[#555D59] dark:text-[#BBB9B0] mt-1">
+                <p className="text-xs text-[#536052] dark:text-[#A8B4A5] mt-1">
                   Red bars denote days with high-risk events.
                 </p>
 
                 {/* 7-DAY BAR CHART */}
-                <div className="h-52 flex items-end justify-between gap-3 pt-10 pb-2">
+                <div className="h-56 flex items-end justify-between gap-3 pt-8 pb-2">
                   {dayShort.map((day, idx) => {
                     const count = rawDailyCounts[idx] ?? (idx === 1 || idx === 2 ? 3 : idx === 0 || idx === 3 ? 2 : 0.3);
                     const isHighRisk = report?.dailyHighRisk ? report.dailyHighRisk[idx] : (idx === 1 || idx === 2);
@@ -327,7 +327,7 @@ export function FacultyReportsPage() {
                       : idx === 0
                       ? 52
                       : idx === 3
-                      ? 80
+                      ? 78
                       : 6;
 
                     return (
@@ -338,22 +338,24 @@ export function FacultyReportsPage() {
                         onMouseLeave={() => setActiveTooltip(null)}
                       >
                         {activeTooltip === idx && (
-                          <div className="absolute -top-10 z-20 bg-[#111318] dark:bg-[#F0ECE5] text-[#F0ECE5] dark:text-[#111318] text-[10px] font-medium py-1 px-2 rounded-md shadow-md pointer-events-none whitespace-nowrap">
+                          <div className="absolute -top-10 z-20 bg-[#17251E] dark:bg-[#F7F5EF] text-[#F7F5EF] dark:text-[#17251E] text-[10px] font-medium py-1 px-2 rounded-md shadow-md pointer-events-none whitespace-nowrap">
                             {dayNames[idx]} · {Math.round(count)} access{Math.round(count) === 1 ? '' : 'es'}
                             {isHighRisk ? ' (High Risk)' : ''}
                           </div>
                         )}
 
                         <div
-                          className={`w-full rounded-xs transition-all duration-300 ${
+                          className={`w-full rounded-sm transition-all duration-300 ${
                             isHighRisk
-                              ? 'bg-[#B3261E] dark:bg-[#F87171] hover:opacity-90'
-                              : 'bg-[#C8D6C7] dark:bg-[#30383A] hover:bg-[#BBB9B0]'
+                              ? 'bg-[#E85D3F] hover:opacity-90'
+                              : heightPercent <= 10
+                              ? 'bg-[#DCE5DA] dark:bg-[#344033]'
+                              : 'bg-[#ADC1A2] dark:bg-[#4E6149] hover:bg-[#9CAF88]'
                           }`}
                           style={{ height: `${heightPercent}%` }}
                         />
 
-                        <span className="text-[11px] font-medium text-[#555D59] dark:text-[#BBB9B0] mt-3">
+                        <span className="text-[11px] font-medium text-[#7D8678] dark:text-[#9BA799] mt-3">
                           {day}
                         </span>
                       </div>
@@ -363,13 +365,13 @@ export function FacultyReportsPage() {
               </div>
 
               {/* Chart Legend */}
-              <div className="flex items-center justify-between text-[11px] text-[#555D59] dark:text-[#BBB9B0] pt-4 border-t border-[#DDD8CE]/50 dark:border-[#30383A] mt-2">
+              <div className="flex items-center justify-between text-[11px] text-[#536052] dark:text-[#A8B4A5] pt-4 border-t border-[#DCE5DA]/50 dark:border-[#384236] mt-2">
                 <span className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-xs bg-[#B3261E] dark:bg-[#F87171]" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#E85D3F]" />
                   High-risk activity
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-xs bg-[#C8D6C7] dark:bg-[#30383A]" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#ADC1A2]" />
                   Normal access
                 </span>
               </div>

@@ -210,6 +210,12 @@
     transition: background-color var(--duration-fast) var(--ease-smooth-out), color var(--duration-fast) var(--ease-smooth-out);
   }
 
+  /* EDITORIAL & SERIF DISPLAY: Newsreader / Playfair Display / Georgia */
+  .font-serif, .font-serif-heading, .font-editorial {
+    font-family: 'Newsreader', 'Playfair Display', Georgia, Cambria, serif;
+    letter-spacing: -0.015em;
+  }
+
   /* HEADINGS: Sora */
   h1, h2, h3, h4, .font-heading, .font-brand {
     font-family: 'Sora', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;

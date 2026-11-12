@@ -61,7 +61,15 @@ app.all(['/api/jobs/weekly-report', '/jobs/weekly-report'], async (req, res) => 
 // Mount Layer 2 REST API Router
 app.use('/api', apiRouter);
 
-// Also mount apiRouter at root in case Vercel rewrites strip the /api prefix
-app.use(apiRouter);
+// On Vercel or environments where /api might be stripped, only route non-HTML / API requests
+if (process.env.VERCEL) {
+  app.use((req, res, next) => {
+    // If request explicitly accepts HTML and is not an XHR/API call, defer to SPA handler
+    if (req.accepts('html') && !req.xhr && !req.headers.authorization && !req.path.startsWith('/api')) {
+      return next();
+    }
+    return apiRouter(req, res, next);
+  });
+}
 
 export default app;
