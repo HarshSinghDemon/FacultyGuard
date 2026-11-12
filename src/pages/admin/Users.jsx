@@ -13,7 +13,8 @@ import {
   X,
   Search,
 } from 'lucide-react';
-import { Sidebar } from '../../components/Sidebar.jsx';
+import { AppShell } from '../../components/layout/AppShell.jsx';
+import { InputClearWithDissolve } from '../../components/transitions/index.jsx';
 import { apiClient } from '../../shared/api/client.js';
 
 export function AdminUsersPage() {
@@ -105,10 +106,8 @@ export function AdminUsersPage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#F0ECE5] dark:bg-[#111318] text-[#111318] dark:text-[#F0ECE5] transition-colors">
-      <Sidebar role="admin" />
-
-      <main className="flex-1 p-6 sm:p-10 max-w-7xl overflow-y-auto t-page-enter">
+    <AppShell role="admin" title="Faculty Directory" breadcrumbs={['Faculty Directory']}>
+      <div className="space-y-6">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
           <div>
@@ -144,14 +143,11 @@ export function AdminUsersPage() {
         {/* Search & Department Filter Tabs */}
         <div className="bg-[#FFFFFF] dark:bg-[#1B2026] p-4 rounded-2xl border border-[#DDD8CE] dark:border-[#30383A] shadow-xs mb-6 space-y-4">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div className="relative w-full sm:w-72">
-              <Search className="w-4 h-4 text-[#838780] dark:text-[#767E80] absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
+            <div className="w-full sm:w-80">
+              <InputClearWithDissolve
                 placeholder="Search by faculty name or email..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-9 pr-3 py-1.5 rounded-full border border-[#DDD8CE] dark:border-[#30383A] text-xs bg-[#F0ECE5] dark:bg-[#1C2721] text-[#111318] dark:text-[#F0ECE5] focus:outline-none focus:border-[#263B37]"
               />
             </div>
             <div className="text-xs text-[#555D59] dark:text-[#BBB9B0]">
@@ -347,8 +343,8 @@ export function AdminUsersPage() {
             </div>
           </div>
         )}
-      </main>
-    </div>
+      </div>
+    </AppShell>
   );
 }
 

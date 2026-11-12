@@ -30,7 +30,8 @@ import {
   X,
   Building2
 } from 'lucide-react';
-import { Sidebar } from '../../components/Sidebar.jsx';
+import { AppShell } from '../../components/layout/AppShell.jsx';
+import { InputClearWithDissolve } from '../../components/transitions/index.jsx';
 import { CategoryBadge, RiskMark, RiskPill } from '../../components/common/RiskBadge.jsx';
 import { Button } from '../../components/common/Button.jsx';
 import { apiClient } from '../../shared/api/client.js';
@@ -170,10 +171,8 @@ export function AdminDocumentsPage() {
   }, [documents, selectedDept, selectedCategory, selectedFolder, selectedFormat, selectedStatus, searchTerm]);
 
   return (
-    <div className="flex min-h-screen bg-[#F0ECE5] dark:bg-[#111318] text-[#111318] dark:text-[#F0ECE5] transition-colors">
-      <Sidebar role="admin" />
-
-      <main className="flex-1 p-6 sm:p-10 max-w-7xl overflow-y-auto space-y-6 t-page-enter">
+    <AppShell role="admin" title="Vault Storage" breadcrumbs={['Vault Storage']}>
+      <div className="space-y-6">
         {/* HEADER SECTION */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#DDD8CE] dark:border-[#30383A]">
           <div>
@@ -218,25 +217,12 @@ export function AdminDocumentsPage() {
         )}
 
         {/* SEARCH & FILTERS BAR */}
-        <div className="bg-[#FFFFFF] dark:bg-[#1B2026] p-5 rounded-2xl border border-[#DDD8CE] dark:border-[#30383A] shadow-xs space-y-4">
-          <div className="relative">
-            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#838780] dark:text-[#767E80]" />
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Filter by title, keyword, checksum, or uploader across all university departments..."
-              className="w-full pl-9 pr-9 py-2.5 rounded-xl border border-[#DDD8CE] dark:border-[#30383A] text-xs text-[#111318] dark:text-[#F0ECE5] bg-[#F0ECE5] dark:bg-[#1C2721] focus:outline-none focus:border-[#263B37] dark:focus:border-[#7AA88E] focus:ring-1 focus:ring-[#263B37] transition-colors"
-            />
-            {searchTerm && (
-              <button
-                onClick={() => setSearchTerm('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#838780] hover:text-[#111318] dark:hover:text-[#F0ECE5] cursor-pointer"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
+        <div className="bg-[#FAF8F4] dark:bg-[#1B2026] p-5 rounded-2xl border border-[#DDD8CE] dark:border-[#30383A] shadow-xs space-y-4">
+          <InputClearWithDissolve
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Filter by title, keyword, checksum, or uploader across all university departments..."
+          />
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 pt-2 border-t border-[#DDD8CE]/60 dark:border-[#30383A]">
             {/* Department */}
@@ -584,8 +570,8 @@ export function AdminDocumentsPage() {
             </div>
           </div>
         )}
-      </main>
-    </div>
+      </div>
+    </AppShell>
   );
 }
 

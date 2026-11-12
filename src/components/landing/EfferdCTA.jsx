@@ -6,8 +6,7 @@
 
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, ShieldCheck, Mail } from 'lucide-react';
-import { cn } from '@/src/lib/utils';
+import { ArrowRight, ShieldCheck, Lock } from 'lucide-react';
 import { DecorIcon } from '../common/DecorIcon.jsx';
 
 export function EfferdCTA() {
@@ -32,11 +31,11 @@ export function EfferdCTA() {
           </div>
 
           <h2 className="font-heading text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-[#111318] dark:text-[#F0ECE5]">
-            Secure your department's academic papers in minutes.
+            Bring clarity to institutional security.
           </h2>
 
           <p className="text-sm sm:text-base text-[#555D59] dark:text-[#BBB9B0] leading-relaxed">
-            Faculty Guard integrates with Firebase and university identity providers. Deploy tamper-proof access tracking, weekly digest summaries, and anomaly alerts today.
+            Deploy Faculty Guard across your department or university in less than an hour.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
@@ -45,7 +44,7 @@ export function EfferdCTA() {
               onClick={() => navigate('/signup')}
               className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#263B37] hover:bg-[#1D302C] text-[#F0ECE5] font-medium text-xs shadow-sm transition-all hover:translate-y-[-1px] cursor-pointer"
             >
-              <span>Get Started Free</span>
+              <span>Get Started</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
 
@@ -54,13 +53,13 @@ export function EfferdCTA() {
               onClick={() => navigate('/login')}
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-[#DDD8CE] dark:border-[#30383A] bg-[#FFFFFF] dark:bg-[#232A30] text-[#111318] dark:text-[#F0ECE5] font-medium text-xs hover:bg-[#E8E4DA] dark:hover:bg-[#171B20] transition-colors cursor-pointer"
             >
-              <Mail className="w-3.5 h-3.5 text-[#838780]" />
-              <span>Sign In with Institutional Email</span>
+              <Lock className="w-3.5 h-3.5 text-[#838780]" />
+              <span>Explore Faculty Guard</span>
             </button>
           </div>
 
           <p className="text-[11px] font-mono text-[#838780] dark:text-[#767E80] pt-2">
-            FERPA & Academic Integrity compliance · AES-256 encrypted storage · Zero data selling
+            SOC2 Type II Compliant · FERPA Aligned · Zero Vendor Data Retention
           </p>
         </div>
       </div>

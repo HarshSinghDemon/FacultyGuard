@@ -35,7 +35,8 @@ import {
   FolderOpen,
   ChevronDown
 } from 'lucide-react';
-import { Sidebar } from '../../components/Sidebar.jsx';
+import { AppShell } from '../../components/layout/AppShell.jsx';
+import { InputClearWithDissolve } from '../../components/transitions/index.jsx';
 import { CategoryBadge, RiskMark } from '../../components/common/RiskBadge.jsx';
 import { Button } from '../../components/common/Button.jsx';
 import { apiClient } from '../../shared/api/client.js';
@@ -189,10 +190,8 @@ export function FacultyDocumentsPage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#F0ECE5] dark:bg-[#111318] text-[#111318] dark:text-[#F0ECE5] transition-colors">
-      <Sidebar role="faculty" />
-
-      <main className="flex-1 p-6 sm:p-10 max-w-7xl overflow-y-auto space-y-6 t-page-enter">
+    <AppShell role="faculty" title="My Documents" breadcrumbs={['My Documents']}>
+      <div className="space-y-6">
         {/* HEADER SECTION */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#DDD8CE] dark:border-[#30383A]">
           <div>
@@ -236,24 +235,12 @@ export function FacultyDocumentsPage() {
         {/* ADVANCED SEARCH & FILTER CONTROLS BAR */}
         <div className="bg-[#FFFFFF] dark:bg-[#1B2026] p-5 rounded-2xl border border-[#DDD8CE] dark:border-[#30383A] shadow-xs space-y-4">
           <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
-            {/* Dedicated Search Input */}
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#838780] dark:text-[#767E80]" />
-              <input
-                type="text"
+            <div className="flex-1">
+              <InputClearWithDissolve
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search documents by title, description, checksum, folder, or owner..."
-                className="w-full pl-9 pr-9 py-2.5 rounded-xl border border-[#DDD8CE] dark:border-[#30383A] text-xs text-[#111318] dark:text-[#F0ECE5] bg-[#F0ECE5] dark:bg-[#1C2721] focus:outline-none focus:border-[#263B37] dark:focus:border-[#7AA88E] focus:ring-1 focus:ring-[#263B37] transition-colors"
               />
-              {searchQuery && (
-                <button
-                  onClick={() => setSearchQuery('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#838780] hover:text-[#111318] dark:hover:text-[#F0ECE5] cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
             </div>
 
             {/* View Mode Switcher */}
@@ -682,8 +669,8 @@ export function FacultyDocumentsPage() {
             </div>
           </div>
         )}
-      </main>
-    </div>
+      </div>
+    </AppShell>
   );
 }
 

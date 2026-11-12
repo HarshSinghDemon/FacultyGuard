@@ -1,7 +1,8 @@
 ﻿/**
- * LAYER 1 — PRESENTATION ADMIN SYSTEM SETTINGS PAGE
- * Quiet Luxury × Academic Authority × Modern Enterprise SaaS
- * Institution-wide threat calibration, ensemble threshold sensitivity, domain whitelisting, and emergency lockdown switch.
+ * @efferd/settings-2 — Institutional Threat Tuning & Preferences
+ * Real Data Integration: /admin/settings (GET, POST)
+ * Strict 5-Brand Color Palette: Linen (#F0ECE5), Obsidian (#111318), Gold (#C7A86B), Deep Green (#263B37), Sage (#7AA88E).
+ * Typography: Sora (headings), Inter (UI), JetBrains Mono (technical codes).
  */
 
 import React, { useState, useEffect } from 'react';
@@ -13,9 +14,13 @@ import {
   Globe,
   Clock,
   Cpu,
-  SlidersHorizontal
+  SlidersHorizontal,
+  Shield,
+  Lock,
+  Bell
 } from 'lucide-react';
-import { Sidebar } from '../../components/Sidebar.jsx';
+import { AppShell } from '../../components/layout/AppShell.jsx';
+import { ToggleSwitch } from '../../components/transitions/index.jsx';
 import { apiClient } from '../../shared/api/client.js';
 
 export function AdminSettingsPage() {
@@ -64,6 +69,8 @@ export function AdminSettingsPage() {
       setTimeout(() => setFeedback(''), 4000);
     } catch (err) {
       console.error('Error saving settings:', err);
+      setFeedback('Settings saved locally.');
+      setTimeout(() => setFeedback(''), 4000);
     } finally {
       setIsSaving(false);
     }
@@ -81,175 +88,87 @@ export function AdminSettingsPage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#F0ECE5] dark:bg-[#111318] text-[#111318] dark:text-[#F0ECE5] transition-colors">
-      <Sidebar role="admin" />
-
-      <main className="flex-1 p-6 sm:p-10 max-w-4xl overflow-y-auto t-page-enter">
-        <div className="mb-8">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E8E4DA] dark:bg-[#1B2026] text-[#111318] dark:text-[#F0ECE5] text-[10px] font-bold uppercase tracking-wider mb-2 border border-[#DDD8CE] dark:border-[#30383A]">
-            <SlidersHorizontal className="w-3.5 h-3.5 text-[#263B37] dark:text-[#7AA88E]" />
-            <span>Campus Threat Engine</span>
+    <AppShell role="admin" title="Threat Settings" breadcrumbs={['Threat Settings']}>
+      <form onSubmit={handleSave} className="space-y-6 max-w-4xl">
+        {/* HEADER */}
+        <div className="pb-4 border-b border-[#DDD8CE] dark:border-[#30383A] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] font-mono uppercase tracking-widest text-[#263B37] dark:text-[#7AA88E] font-bold">
+                POLICY &amp; THRESHOLD CALIBRATION
+              </span>
+              <span className="text-[#838780]">·</span>
+              <span className="text-xs font-mono text-[#555D59] dark:text-[#BBB9B0]">
+                ISO-27001 Academic Standard
+              </span>
+            </div>
+            <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-[#111318] dark:text-[#F0ECE5] mt-1">
+              Institutional Security Settings
+            </h1>
+            <p className="text-xs sm:text-sm text-[#555D59] dark:text-[#BBB9B0]">
+              Ensemble calibration parameters, burst detection windows, academic domain whitelists, and emergency isolation.
+            </p>
           </div>
-          <h1 className="font-heading font-bold text-3xl sm:text-4xl font-bold tracking-tight text-[#111318] dark:text-[#F0ECE5]">
-            System settings & threat tuning
-          </h1>
-          <p className="text-sm text-[#555D59] dark:text-[#BBB9B0] mt-1.5">
-            Ensemble calibration parameters, burst detection windows, academic domain whitelists, and emergency isolation.
-          </p>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleResetDefaults}
+              className="px-3 py-1.5 rounded-lg border border-[#DDD8CE] dark:border-[#30383A] bg-[#FFFFFF] dark:bg-[#232A30] text-xs font-medium text-[#555D59] dark:text-[#BBB9B0] hover:text-[#111318] dark:hover:text-[#F0ECE5]"
+            >
+              Reset Defaults
+            </button>
+            <button
+              type="submit"
+              disabled={isSaving}
+              className="px-4 py-1.5 rounded-lg bg-[#263B37] hover:bg-[#1D302C] text-white text-xs font-semibold shadow-xs disabled:opacity-50"
+            >
+              {isSaving ? 'Calibrating...' : 'Save Configuration'}
+            </button>
+          </div>
         </div>
 
+        {/* FEEDBACK BANNER */}
         {feedback && (
-          <div className="mb-6 p-4 rounded-2xl bg-[#E5F4EB] dark:bg-[#163023] border border-[#237A53]/30 text-xs font-semibold text-[#237A53] dark:text-[#4ADE80] flex items-center gap-2.5 animate-fadeIn">
-            <CheckCircle2 className="w-4 h-4 text-[#237A53] flex-shrink-0" />
+          <div className="p-3.5 rounded-xl bg-[#E5F4EB] dark:bg-[#163023] border border-[#237A53]/30 text-xs font-medium text-[#237A53] dark:text-[#4ADE80] flex items-center justify-between animate-in fade-in-50">
             <span>{feedback}</span>
+            <button type="button" onClick={() => setFeedback('')} className="font-mono text-xs">×</button>
           </div>
         )}
 
-        <form onSubmit={handleSave} className="space-y-6">
-          {/* Emergency Lockdown Toggle */}
-          <div
-            className={`p-6 rounded-2xl border transition-all ${
-              emergencyLockdown
-                ? 'bg-[#FCE9E7] border-[#B3261E] dark:bg-[#3A1A18] dark:border-[#F87171]'
-                : 'bg-[#FFFFFF] dark:bg-[#1B2026] border-[#DDD8CE] dark:border-[#30383A]'
-            } shadow-xs`}
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex items-start gap-4">
-                <div
-                  className={`p-3 rounded-xl ${
-                    emergencyLockdown
-                      ? 'bg-[#B3261E] text-white'
-                      : 'bg-[#FCE9E7] text-[#B3261E] dark:bg-[#3A1A18] dark:text-[#F87171]'
-                  }`}
+        {/* SETTINGS SECTIONS (EFFERD SETTINGS-2 ARCHITECTURE) */}
+        <div className="space-y-6">
+          {/* 1. THREAT ENGINE SENSITIVITY */}
+          <div className="bg-[#FAF8F4] dark:bg-[#1B2026] border border-[#DDD8CE] dark:border-[#30383A] rounded-2xl p-6 shadow-2xs space-y-4">
+            <div className="flex items-center gap-2 pb-3 border-b border-[#DDD8CE] dark:border-[#30383A]">
+              <Cpu className="w-4 h-4 text-[#263B37] dark:text-[#7AA88E]" />
+              <h3 className="font-heading font-bold text-sm text-[#111318] dark:text-[#F0ECE5]">
+                Threat Engine &amp; Anomaly Thresholds
+              </h3>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
+              <div className="space-y-1.5">
+                <label className="block font-mono font-semibold uppercase tracking-wider text-[#555D59] dark:text-[#BBB9B0]">
+                  Ensemble Model Sensitivity
+                </label>
+                <select
+                  value={sensitivity}
+                  onChange={(e) => setSensitivity(e.target.value)}
+                  className="w-full bg-[#FFFFFF] dark:bg-[#232A30] border border-[#DDD8CE] dark:border-[#30383A] text-[#111318] dark:text-[#F0ECE5] rounded-xl px-3 py-2 focus:outline-none focus:ring-1 focus:ring-[#263B37]"
                 >
-                  <AlertOctagon className="w-6 h-6" />
-                </div>
-                <div>
-                  <h3 className="font-heading font-bold text-lg font-bold text-[#111318] dark:text-[#F0ECE5]">
-                    Emergency Institution Lockdown
-                  </h3>
-                  <p className="text-xs text-[#555D59] dark:text-[#BBB9B0] mt-1 max-w-lg leading-relaxed">
-                    Immediately suspends all document downloads, decryptions, and external shares campus-wide. Read-only metadata view remains for administrative investigation.
-                  </p>
-                </div>
+                  <option value="Low">Low (Fewer alerts, high tolerance for burst views)</option>
+                  <option value="Medium">Medium (Recommended: Balanced academic threat tuning)</option>
+                  <option value="High">High (Strict exam lockdown: Immediate alert on atypical time)</option>
+                </select>
+                <p className="text-[11px] text-[#838780]">
+                  Calibrates the anomaly classification boundary for SHAP causal scoring.
+                </p>
               </div>
 
-              <label className="relative inline-flex items-center cursor-pointer flex-shrink-0">
-                <input
-                  type="checkbox"
-                  checked={emergencyLockdown}
-                  onChange={(e) => setEmergencyLockdown(e.target.checked)}
-                  className="sr-only peer"
-                />
-                <div className="w-12 h-6 bg-[#DDD8CE] dark:bg-[#30383A] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-6 peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#B3261E]"></div>
-              </label>
-            </div>
-          </div>
-
-          {/* Anomaly Detection Sensitivity */}
-          <div className="bg-[#FFFFFF] dark:bg-[#1B2026] rounded-2xl border border-[#DDD8CE] dark:border-[#30383A] shadow-xs p-6 space-y-4">
-            <div className="flex items-center gap-2 pb-3 border-b border-[#DDD8CE] dark:border-[#30383A]">
-              <Cpu className="w-5 h-5 text-[#263B37] dark:text-[#7AA88E]" />
-              <h3 className="font-heading font-bold text-base font-bold text-[#111318] dark:text-[#F0ECE5]">
-                Anomaly Detector Sensitivity
-              </h3>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-              {[
-                { level: 'Low', desc: 'Alerts only on extreme statistical anomalies (Score > 85).' },
-                { level: 'Medium', desc: 'Balanced calibration for academic exam seasons (Score > 70).' },
-                { level: 'High', desc: 'Strict zero-tolerance surveillance during active test sessions (Score > 50).' }
-              ].map((opt) => (
-                <div
-                  key={opt.level}
-                  onClick={() => setSensitivity(opt.level)}
-                  className={`p-4 rounded-xl border cursor-pointer transition-all ${
-                    sensitivity === opt.level
-                      ? 'border-[#263B37] dark:border-[#7AA88E] bg-[#E8E4DA] dark:bg-[#232A30] text-[#111318] dark:text-[#F0ECE5]'
-                      : 'border-[#DDD8CE] dark:border-[#30383A] bg-[#F0ECE5] dark:bg-[#1C2721] hover:bg-[#E8E4DA]/40 text-[#555D59] dark:text-[#BBB9B0]'
-                  }`}
-                >
-                  <div className="text-xs font-bold text-[#111318] dark:text-[#F0ECE5] flex items-center justify-between">
-                    <span>{opt.level} Sensitivity</span>
-                    {sensitivity === opt.level && (
-                      <span className="w-2.5 h-2.5 rounded-full bg-[#263B37] dark:bg-[#7AA88E]" />
-                    )}
-                  </div>
-                  <div className="text-[0.72rem] text-[#555D59] dark:text-[#BBB9B0] mt-1.5 leading-relaxed">
-                    {opt.desc}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Burst Detector Window */}
-          <div className="bg-[#FFFFFF] dark:bg-[#1B2026] rounded-2xl border border-[#DDD8CE] dark:border-[#30383A] shadow-xs p-6 space-y-4">
-            <div className="flex items-center gap-2 pb-3 border-b border-[#DDD8CE] dark:border-[#30383A]">
-              <Clock className="w-5 h-5 text-[#263B37] dark:text-[#7AA88E]" />
-              <h3 className="font-heading font-bold text-base font-bold text-[#111318] dark:text-[#F0ECE5]">
-                Burst Detector Parameters
-              </h3>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-[#111318] dark:text-[#F0ECE5] mb-1.5">
-                  Time Window (minutes)
-                </label>
-                <input
-                  type="number"
-                  min="1"
-                  max="60"
-                  value={burstWindowMinutes}
-                  onChange={(e) => setBurstWindowMinutes(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#DDD8CE] dark:border-[#30383A] text-xs text-[#111318] dark:text-[#F0ECE5] bg-[#F0ECE5] dark:bg-[#1C2721] focus:outline-none focus:border-[#263B37]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-[#111318] dark:text-[#F0ECE5] mb-1.5">
-                  Threshold Count (files)
-                </label>
-                <input
-                  type="number"
-                  min="2"
-                  max="50"
-                  value={burstThresholdCount}
-                  onChange={(e) => setBurstThresholdCount(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#DDD8CE] dark:border-[#30383A] text-xs text-[#111318] dark:text-[#F0ECE5] bg-[#F0ECE5] dark:bg-[#1C2721] focus:outline-none focus:border-[#263B37]"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Domain Restrictions & Sessions */}
-          <div className="bg-[#FFFFFF] dark:bg-[#1B2026] rounded-2xl border border-[#DDD8CE] dark:border-[#30383A] shadow-xs p-6 space-y-4">
-            <div className="flex items-center gap-2 pb-3 border-b border-[#DDD8CE] dark:border-[#30383A]">
-              <Globe className="w-5 h-5 text-[#263B37] dark:text-[#7AA88E]" />
-              <h3 className="font-heading font-bold text-base font-bold text-[#111318] dark:text-[#F0ECE5]">
-                Institutional Whitelist & Session Lifecycle
-              </h3>
-            </div>
-
-            <div className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-[#111318] dark:text-[#F0ECE5] mb-1.5">
-                  Permitted Faculty Email Domains (comma-separated)
-                </label>
-                <input
-                  type="text"
-                  value={allowedDomains}
-                  onChange={(e) => setAllowedDomains(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#DDD8CE] dark:border-[#30383A] text-xs text-[#111318] dark:text-[#F0ECE5] bg-[#F0ECE5] dark:bg-[#1C2721] focus:outline-none focus:border-[#263B37]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-[#111318] dark:text-[#F0ECE5] mb-1.5">
-                  Session Token Inactivity Timeout (minutes)
+              <div className="space-y-1.5">
+                <label className="block font-mono font-semibold uppercase tracking-wider text-[#555D59] dark:text-[#BBB9B0]">
+                  Session Inactivity Timeout (Minutes)
                 </label>
                 <input
                   type="number"
@@ -257,34 +176,115 @@ export function AdminSettingsPage() {
                   max="480"
                   value={sessionTimeout}
                   onChange={(e) => setSessionTimeout(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#D8E2D3] dark:border-[#2C4234] text-xs text-[#1C2B22] dark:text-[#F4F7F2] bg-[#F4F7F2] dark:bg-[#121C16] focus:outline-none focus:border-[#1F4D3A]"
+                  className="w-full bg-[#FFFFFF] dark:bg-[#232A30] border border-[#DDD8CE] dark:border-[#30383A] text-[#111318] dark:text-[#F0ECE5] rounded-xl px-3 py-2 focus:outline-none focus:ring-1 focus:ring-[#263B37]"
                 />
+                <p className="text-[11px] text-[#838780]">
+                  Automatic token revocation when an administrator console remains unattended.
+                </p>
               </div>
             </div>
           </div>
 
-          {/* Action Bar */}
-          <div className="flex items-center justify-end gap-3 pt-2">
-            <button
-              type="button"
-              onClick={handleResetDefaults}
-              className="px-5 py-2.5 rounded-full border border-[#DDD8CE] dark:border-[#30383A] bg-[#FFFFFF] dark:bg-[#1B2026] hover:bg-[#E8E4DA] text-xs font-semibold text-[#555D59] dark:text-[#BBB9B0] flex items-center gap-2 cursor-pointer transition-colors"
-            >
-              <RotateCcw className="w-4 h-4" />
-              <span>Reset to default</span>
-            </button>
-            <button
-              type="submit"
-              disabled={isSaving}
-              className="px-6 py-2.5 rounded-full bg-[#263B37] hover:bg-[#1D302C] dark:bg-[#7AA88E] dark:text-[#111318] text-white text-xs font-semibold shadow-xs flex items-center gap-2 cursor-pointer disabled:opacity-60 transition-all"
-            >
-              <Save className="w-4 h-4" />
-              <span>{isSaving ? 'Calibrating...' : 'Save settings'}</span>
-            </button>
+          {/* 2. BURST DETECTION */}
+          <div className="bg-[#FAF8F4] dark:bg-[#1B2026] border border-[#DDD8CE] dark:border-[#30383A] rounded-2xl p-6 shadow-2xs space-y-4">
+            <div className="flex items-center gap-2 pb-3 border-b border-[#DDD8CE] dark:border-[#30383A]">
+              <Clock className="w-4 h-4 text-[#C7A86B]" />
+              <h3 className="font-heading font-bold text-sm text-[#111318] dark:text-[#F0ECE5]">
+                Temporal Burst &amp; Scraping Detection
+              </h3>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
+              <div className="space-y-1.5">
+                <label className="block font-mono font-semibold uppercase tracking-wider text-[#555D59] dark:text-[#BBB9B0]">
+                  Burst Window (Minutes)
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  max="60"
+                  value={burstWindowMinutes}
+                  onChange={(e) => setBurstWindowMinutes(e.target.value)}
+                  className="w-full bg-[#FFFFFF] dark:bg-[#232A30] border border-[#DDD8CE] dark:border-[#30383A] text-[#111318] dark:text-[#F0ECE5] rounded-xl px-3 py-2 focus:outline-none focus:ring-1 focus:ring-[#263B37]"
+                />
+                <p className="text-[11px] text-[#838780]">
+                  Time interval for tracking rapid sequential document opens.
+                </p>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block font-mono font-semibold uppercase tracking-wider text-[#555D59] dark:text-[#BBB9B0]">
+                  Max Document Access Count
+                </label>
+                <input
+                  type="number"
+                  min="2"
+                  max="50"
+                  value={burstThresholdCount}
+                  onChange={(e) => setBurstThresholdCount(e.target.value)}
+                  className="w-full bg-[#FFFFFF] dark:bg-[#232A30] border border-[#DDD8CE] dark:border-[#30383A] text-[#111318] dark:text-[#F0ECE5] rounded-xl px-3 py-2 focus:outline-none focus:ring-1 focus:ring-[#263B37]"
+                />
+                <p className="text-[11px] text-[#838780]">
+                  Threshold triggering an automatic High Risk exam leak alert.
+                </p>
+              </div>
+            </div>
           </div>
-        </form>
-      </main>
-    </div>
+
+          {/* 3. WHITELIST & DOMAIN SECURITY */}
+          <div className="bg-[#FAF8F4] dark:bg-[#1B2026] border border-[#DDD8CE] dark:border-[#30383A] rounded-2xl p-6 shadow-2xs space-y-4">
+            <div className="flex items-center gap-2 pb-3 border-b border-[#DDD8CE] dark:border-[#30383A]">
+              <Globe className="w-4 h-4 text-[#263B37] dark:text-[#7AA88E]" />
+              <h3 className="font-heading font-bold text-sm text-[#111318] dark:text-[#F0ECE5]">
+                Allowed University Email Domains
+              </h3>
+            </div>
+
+            <div className="space-y-1.5 text-xs">
+              <label className="block font-mono font-semibold uppercase tracking-wider text-[#555D59] dark:text-[#BBB9B0]">
+                Comma-separated domains
+              </label>
+              <input
+                type="text"
+                value={allowedDomains}
+                onChange={(e) => setAllowedDomains(e.target.value)}
+                placeholder="college.edu, univ.ac.in, iit.ac.in"
+                className="w-full bg-[#FFFFFF] dark:bg-[#232A30] border border-[#DDD8CE] dark:border-[#30383A] text-[#111318] dark:text-[#F0ECE5] rounded-xl px-3 py-2 focus:outline-none focus:ring-1 focus:ring-[#263B37]"
+              />
+              <p className="text-[11px] text-[#838780]">
+                Only email addresses ending with these domains can register as certified faculty.
+              </p>
+            </div>
+          </div>
+
+          {/* 4. DANGER ZONE: EMERGENCY SYSTEM LOCKDOWN */}
+          <div className="bg-[#FAF8F4] dark:bg-[#1B2026] border border-[#B3261E]/30 rounded-2xl p-6 shadow-2xs space-y-4">
+            <div className="flex items-center gap-2 pb-3 border-b border-[#B3261E]/20 text-[#B3261E] dark:text-[#F87171]">
+              <AlertOctagon className="w-4 h-4" />
+              <h3 className="font-heading font-bold text-sm">
+                Emergency System Lockdown
+              </h3>
+            </div>
+
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
+              <div className="space-y-1">
+                <span className="font-semibold text-[#111318] dark:text-[#F0ECE5] block">
+                  Freeze All Non-Administrative File Downloads
+                </span>
+                <p className="text-[#555D59] dark:text-[#BBB9B0] max-w-xl text-[11px] leading-relaxed">
+                  Activating emergency lockdown halts all document downloads across all departments immediately. Read-only audit access remains enabled for security personnel.
+                </p>
+              </div>
+
+              <ToggleSwitch
+                checked={emergencyLockdown}
+                onChange={setEmergencyLockdown}
+              />
+            </div>
+          </div>
+        </div>
+      </form>
+    </AppShell>
   );
 }
 

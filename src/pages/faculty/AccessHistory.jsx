@@ -11,7 +11,7 @@ import {
   ArrowRight,
   Clock
 } from 'lucide-react';
-import { Sidebar } from '../../components/Sidebar.jsx';
+import { AppShell } from '../../components/layout/AppShell.jsx';
 import { RiskScoreGauge } from '../../components/common/RiskScoreGauge.jsx';
 import { ShapDrawer } from '../../components/common/ShapDrawer.jsx';
 
@@ -136,10 +136,8 @@ export function FacultyAccessHistoryPage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#F0ECE5] dark:bg-[#111318] text-[#111318] dark:text-[#F0ECE5] transition-colors">
-      <Sidebar role="faculty" />
-
-      <main className="flex-1 p-6 sm:p-10 max-w-6xl overflow-y-auto t-page-enter">
+    <AppShell role="faculty" title="Access History" breadcrumbs={['Access History']}>
+      <div className="space-y-6">
         {/* Header with Export */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
           <div>
@@ -298,7 +296,7 @@ export function FacultyAccessHistoryPage() {
             </table>
           </div>
         </div>
-      </main>
+      </div>
 
       {/* Slide-in SHAP Drawer */}
       <ShapDrawer
@@ -306,7 +304,7 @@ export function FacultyAccessHistoryPage() {
         onClose={() => setIsDrawerOpen(false)}
         event={selectedEvent}
       />
-    </div>
+    </AppShell>
   );
 }
 

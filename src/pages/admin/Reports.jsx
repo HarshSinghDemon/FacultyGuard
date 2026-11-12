@@ -18,7 +18,7 @@ import {
   ArrowUpRight,
   ArrowDownRight
 } from 'lucide-react';
-import { Sidebar } from '../../components/Sidebar.jsx';
+import { AppShell } from '../../components/layout/AppShell.jsx';
 import { apiClient } from '../../shared/api/client.js';
 
 export function AdminReportsPage() {
@@ -84,11 +84,8 @@ export function AdminReportsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F0ECE5] dark:bg-[#111318] text-[#111318] dark:text-[#F0ECE5] flex flex-row transition-colors">
-      <Sidebar role="admin" />
-
-      <main className="flex-1 min-w-0 p-6 md:p-10 lg:p-12 overflow-y-auto t-page-enter">
-        <div className="max-w-6xl mx-auto space-y-6">
+    <AppShell role="admin" title="Weekly Reports" breadcrumbs={['Weekly Reports']}>
+      <div className="space-y-6">
           
           {/* HEADER & CONTROLS */}
           <header className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-6 border-b border-[#DDD8CE] dark:border-[#30383A]">
@@ -334,9 +331,8 @@ export function AdminReportsPage() {
 
           </div>
 
-        </div>
-      </main>
-    </div>
+      </div>
+    </AppShell>
   );
 }
 

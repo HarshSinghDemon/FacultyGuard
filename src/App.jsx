@@ -12,7 +12,7 @@ import { AuthProvider } from './context/AuthContext.jsx';
 import { ThemeProvider } from './context/ThemeContext.jsx';
 import { Toast } from './components/common/Toast.jsx';
 import { GsapPageTransition } from './components/common/GsapPageTransition.jsx';
-import WordsPreloader from './components/WordsPreloader.jsx';
+// Preloader removed for clean enterprise SaaS load
 import { ProtectedRoute } from './components/ProtectedRoute.jsx';
 
 // Public & Auth Pages
@@ -44,9 +44,7 @@ import { AdminSettingsPage } from './pages/admin/Settings.jsx';
 
 export default function App() {
   return (
-    <>
-      <WordsPreloader />
-      <ThemeProvider>
+    <ThemeProvider>
         <AuthProvider>
           <BrowserRouter>
             <GsapPageTransition>
@@ -191,6 +189,5 @@ export default function App() {
         </BrowserRouter>
       </AuthProvider>
     </ThemeProvider>
-    </>
   );
 }

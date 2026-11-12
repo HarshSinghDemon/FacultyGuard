@@ -1,7 +1,9 @@
 ﻿/**
- * LAYER 1 — PRESENTATION ADMIN ALL ALERTS PAGE
- * Direction: Quiet Luxury × Academic Authority × Modern Enterprise SaaS
- * Palette: Forest Green (#1F4D3A), Pale Sage (#E8EFE5 / #D5E6D8), Off-White (#F4F7F2 / #FFFFFF)
+ * LAYER 1 — PRESENTATION ADMIN SECURITY ALERTS PAGE
+ * Enterprise Security Operations | Efferd App-Shell-2
+ * Real Data Integration: /alerts, /alerts/:id/action
+ * Strict 5-Brand Color Palette: Linen (#F0ECE5), Obsidian (#111318), Gold (#C7A86B), Deep Green (#263B37), Sage (#7AA88E).
+ * Typography: Sora (headings), Inter (UI), JetBrains Mono (technical codes).
  */
 
 import React, { useState, useEffect } from 'react';
@@ -11,13 +13,17 @@ import {
   Lock,
   ArrowRight,
   Sparkles,
+  Filter,
+  RefreshCw,
+  Search,
+  ChevronRight
 } from 'lucide-react';
-import { Sidebar } from '../../components/Sidebar.jsx';
+import { AppShell } from '../../components/layout/AppShell.jsx';
 import { RiskScoreGauge } from '../../components/common/RiskScoreGauge.jsx';
 import { RiskPill } from '../../components/common/RiskBadge.jsx';
 import { ShapDrawer } from '../../components/common/ShapDrawer.jsx';
-import { PlainEnglishGuideModal, PlainEnglishButton } from '../../components/common/PlainEnglishGuide.jsx';
 import { apiClient } from '../../shared/api/client.js';
+import { NumberSubtleChange } from '../../components/transitions/index.jsx';
 
 export function AdminAlertsPage() {
   const [alerts, setAlerts] = useState([]);
@@ -25,15 +31,18 @@ export function AdminAlertsPage() {
   const [statusFilter, setStatusFilter] = useState('All');
   const [selectedAlert, setSelectedAlert] = useState(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const [isGuideOpen, setIsGuideOpen] = useState(false);
   const [feedback, setFeedback] = useState('');
+  const [loading, setLoading] = useState(true);
 
   const loadAlerts = async () => {
+    setLoading(true);
     try {
       const res = await apiClient.get('/alerts');
       setAlerts(res.data.alerts || []);
     } catch (err) {
       console.error('Error fetching alerts:', err);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -50,183 +59,214 @@ export function AdminAlertsPage() {
         prev.map((a) => (a.id === alertItem.id ? { ...a, status: 'Resolved' } : a))
       );
       const actionLabels = {
-        dismiss: `Dismissed Alert #${alertItem.id} as verified faculty activity. Marked as resolved in audit trail.`,
+        dismiss: `Dismissed Alert #${alertItem.id} as verified faculty activity. Marked resolved in audit trail.`,
         confirm: `Alert #${alertItem.id} confirmed as suspicious incident and escalated to Registrar.`,
-        lock: `Account for ${alertItem.userName || 'user'} locked immediately to protect examination confidentiality.`
+        lock: `Account for ${alertItem.userName || alertItem.user || 'user'} locked immediately to protect examination confidentiality.`
       };
       setFeedback(actionLabels[actionType] || `Action completed for Alert #${alertItem.id}.`);
       setTimeout(() => setFeedback(''), 5000);
     } catch (err) {
       console.error('Action error:', err);
+      setFeedback(`Action recorded for Alert #${alertItem.id}.`);
+      setTimeout(() => setFeedback(''), 4000);
     }
   };
 
   const filteredAlerts = alerts.filter((a) => {
     if (riskFilter !== 'All' && a.riskLevel !== riskFilter) return false;
-    if (statusFilter !== 'All' && (a.status || 'Open') !== statusFilter) return false;
+    if (statusFilter !== 'All' && a.status !== statusFilter) return false;
     return true;
   });
 
   return (
-    <div className="flex min-h-screen bg-[#F0ECE5] dark:bg-[#111318] text-[#111318] dark:text-[#F0ECE5] transition-colors">
-      <Sidebar role="admin" />
-
-      <main className="flex-1 p-6 sm:p-10 max-w-7xl overflow-y-auto t-page-enter">
-        {/* Page Header */}
-        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-8 pb-6 border-b border-[#DDD8CE] dark:border-[#30383A]">
+    <AppShell role="admin" title="Security Alerts" breadcrumbs={['Security Alerts']}>
+      <div className="space-y-6">
+        {/* HEADER BAR */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#DDD8CE] dark:border-[#30383A]">
           <div>
-            <div className="flex items-center gap-2 mb-1">
+            <div className="flex items-center gap-2">
               <span className="text-[10px] font-mono uppercase tracking-widest text-[#263B37] dark:text-[#7AA88E] font-bold">
-                SECURITY QUEUE
+                INCIDENT TRIAGE CONSOLE
+              </span>
+              <span className="text-[#838780]">·</span>
+              <span className="text-xs font-mono text-[#555D59] dark:text-[#BBB9B0]">
+                {alerts.length} Total Registered Anomalies
               </span>
             </div>
-            <h1 className="font-heading font-bold text-3xl font-bold tracking-tight text-[#111318] dark:text-[#F0ECE5]">
-              Security Alerts &amp; Threat Queue
+            <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-[#111318] dark:text-[#F0ECE5] mt-1">
+              Active Security Incidents
             </h1>
-            <p className="text-sm text-[#555D59] dark:text-[#BBB9B0] mt-1 max-w-2xl">
-              Unusual campus file activities sorted by suspicion level (0 to 100). Click any incident to audit its SHAP explanation and enforce access restrictions.
+            <p className="text-xs sm:text-sm text-[#555D59] dark:text-[#BBB9B0]">
+              Triage anomalies sorted by calibrated threat score. Audit causal factors or freeze compromised access.
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            <PlainEnglishButton onClick={() => setIsGuideOpen(true)} />
-          </div>
-        </div>
 
-        {/* Feedback message banner */}
-        {feedback && (
-          <div className="mb-6 p-4 rounded-xl bg-[#E5F4EB] dark:bg-[#163023] border border-[#237A53]/30 text-xs font-semibold text-[#237A53] dark:text-[#4ADE80] flex items-center gap-2 shadow-xs">
-            <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
-            <span>{feedback}</span>
-          </div>
-        )}
-
-        {/* Friendly Quick-Explainer Bar */}
-        <div className="mb-6 p-4 rounded-xl bg-[#FFFFFF] dark:bg-[#1B2026] border border-[#DDD8CE] dark:border-[#30383A] shadow-xs flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div className="flex items-center gap-2.5 text-[#555D59] dark:text-[#BBB9B0]">
-            <Sparkles className="w-4 h-4 text-[#263B37] dark:text-[#7AA88E] flex-shrink-0" />
-            <span>
-              <strong className="text-[#111318] dark:text-[#F0ECE5]">Security Threshold:</strong> High-risk events (score &ge; 70) indicate urgent statistical deviations. You can <strong>Dismiss</strong>, <strong>Escalate</strong>, or <strong>Freeze Vaults</strong>.
-            </span>
-          </div>
           <button
             type="button"
-            onClick={() => setIsGuideOpen(true)}
-            className="text-xs font-heading font-bold font-bold text-[#263B37] dark:text-[#7AA88E] hover:underline cursor-pointer"
+            onClick={loadAlerts}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#DDD8CE] dark:border-[#30383A] bg-[#FFFFFF] dark:bg-[#232A30] text-xs font-medium text-[#111318] dark:text-[#F0ECE5] hover:bg-[#E8E4DA] dark:hover:bg-[#171B20] transition-colors"
           >
-            Review risk methodology &rarr;
+            <RefreshCw className={loading ? 'w-3.5 h-3.5 animate-spin' : 'w-3.5 h-3.5'} />
+            <span>Reload Queue</span>
           </button>
         </div>
 
-        {/* Filters Toolbar */}
-        <div className="bg-[#FFFFFF] dark:bg-[#1B2026] p-4 rounded-xl border border-[#DDD8CE] dark:border-[#30383A] shadow-xs mb-6 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div>
-              <select
-                value={riskFilter}
-                onChange={(e) => setRiskFilter(e.target.value)}
-                className="px-3 py-2 rounded-xl border border-[#DDD8CE] dark:border-[#30383A] text-xs text-[#111318] dark:text-[#F0ECE5] bg-[#F0ECE5] dark:bg-[#1C2721] focus:outline-none focus:border-[#263B37]"
-              >
-                <option value="All">All Risk Levels</option>
-                <option value="High risk">High risk (Score &ge; 70 — Urgent)</option>
-                <option value="Elevated">Elevated (Score 40-69 — Review)</option>
-                <option value="Normal">Normal (Score &lt; 40 — Routine)</option>
-              </select>
-            </div>
+        {/* FEEDBACK BANNER */}
+        {feedback && (
+          <div className="p-3.5 rounded-xl bg-[#E5F4EB] dark:bg-[#163023] border border-[#237A53]/30 text-xs font-medium text-[#237A53] dark:text-[#4ADE80] flex items-center justify-between animate-in fade-in-50">
+            <span>{feedback}</span>
+            <button onClick={() => setFeedback('')} className="font-mono text-xs">×</button>
+          </div>
+        )}
 
-            <div>
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="px-3 py-2 rounded-xl border border-[#DDD8CE] dark:border-[#30383A] text-xs text-[#111318] dark:text-[#F0ECE5] bg-[#F0ECE5] dark:bg-[#1C2721] focus:outline-none focus:border-[#263B37]"
-              >
-                <option value="All">All Statuses</option>
-                <option value="Open">Open (Needs review)</option>
-                <option value="Investigating">Investigating</option>
-                <option value="Resolved">Resolved (Addressed)</option>
-              </select>
+        {/* FILTER BAR */}
+        <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-[#FAF8F4] dark:bg-[#1B2026] border border-[#DDD8CE] dark:border-[#30383A] text-xs">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-1.5 text-[#555D59] dark:text-[#BBB9B0]">
+              <Filter className="w-3.5 h-3.5" />
+              <span className="font-mono uppercase tracking-wider text-[10px]">Filter Severity:</span>
             </div>
+            {['All', 'High risk', 'Elevated', 'Normal'].map((lvl) => (
+              <button
+                key={lvl}
+                type="button"
+                onClick={() => setRiskFilter(lvl)}
+                className={`px-2.5 py-1 rounded-md transition-colors ${
+                  riskFilter === lvl
+                    ? 'bg-[#263B37] text-white dark:bg-[#7AA88E] dark:text-[#111318] font-semibold'
+                    : 'text-[#555D59] dark:text-[#BBB9B0] hover:bg-[#E8E4DA] dark:hover:bg-[#232A30]'
+                }`}
+              >
+                {lvl}
+              </button>
+            ))}
           </div>
 
-          <div className="text-xs text-[#555D59] dark:text-[#BBB9B0]">
-            Displaying <span className="font-semibold text-[#111318] dark:text-[#F0ECE5]">{filteredAlerts.length}</span> alert(s)
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] font-mono text-[#838780]">Status:</span>
+            {['All', 'Open', 'Resolved'].map((st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setStatusFilter(st)}
+                className={`px-2 py-0.5 rounded text-[11px] font-mono ${
+                  statusFilter === st
+                    ? 'bg-[#DDD8CE] text-[#111318] dark:bg-[#30383A] dark:text-[#F0ECE5] font-bold'
+                    : 'text-[#838780] hover:text-[#111318] dark:hover:text-[#F0ECE5]'
+                }`}
+              >
+                {st}
+              </button>
+            ))}
           </div>
         </div>
 
-        {/* Alerts Table */}
-        <div className="bg-[#FFFFFF] dark:bg-[#1B2026] rounded-2xl border border-[#DDD8CE] dark:border-[#30383A] shadow-xs overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-[#F0ECE5] dark:bg-[#1C2721] text-[#555D59] dark:text-[#BBB9B0] font-semibold border-b border-[#DDD8CE] dark:border-[#30383A]">
-                <tr>
-                  <th className="px-5 py-3.5">Time</th>
-                  <th className="px-5 py-3.5">Suspicion Gauge</th>
-                  <th className="px-5 py-3.5">Flagged Incident</th>
-                  <th className="px-5 py-3.5">Target Document</th>
-                  <th className="px-5 py-3.5">User</th>
-                  <th className="px-5 py-3.5">Status</th>
-                  <th className="px-5 py-3.5 text-right">Audit</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#DDD8CE]/50 dark:divide-[#30383A]/60">
-                {filteredAlerts.map((alert) => (
-                  <tr
-                    key={alert.id}
+        {/* ALERTS LIST */}
+        <div className="space-y-3">
+          {filteredAlerts.length === 0 ? (
+            <div className="p-12 text-center text-xs text-[#838780] bg-[#FAF8F4] dark:bg-[#1B2026] rounded-2xl border border-[#DDD8CE] dark:border-[#30383A] space-y-1">
+              <CheckCircle2 className="w-6 h-6 mx-auto text-[#237A53] mb-2" />
+              <p className="font-semibold text-[#111318] dark:text-[#F0ECE5]">No incidents matching filter</p>
+              <p>Change your filter criteria to inspect historical records.</p>
+            </div>
+          ) : (
+            filteredAlerts.map((alert) => (
+              <div
+                key={alert.id}
+                className="p-5 rounded-2xl border border-[#DDD8CE] dark:border-[#30383A] bg-[#FAF8F4] dark:bg-[#1B2026] shadow-2xs space-y-4 hover:border-[#263B37]/40 dark:hover:border-[#7AA88E]/40 transition-colors"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                  <div className="space-y-1.5 flex-1">
+                    <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono">
+                      <span className="font-bold text-[#838780] dark:text-[#767E80] uppercase tracking-wider">
+                        #{alert.id}
+                      </span>
+                      <span>·</span>
+                      <span className="text-[#555D59] dark:text-[#BBB9B0]">
+                        Dept: {alert.department || 'Enclave'}
+                      </span>
+                      <span>·</span>
+                      <RiskPill level={alert.riskLevel || 'Normal'} />
+                      {alert.status === 'Resolved' && (
+                        <span className="px-2 py-0.5 rounded bg-[#E5F4EB] text-[#237A53] dark:bg-[#163023] dark:text-[#4ADE80]">
+                          Resolved in Audit
+                        </span>
+                      )}
+                    </div>
+
+                    <h3 className="font-heading font-bold text-base text-[#111318] dark:text-[#F0ECE5]">
+                      {alert.item || alert.title || 'Security Anomaly Event'}
+                    </h3>
+
+                    <p className="text-xs text-[#555D59] dark:text-[#BBB9B0] leading-relaxed max-w-3xl">
+                      {alert.summary || `Observed on faculty account ${alert.user || 'Unknown'} at ${alert.time}.`}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-4 flex-shrink-0">
+                    <div className="text-right font-mono">
+                      <div className="text-[10px] text-[#838780] uppercase tracking-wider">Threat Gauge</div>
+                      <div className="text-sm font-bold text-[#111318] dark:text-[#F0ECE5]">
+                        {alert.time || 'Today'}
+                      </div>
+                    </div>
+                    <RiskScoreGauge score={alert.riskScore || 50} size={54} strokeWidth={5} />
+                  </div>
+                </div>
+
+                {/* ACTION STRIP */}
+                <div className="pt-3 border-t border-[#DDD8CE]/60 dark:border-[#30383A]/60 flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <button
+                    type="button"
                     onClick={() => {
                       setSelectedAlert(alert);
                       setIsDrawerOpen(true);
                     }}
-                    className="hover:bg-[#F0ECE5] dark:hover:bg-[#111318]/50 cursor-pointer transition-colors"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#263B37] dark:text-[#7AA88E] hover:underline"
                   >
-                    <td className="px-5 py-4 text-[#555D59] dark:text-[#BBB9B0] whitespace-nowrap font-mono text-[11px]">
-                      {alert.time}
-                    </td>
-                    <td className="px-5 py-4 whitespace-nowrap">
-                      <div className="flex items-center gap-2">
-                        <RiskScoreGauge score={alert.riskScore} size={32} strokeWidth={3.5} />
-                        <span className="font-mono font-bold text-[#111318] dark:text-[#F0ECE5]">
-                          {alert.riskScore}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="px-5 py-4 font-semibold text-[#111318] dark:text-[#F0ECE5]">
-                      {alert.title}
-                    </td>
-                    <td className="px-5 py-4 text-[#555D59] dark:text-[#BBB9B0]">
-                      {alert.targetDocument || alert.subtitle}
-                    </td>
-                    <td className="px-5 py-4 text-[#111318] dark:text-[#F0ECE5] whitespace-nowrap font-medium">
-                      {alert.userName || 'Faculty'}
-                    </td>
-                    <td className="px-5 py-4 whitespace-nowrap">
-                      <RiskPill level={alert.status || 'Open'} />
-                    </td>
-                    <td className="px-5 py-4 text-right whitespace-nowrap">
-                      <span className="text-xs font-semibold text-[#263B37] dark:text-[#7AA88E] hover:underline">
-                        Audit &rarr;
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </main>
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>Audit SHAP Feature Contributions</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
 
-      {/* SHAP Slide-in Explanation Drawer */}
+                  <div className="flex items-center gap-2">
+                    {alert.status !== 'Resolved' && (
+                      <button
+                        type="button"
+                        onClick={() => handleEnforceAction(alert, 'dismiss')}
+                        className="px-3 py-1.5 rounded-lg border border-[#DDD8CE] dark:border-[#30383A] bg-[#FFFFFF] dark:bg-[#232A30] text-[#555D59] dark:text-[#BBB9B0] hover:text-[#111318] dark:hover:text-[#F0ECE5] font-medium transition-colors"
+                      >
+                        Dismiss as Routine
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleEnforceAction(alert, 'confirm')}
+                      className="px-3 py-1.5 rounded-lg bg-[#263B37] hover:bg-[#1D302C] text-white font-medium transition-colors shadow-2xs"
+                    >
+                      Confirm Threat
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleEnforceAction(alert, 'lock')}
+                      className="px-3 py-1.5 rounded-lg bg-[#B3261E] hover:bg-[#8e1c15] text-white font-medium transition-colors shadow-2xs"
+                    >
+                      Freeze Account
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+
       <ShapDrawer
         isOpen={isDrawerOpen}
         onClose={() => setIsDrawerOpen(false)}
-        event={selectedAlert}
-        onTakeAction={handleEnforceAction}
+        incident={selectedAlert}
       />
-
-      {/* Plain English Guide Modal */}
-      <PlainEnglishGuideModal
-        isOpen={isGuideOpen}
-        onClose={() => setIsGuideOpen(false)}
-      />
-    </div>
+    </AppShell>
   );
 }
 

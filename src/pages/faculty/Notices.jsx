@@ -12,7 +12,7 @@ import {
   CheckCircle2,
   ShieldAlert
 } from 'lucide-react';
-import { Sidebar } from '../../components/Sidebar.jsx';
+import { AppShell } from '../../components/layout/AppShell.jsx';
 import { apiClient } from '../../shared/api/client.js';
 
 export function FacultyNoticesPage() {
@@ -84,10 +84,8 @@ export function FacultyNoticesPage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#F0ECE5] dark:bg-[#111318] text-[#111318] dark:text-[#F0ECE5] transition-colors">
-      <Sidebar role="faculty" />
-
-      <main className="flex-1 p-6 sm:p-10 max-w-5xl overflow-y-auto t-page-enter">
+    <AppShell role="faculty" title="Security Notices" breadcrumbs={['Security Notices']}>
+      <div className="space-y-6">
         <div className="mb-8">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E8E4DA] dark:bg-[#1B2026] text-[#111318] dark:text-[#F0ECE5] text-[10px] font-bold uppercase tracking-wider mb-2 border border-[#DDD8CE] dark:border-[#30383A]">
             <Bell className="w-3.5 h-3.5 text-[#263B37] dark:text-[#7AA88E]" />
@@ -210,8 +208,8 @@ export function FacultyNoticesPage() {
             </div>
           ))}
         </div>
-      </main>
-    </div>
+      </div>
+    </AppShell>
   );
 }
 
