@@ -1,20 +1,9 @@
 ﻿/**
- * LAYER 1 — PRESENTATION SLIDE-IN SHAP EXPLANATION DRAWER
- * Palette: Deep Wine (#590907), Warm Sand (#C7A86B), Muted Sage (#7AA88E), Warm Ivory (#F0ECE5)
+ * ACTIVITY DETAIL DRAWER — Theme C
  */
 
 import React, { useState } from 'react';
-import {
-  X,
-  ShieldAlert,
-  CheckCircle2,
-  Lock,
-  ArrowRight,
-  AlertTriangle,
-  HelpCircle,
-  Sparkles,
-  Info
-} from 'lucide-react';
+import { X, CheckCircle2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ShapChart } from './ShapChart.jsx';
 import { RiskScoreGauge } from './RiskScoreGauge.jsx';
@@ -33,30 +22,29 @@ export function ShapDrawer({ isOpen, onClose, event, onTakeAction }) {
     setTimeout(() => {
       setActionDone(null);
       onClose();
-    }, 1200);
+    }, 1000);
   };
 
-  const score = event.riskScore || event.risk || 85;
+  const score = event.riskScore ?? event.risk ?? 0;
   const isHighRisk = score >= 70;
   const isElevated = score >= 40 && score < 70;
 
-  const humanScoreInterpretation = isHighRisk
-    ? "High Risk: This activity is highly unusual and may indicate assessment leak or credential compromise."
+  const plainVerdict = isHighRisk
+    ? 'Needs attention: this activity looks very different from usual department habits and should be reviewed.'
     : isElevated
-    ? "Elevated: Atypical activity deviating from standard department hours or typical transfer volume."
-    : "Normal: Regular academic workflow within standard baseline parameters.";
+    ? 'Unusual pattern: slightly higher volume or an unfamiliar time or device.'
+    : 'Normal activity: consistent with everyday academic access.';
 
   return (
     <AnimatePresence>
       {isOpen && (
         <div className="fixed inset-0 z-50 overflow-hidden">
-          {/* Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-[#111318]/50 backdrop-blur-xs transition-opacity"
+            className="fixed inset-0 bg-[#353528]/35 backdrop-blur-xs"
           />
 
           <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
@@ -64,90 +52,82 @@ export function ShapDrawer({ isOpen, onClose, event, onTakeAction }) {
               initial={{ x: '100%' }}
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
-              transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-              className="w-screen max-w-md bg-[#FFFCF7] dark:bg-[#1B2026] border-l border-[#DED8CF] dark:border-[#30383A] shadow-2xl flex flex-col justify-between"
+              transition={{ type: 'spring', damping: 32, stiffness: 320 }}
+              className="w-screen max-w-md bg-[#FFFCF6] border-l border-[#E5DDD0] shadow-xl flex flex-col justify-between"
             >
-              {/* Header */}
-              <div className="p-6 border-b border-[#DED8CF] dark:border-[#30383A] flex items-start justify-between bg-[#F0ECE5] dark:bg-[#423933]">
+              <div className="p-6 border-b border-[#E5DDD0] flex items-start justify-between bg-[#F9F6EF]">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <RiskPill level={event.riskLevel || (isHighRisk ? 'High risk' : isElevated ? 'Elevated' : 'Normal')} />
-                    <span className="text-[11px] text-[#555D59] dark:text-[#C5B8AA] font-mono">
-                      Event #{event.id || 'EV-4402'}
+                    <RiskPill level={event.riskLevel || (isHighRisk ? 'Needs attention' : isElevated ? 'Unusual' : 'Normal')} />
+                    <span className="text-[11px] text-[#928A79] font-mono">
+                      #{event.id || 'EVT'}
                     </span>
                   </div>
-                  <h3 className="font-heading font-bold text-xl font-bold text-[#111318] dark:text-[#F5EDE3] pt-1">
-                    Risk Breakdown
+                  <h3 className="font-editorial text-2xl font-medium text-[#353528] pt-1">
+                    Activity breakdown
                   </h3>
                 </div>
                 <button
+                  type="button"
                   onClick={onClose}
-                  className="p-1.5 rounded-lg text-[#555D59] hover:text-[#111318] dark:hover:text-[#F5EDE3] hover:bg-[#C7A86B]/30 transition-colors cursor-pointer"
+                  aria-label="Close details"
+                  className="p-1.5 rounded-lg text-[#716F5C] hover:text-[#353528] hover:bg-[#E9EBDD] transition-colors cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
-              {/* Scrollable Content */}
-              <div className="p-6 space-y-6 overflow-y-auto flex-1">
-                {/* Score & Event Summary Card */}
-                <div className="p-4 rounded-xl bg-[#F0ECE5] dark:bg-[#423933] border border-[#DED8CF] dark:border-[#30383A] flex items-center gap-4">
-                  <RiskScoreGauge score={score} size={64} />
+              <div className="p-6 space-y-5 overflow-y-auto flex-1">
+                <div className="p-4 rounded-xl bg-[#F9F6EF] border border-[#E5DDD0] flex items-center gap-4">
+                  <RiskScoreGauge score={score} size={60} />
                   <div className="min-w-0 flex-1">
-                    <div className="text-sm font-semibold text-[#111318] dark:text-[#F5EDE3] truncate">
-                      {event.title || event.document || event.item || 'Examination file access'}
+                    <div className="text-sm font-semibold text-[#353528] truncate">
+                      {event.title || event.document || event.item || 'Document access'}
                     </div>
-                    <div className="text-xs text-[#555D59] dark:text-[#C5B8AA] mt-0.5">
-                      {event.user || event.actor || 'Campus User'} · {event.time || 'Today'}
+                    <div className="text-xs text-[#716F5C] mt-0.5">
+                      {event.user || event.actor || 'Faculty member'} · {event.time || 'Recent'}
                     </div>
                   </div>
                 </div>
 
-                {/* Score Interpretation */}
-                <div className="text-xs leading-relaxed text-[#555D59] dark:text-[#C5B8AA] bg-[#C7A86B]/20 dark:bg-[#C7A86B]/10 p-3.5 rounded-xl border border-[#C7A86B]/60">
-                  <span className="font-semibold text-[#111318] dark:text-[#F5EDE3]">Verdict: </span>
-                  {humanScoreInterpretation}
+                <div className="text-xs leading-relaxed text-[#716F5C] bg-[#F6EAD8]/60 p-3.5 rounded-xl border border-[#E8D2B5]">
+                  <span className="font-semibold text-[#353528]">Summary: </span>
+                  {event.summary || plainVerdict}
                 </div>
 
-                {/* SHAP Visual Feature Breakdown */}
-                <ShapChart
-                  features={event.shapFeatures || [
-                    { label: 'Unusual access frequency', weight: 0.38, direction: 'positive' },
-                    { label: 'Cross-department permission request', weight: 0.22, direction: 'positive' },
-                    { label: 'Verified faculty workstation', weight: -0.15, direction: 'negative' },
-                  ]}
-                />
+                {Array.isArray(event.shapFeatures) && event.shapFeatures.length > 0 && (
+                  <ShapChart features={event.shapFeatures} />
+                )}
               </div>
 
-              {/* Footer Actions */}
-              <div className="p-6 border-t border-[#DED8CF] dark:border-[#30383A] bg-[#F0ECE5] dark:bg-[#423933] space-y-2">
+              <div className="p-6 border-t border-[#E5DDD0] bg-[#F9F6EF]">
                 {actionDone ? (
-                  <div className="p-3 rounded-xl bg-[#F0F4EF] text-[#334632] border border-[#CCD7CA] text-xs font-semibold flex items-center justify-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-[#5D735C]" />
-                    <span>Action Recorded in Institutional Audit Log</span>
+                  <div className="p-3 rounded-xl bg-[#E9EBDD] text-[#445B3C] border border-[#68744E]/25 text-xs font-semibold flex items-center justify-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-[#68744E]" />
+                    <span>Recorded in audit log</span>
                   </div>
                 ) : (
                   <div className="grid grid-cols-3 gap-2">
                     <button
                       type="button"
                       onClick={() => handleAction('dismiss')}
-                      className="py-2.5 px-3 rounded-xl border border-[#DED8CF] dark:border-[#30383A] bg-[#FFFCF7] dark:bg-[#1B2026] text-xs font-semibold text-[#111318] dark:text-[#F5EDE3] hover:bg-[#C7A86B]/30 cursor-pointer transition-colors"
+                      className="py-2.5 px-3 rounded-xl border border-[#E5DDD0] bg-[#FFFCF6] text-xs font-medium text-[#353528] hover:bg-[#E9EBDD] cursor-pointer transition-colors"
                     >
-                      Dismiss
+                      Looks fine
                     </button>
                     <button
                       type="button"
                       onClick={() => handleAction('confirm')}
-                      className="py-2.5 px-3 rounded-xl bg-[#C7A86B] text-xs font-semibold text-[#111318] hover:bg-[#DEC4A3] cursor-pointer transition-colors"
+                      className="py-2.5 px-3 rounded-xl bg-[#E8D2B5] text-xs font-semibold text-[#353528] hover:bg-[#DEC29E] cursor-pointer transition-colors"
                     >
-                      Escalate
+                      Flag review
                     </button>
                     <button
                       type="button"
                       onClick={() => handleAction('lock')}
-                      className="py-2.5 px-3 rounded-xl bg-[#590907] text-xs font-semibold text-[#FFFCF7] hover:bg-[#430605] dark:bg-[#7E1815] cursor-pointer transition-colors"
+                      className="py-2.5 px-3 rounded-xl bg-[#C96A4B] text-xs font-semibold text-white hover:bg-[#B45A3D] cursor-pointer transition-colors"
                     >
-                      Lock Vault
+                      Protect account
                     </button>
                   </div>
                 )}

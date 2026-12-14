@@ -5,6 +5,7 @@
 
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+import '@designcodeio/threeui/style.css';
 import App from './App.jsx';
 import './index.css';
 

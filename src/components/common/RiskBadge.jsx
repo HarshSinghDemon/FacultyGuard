@@ -1,68 +1,47 @@
 ﻿/**
- * LAYER 1 — PRESENTATION RISK BADGE & MARKS
- * Priority 3 Palette:
- * High Risk: #E85D3F on #FDF1EE (Dark: #F87171 on #3E1E1B)
- * Elevated: #B47228 on #FEF7EE (Dark: #FBBF24 on #3A2E19)
- * Low / Normal: #487A5B on #EDF5F0 (Dark: #86EFAC on #1B3526)
- * Sage: #9CAF88
+ * RISK & STATUS BADGES — Theme C (Warm Editorial — Olive, Sand & Terracotta)
  */
 
 import React from 'react';
 
 export function RiskMark({ type = 'normal', label = '', className = '' }) {
   const glyphs = {
-    normal: (
-      <span className="inline-block w-2 h-2 rounded-full bg-[#9CAF88]" />
-    ),
-    elevated: (
-      <span className="inline-block w-2 h-2 rounded-full bg-[#B47228] dark:bg-[#FBBF24]" />
-    ),
-    high: (
-      <span className="inline-block w-2 h-2 rounded-xs bg-[#E85D3F] dark:bg-[#F87171]" />
-    ),
-    resolved: (
-      <span className="inline-block w-2 h-2 rounded-full border border-[#7D8678]" />
-    ),
-    active: (
-      <span className="inline-block w-2 h-2 rounded-full bg-[#9CAF88]" />
-    ),
-    locked: (
-      <span className="inline-block w-2 h-2 rounded-full bg-[#E85D3F] dark:bg-[#F87171]" />
-    ),
+    normal: <span className="inline-block w-2 h-2 rounded-full bg-[#68744E]" />,
+    elevated: <span className="inline-block w-2 h-2 rounded-full bg-[#B47228]" />,
+    high: <span className="inline-block w-2 h-2 rounded-xs bg-[#C96A4B]" />,
+    resolved: <span className="inline-block w-2 h-2 rounded-full border border-[#928A79]" />,
+    active: <span className="inline-block w-2 h-2 rounded-full bg-[#68744E]" />,
+    locked: <span className="inline-block w-2 h-2 rounded-full bg-[#C96A4B]" />,
   };
 
   return (
-    <span className={`inline-flex items-center gap-1.5 text-xs text-[#242922] dark:text-[#F7F5EF] whitespace-nowrap select-none ${className}`}>
+    <span className={`inline-flex items-center gap-1.5 text-xs text-[#353528] whitespace-nowrap select-none ${className}`}>
       {glyphs[type] || glyphs.normal}
       {label && <span className="font-medium">{label}</span>}
     </span>
   );
 }
 
-export function RiskPill({ level = 'Normal', count, className = '' }) {
+export function RiskPill({ level = 'Normal', count = undefined, className = '' }) {
   const norm = (level || '').toLowerCase();
 
-  let styles =
-    'bg-[#EDF5F0] text-[#487A5B] border border-[#9CAF88]/30 dark:bg-[#1B3526] dark:text-[#86EFAC] dark:border-[#9CAF88]/40';
-  let dotColor = 'bg-[#9CAF88]';
+  let styles = 'bg-[#E9EBDD] text-[#445B3C] border border-[#68744E]/25';
+  let dotColor = 'bg-[#68744E]';
 
-  if (norm.includes('high') || norm === 'high risk') {
-    styles =
-      'bg-[#FDF1EE] text-[#E85D3F] border border-[#E85D3F]/30 dark:bg-[#3E1E1B] dark:text-[#F87171] dark:border-[#E85D3F]/40';
-    dotColor = 'bg-[#E85D3F] dark:bg-[#F87171]';
-  } else if (norm.includes('elevated') || norm.includes('medium')) {
-    styles =
-      'bg-[#FEF7EE] text-[#B47228] border border-[#B47228]/30 dark:bg-[#3A2E19] dark:text-[#FBBF24] dark:border-[#B47228]/40';
-    dotColor = 'bg-[#B47228] dark:bg-[#FBBF24]';
+  if (norm.includes('high') || norm.includes('attention') || norm.includes('urgent')) {
+    styles = 'bg-[#FAEBE6] text-[#A84E32] border border-[#C96A4B]/30';
+    dotColor = 'bg-[#C96A4B]';
+  } else if (norm.includes('elevated') || norm.includes('medium') || norm.includes('unusual')) {
+    styles = 'bg-[#F6EAD8] text-[#8F5B1B] border border-[#D4A66A]/35';
+    dotColor = 'bg-[#B47228]';
   } else if (norm.includes('info') || norm.includes('routine')) {
-    styles =
-      'bg-[#EFF6F9] text-[#3B6C7E] border border-[#3B6C7E]/30 dark:bg-[#1A313C] dark:text-[#7DD3FC] dark:border-[#3B6C7E]/40';
-    dotColor = 'bg-[#3B6C7E] dark:bg-[#7DD3FC]';
+    styles = 'bg-[#F9F6EF] text-[#716F5C] border border-[#E5DDD0]';
+    dotColor = 'bg-[#928A79]';
   }
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold ${styles} ${className}`}
+      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium ${styles} ${className}`}
     >
       <span className={`w-1.5 h-1.5 rounded-full ${dotColor}`} />
       <span>{level}</span>
@@ -76,18 +55,14 @@ export function RiskPill({ level = 'Normal', count, className = '' }) {
 export function CategoryBadge({ category = 'Other', className = '' }) {
   const norm = (category || '').toLowerCase();
 
-  let styles =
-    'bg-[#E9EDE4] text-[#242922] border border-[#DDE2D7] dark:bg-[#272E26] dark:text-[#F7F5EF] dark:border-[#424A40]';
+  let styles = 'bg-[#F9F6EF] text-[#353528] border border-[#E5DDD0]';
 
   if (norm.includes('exam')) {
-    styles =
-      'bg-[#FDF1EE] text-[#E85D3F] border border-[#E85D3F]/30 dark:bg-[#3E1E1B] dark:text-[#F87171] dark:border-[#E85D3F]/40';
+    styles = 'bg-[#FAEBE6] text-[#A84E32] border border-[#C96A4B]/25';
   } else if (norm.includes('research')) {
-    styles =
-      'bg-[#EFF6F9] text-[#3B6C7E] border border-[#3B6C7E]/30 dark:bg-[#1A313C] dark:text-[#7DD3FC] dark:border-[#3B6C7E]/40';
+    styles = 'bg-[#F6EAD8] text-[#7A5424] border border-[#E8D2B5]';
   } else if (norm.includes('manual') || norm.includes('lab')) {
-    styles =
-      'bg-[#EDF5F0] text-[#487A5B] border border-[#9CAF88]/30 dark:bg-[#1B3526] dark:text-[#86EFAC] dark:border-[#9CAF88]/40';
+    styles = 'bg-[#E9EBDD] text-[#445B3C] border border-[#68744E]/25';
   }
 
   return (
@@ -99,7 +74,7 @@ export function CategoryBadge({ category = 'Other', className = '' }) {
   );
 }
 
-export function RiskBadge({ score = 0, level = 'normal', size = 'default' }) {
+export function RiskBadge({ level = 'Normal' }) {
   return <RiskPill level={level} />;
 }
 

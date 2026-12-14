@@ -1,154 +1,118 @@
 /**
- * @efferd/hero-2 — Institutional Academic Security Hero Section
- * Soft Botanical Enterprise · Sage × Warm Ivory × Tomato
- * Left: Understated eyebrow, editorial headline, short copy, tomato primary CTA, quiet secondary
- * Right: Soft sage field with real, compact document security vault preview
+ * @efferd/hero-2 — Warm Editorial Hero Section (Theme C)
+ * Palette: Warm background (#F6F1E8), Card (#FFFCF6), Pale olive (#E9EBDD),
+ * Olive (#68744E), Sand (#E8D2B5), Terracotta (#C96A4B), Charcoal (#353528).
  */
 
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ShieldCheck, ArrowRight, Lock, FileText, CheckCircle2, Eye, ShieldAlert } from 'lucide-react';
+import { ArrowRight, FolderLock, Lock, Eye, CheckCircle2 } from 'lucide-react';
+import { DecorIcon } from '../common/DecorIcon.jsx';
 
 export function EfferdHero() {
   return (
-    <section className="relative w-full max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-8 sm:pb-14">
-      <div className="relative border border-[#DFE4D9] dark:border-[#454D42] rounded-3xl bg-[#FFFFFF] dark:bg-[#30382F] p-6 sm:p-10 lg:p-12 shadow-xs overflow-hidden">
-        
-        {/* Subtle decorative grid/field accent */}
-        <div className="absolute -right-20 -top-20 w-80 h-80 rounded-full bg-[#EEF1E9]/60 dark:bg-[#282F26]/60 blur-2xl pointer-events-none" />
+    <section className="relative w-full max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-8 sm:pb-12">
+      <div className="relative border border-[#E5DDD0] rounded-3xl bg-[#FFFCF6] p-6 sm:p-10 lg:p-14 shadow-2xs overflow-visible">
+        <DecorIcon position="top-left" />
+        <DecorIcon position="top-right" />
+        <DecorIcon position="bottom-left" />
+        <DecorIcon position="bottom-right" />
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           {/* LEFT: EDITORIAL COMPOSITION */}
           <div className="lg:col-span-7 space-y-6">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#EEF1E9] dark:bg-[#282F26] text-[#536052] dark:text-[#D1D6CA] text-[11px] font-medium border border-[#DFE4D9] dark:border-[#454D42]">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#9CAF88]" />
-              <span className="uppercase tracking-wider font-semibold text-[10px]">ACADEMIC DOCUMENT VAULT</span>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#E9EBDD] text-[#445B3C] text-xs font-medium border border-[#68744E]/20">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#C96A4B]" />
+              <span>Academic Document Security</span>
             </div>
 
-            <h1 className="font-serif text-3xl sm:text-4xl lg:text-[3.25rem] font-bold tracking-tight text-[#242922] dark:text-[#F7F5EF] leading-[1.12]">
-              Protect what matters in academia
+            <h1 className="font-editorial text-4xl sm:text-5xl lg:text-[3.35rem] font-medium tracking-tight text-[#353528] leading-[1.1]">
+              Academic security, without the complexity.
             </h1>
 
-            <p className="text-base sm:text-lg text-[#536052] dark:text-[#D1D6CA] leading-relaxed max-w-xl font-normal">
-              Secure academic documents, understand access activity and keep institutional research protected — in one place.
+            <p className="text-base sm:text-lg text-[#716F5C] leading-relaxed max-w-xl">
+              Organize academic documents, understand who accesses them and protect institutional research — all from one simple workspace.
             </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-2">
-              {/* PRIMARY CTA: TOMATO RED */}
+            <div className="flex flex-wrap items-center gap-3 pt-1">
               <a
                 href="#platform"
-                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#E85D3F] hover:bg-[#CF5037] text-white font-semibold text-xs shadow-xs transition-all hover:translate-y-[-1px] cursor-pointer"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#68744E] hover:bg-[#56603F] text-white font-semibold text-sm shadow-2xs transition-colors"
               >
                 <span>Explore Faculty Guard</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <ArrowRight className="w-4 h-4" />
               </a>
 
-              {/* SECONDARY CTA: PALE SAGE / OFF-WHITE */}
               <Link
                 to="/login"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-[#DFE4D9] dark:border-[#454D42] bg-[#EEF1E9] dark:bg-[#282F26] text-[#242922] dark:text-[#F7F5EF] font-medium text-xs hover:bg-[#DFE4D9] dark:hover:bg-[#344033] transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-[#E5DDD0] bg-[#F9F6EF] text-[#353528] font-medium text-sm hover:bg-[#E8D2B5]/35 transition-colors"
               >
                 <span>Sign In</span>
               </Link>
             </div>
-
-            <div className="pt-4 border-t border-[#DFE4D9] dark:border-[#454D42] flex flex-wrap items-center gap-6 text-[11px] text-[#838A7E] dark:text-[#8E9888]">
-              <div className="flex items-center gap-1.5">
-                <Lock className="w-3.5 h-3.5 text-[#9CAF88]" />
-                <span>AES-256 vault encryption</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-[#9CAF88]" />
-                <span>Explainable SHAP telemetry</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#9CAF88]" />
-                <span>WebAuthn passkey ready</span>
-              </div>
-            </div>
           </div>
 
-          {/* RIGHT: REAL COMPACT INTERFACE PREVIEW ON SOFT SAGE FIELD */}
+          {/* RIGHT: CALM OLIVE WORKSPACE ARCHITECTURE CARD */}
           <div className="lg:col-span-5">
-            <div className="rounded-2xl border border-[#DFE4D9] dark:border-[#454D42] bg-[#EEF1E9] dark:bg-[#282F26] p-4 sm:p-5 shadow-xs space-y-3">
-              <div className="flex items-center justify-between pb-3 border-b border-[#DFE4D9] dark:border-[#454D42]">
+            <div className="rounded-2xl border border-[#D4C8B6] bg-[#E9EBDD] p-5 sm:p-6 space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-[#D4C8B6]/70">
                 <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-[#9CAF88]" />
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-[#242922] dark:text-[#F7F5EF]">
-                    Departmental Vault
+                  <FolderLock className="w-4 h-4 text-[#68744E]" />
+                  <span className="text-xs font-semibold text-[#353528]">
+                    Department Workspace
                   </span>
                 </div>
-                <span className="text-[10px] text-[#536052] dark:text-[#D1D6CA]">
-                  Physics · 6 files guarded
+                <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-[#FFFCF6] text-[#445B3C] border border-[#E5DDD0]">
+                  Private Storage
                 </span>
               </div>
 
-              {/* Real Academic Document Items */}
-              <div className="space-y-2.5 text-xs">
-                <div className="p-3 rounded-xl border border-[#DFE4D9] dark:border-[#454D42] bg-[#FFFFFF] dark:bg-[#30382F] flex items-center justify-between shadow-2xs">
-                  <div className="flex items-center gap-2.5 min-w-0 pr-2">
-                    <FileText className="w-4 h-4 text-[#9CAF88] flex-shrink-0" />
-                    <div className="truncate">
-                      <div className="font-semibold text-[#242922] dark:text-[#F7F5EF] truncate">
-                        Physics Sem 3 paper.pdf
-                      </div>
-                      <div className="text-[10px] text-[#838A7E] dark:text-[#8E9888]">
-                        Exam Draft · SHA-256 Verified
-                      </div>
-                    </div>
+              <div className="space-y-2.5">
+                <div className="p-3.5 rounded-xl bg-[#FFFCF6] border border-[#E5DDD0] flex items-start gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-[#E9EBDD] text-[#68744E] flex items-center justify-center flex-shrink-0">
+                    <Lock className="w-4 h-4" />
                   </div>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-[#FCE9E7] text-[#E85D3F] border border-[#E85D3F]/20 flex-shrink-0">
-                    0.91 High
-                  </span>
+                  <div className="space-y-0.5">
+                    <div className="text-xs font-semibold text-[#353528]">
+                      Departmental Isolation
+                    </div>
+                    <p className="text-xs text-[#716F5C]">
+                      Files stay within their department unless shared explicitly.
+                    </p>
+                  </div>
                 </div>
 
-                <div className="p-3 rounded-xl border border-[#DFE4D9] dark:border-[#454D42] bg-[#FFFFFF] dark:bg-[#30382F] flex items-center justify-between shadow-2xs">
-                  <div className="flex items-center gap-2.5 min-w-0 pr-2">
-                    <FileText className="w-4 h-4 text-[#9CAF88] flex-shrink-0" />
-                    <div className="truncate">
-                      <div className="font-semibold text-[#242922] dark:text-[#F7F5EF] truncate">
-                        Thin film study draft.pdf
-                      </div>
-                      <div className="text-[10px] text-[#838A7E] dark:text-[#8E9888]">
-                        Research · Faculty Access Only
-                      </div>
-                    </div>
+                <div className="p-3.5 rounded-xl bg-[#FFFCF6] border border-[#E5DDD0] flex items-start gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-[#F6EAD8] text-[#8F5B1B] flex items-center justify-center flex-shrink-0">
+                    <Eye className="w-4 h-4" />
                   </div>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-[#FEF3C7] text-[#D97706] border border-[#D97706]/20 flex-shrink-0">
-                    0.58 Med
-                  </span>
+                  <div className="space-y-0.5">
+                    <div className="text-xs font-semibold text-[#353528]">
+                      Clear Access Records
+                    </div>
+                    <p className="text-xs text-[#716F5C]">
+                      See who opened or downloaded a file in plain language.
+                    </p>
+                  </div>
                 </div>
 
-                <div className="p-3 rounded-xl border border-[#DFE4D9] dark:border-[#454D42] bg-[#FFFFFF] dark:bg-[#30382F] flex items-center justify-between shadow-2xs">
-                  <div className="flex items-center gap-2.5 min-w-0 pr-2">
-                    <FileText className="w-4 h-4 text-[#9CAF88] flex-shrink-0" />
-                    <div className="truncate">
-                      <div className="font-semibold text-[#242922] dark:text-[#F7F5EF] truncate">
-                        Sem 2 question bank.xlsx
-                      </div>
-                      <div className="text-[10px] text-[#838A7E] dark:text-[#8E9888]">
-                        Teaching · Encrypted at Rest
-                      </div>
-                    </div>
+                <div className="p-3.5 rounded-xl bg-[#FFFCF6] border border-[#E5DDD0] flex items-start gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-[#FAEBE6] text-[#C96A4B] flex items-center justify-center flex-shrink-0">
+                    <CheckCircle2 className="w-4 h-4" />
                   </div>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-[#E5F4EB] text-[#2D6A4F] border border-[#2D6A4F]/20 flex-shrink-0">
-                    0.09 Safe
-                  </span>
+                  <div className="space-y-0.5">
+                    <div className="text-xs font-semibold text-[#353528]">
+                      Actionable Notices
+                    </div>
+                    <p className="text-xs text-[#716F5C]">
+                      Simple alerts when unusual downloads or new sign-ins happen.
+                    </p>
+                  </div>
                 </div>
-              </div>
-
-              {/* Lower summary status */}
-              <div className="pt-2 flex items-center justify-between text-[11px] text-[#536052] dark:text-[#D1D6CA]">
-                <span className="flex items-center gap-1.5">
-                  <Eye className="w-3.5 h-3.5 text-[#9CAF88]" />
-                  <span>Real-time access surveillance</span>
-                </span>
-                <span className="font-mono text-[10px] text-[#838A7E]">99.9% uptime</span>
               </div>
             </div>
           </div>
         </div>
-
       </div>
     </section>
   );

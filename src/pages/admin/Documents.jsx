@@ -1,578 +1,453 @@
 ﻿/**
- * LAYER 1 — PRESENTATION ADMIN ALL DOCUMENTS PAGE
- * Primary Visual Reference: Light Academic Theme (#F4F7F2, #FFFFFF, #E8EFE5, #1F4D3A)
- * Features:
- * - Full Institutional Repository Oversight across all departments
- * - Category & Folder Management for Administrators
- * - Real-time Search & Filter by Department, Category, Folder, Format, and Quarantine State
- * - Emergency Cryptographic Quarantine & Key Revocation Controls
- * - Force Re-encryption Action
+ * ADMINISTRATOR DOCUMENTS & ORGANIZATION — Theme C (Warm Editorial)
+ * Real Supabase-backed inventory with department/category/status filtering,
+ * private signed-URL preview/download, category & folder creation, and quarantine controls.
  */
 
-import React, { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
-  FolderOpen,
   FileText,
-  ShieldAlert,
-  ShieldCheck,
-  Ban,
-  CheckCircle2,
-  Filter,
-  Search,
-  Lock,
-  Layers,
-  Archive,
-  Plus,
-  RefreshCw,
-  Folder,
+  FolderPlus,
   Tag,
+  Lock,
+  Unlock,
+  Download,
+  ExternalLink,
   X,
-  Building2
+  CheckCircle2,
+  AlertCircle,
 } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell.jsx';
-import { InputClearWithDissolve } from '../../components/transitions/index.jsx';
-import { CategoryBadge, RiskMark, RiskPill } from '../../components/common/RiskBadge.jsx';
-import { Button } from '../../components/common/Button.jsx';
+import { SupabaseStatusBanner } from '../../components/common/SupabaseStatusBanner.jsx';
+import { CategoryBadge } from '../../components/common/RiskBadge.jsx';
+import { InputClearWithDissolve, ShimmerText, Tooltip } from '../../components/transitions/index.jsx';
+import {
+  DocumentSearchIllustration,
+} from '../../components/threeui/OriginalIllustrations.tsx';
+import { DocumentVaultLayers } from '../../components/threeui/DocumentVaultLayers.tsx';
 import { apiClient } from '../../shared/api/client.js';
 
 export function AdminDocumentsPage() {
   const [documents, setDocuments] = useState([]);
-  const [categories, setCategories] = useState([]);
-  const [folders, setFolders] = useState([]);
+  const [metadata, setMetadata] = useState({ departments: [], categories: [], folders: [] });
+  const [supabaseStatus, setSupabaseStatus] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // Filters
-  const [selectedDept, setSelectedDept] = useState('All');
-  const [selectedCategory, setSelectedCategory] = useState('All');
-  const [selectedFolder, setSelectedFolder] = useState('All');
-  const [selectedFormat, setSelectedFormat] = useState('All');
-  const [selectedStatus, setSelectedStatus] = useState('All');
-  const [searchTerm, setSearchTerm] = useState('');
-  const [feedback, setFeedback] = useState('');
+  const [search, setSearch] = useState('');
+  const [deptFilter, setDeptFilter] = useState('ALL');
+  const [statusFilter, setStatusFilter] = useState('ALL');
 
-  // Modals for Category and Folder Management
-  const [showCategoryModal, setShowCategoryModal] = useState(false);
-  const [showFolderModal, setShowFolderModal] = useState(false);
-  const [newCatName, setNewCatName] = useState('');
-  const [newCatDesc, setNewCatDesc] = useState('');
-  const [newFolderName, setNewFolderName] = useState('');
-  const [newFolderDept, setNewFolderDept] = useState('Physics');
-  const [newFolderCat, setNewFolderCat] = useState('Exam paper');
+  const [modalMode, setModalMode] = useState(null); // 'category' | 'folder' | null
+  const [formState, setFormState] = useState({ name: '', description: '', department: '', category: '' });
+  const [saving, setSaving] = useState(false);
+  const [feedback, setFeedback] = useState(null);
 
-  const navigate = useNavigate();
-
-  const loadAll = async () => {
+  const loadDocuments = async () => {
     setLoading(true);
     try {
-      const [docsRes, catRes, foldRes] = await Promise.all([
-        apiClient.get('/admin/documents'),
-        apiClient.get('/documents/categories'),
-        apiClient.get('/documents/folders')
-      ]);
-      setDocuments(docsRes.data?.documents || []);
-      setCategories(catRes.data?.categories || []);
-      setFolders(foldRes.data?.folders || []);
-    } catch (err) {
-      console.error('Error fetching admin docs:', err);
+      const res = await apiClient.get('/admin/documents');
+      setDocuments(res.data?.documents || []);
+      setMetadata(res.data?.metadata || { departments: [], categories: [], folders: [] });
+      if (res.data?.storageUnavailable && res.data?.supabaseStatus) {
+        setSupabaseStatus(res.data.supabaseStatus);
+      } else {
+        setSupabaseStatus(null);
+      }
+    } catch {
+      setFeedback({ type: 'error', text: 'Failed to load institutional documents.' });
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadAll();
+    loadDocuments();
   }, []);
 
-  const departments = ['All', 'Physics', 'English', 'Chemistry', 'Mathematics', 'Computer Science', 'Registrar office'];
-  const formats = ['All', 'PDF', 'DOCX', 'XLSX'];
-
-  const handleToggleQuarantine = async (docId, currentStatus) => {
-    const newStatus = currentStatus === 'quarantined' ? 'active' : 'quarantined';
-    try {
-      await apiClient.patch(`/admin/documents/${docId}/quarantine`, { status: newStatus });
-      setDocuments((prev) =>
-        prev.map((d) => (d.id === docId ? { ...d, status: newStatus } : d))
-      );
-      setFeedback(
-        newStatus === 'quarantined'
-          ? 'Document placed under cryptographic quarantine. Decryption keys revoked.'
-          : 'Document released from quarantine and restored to authorized access.'
-      );
-      setTimeout(() => setFeedback(''), 4000);
-    } catch (err) {
-      console.error('Error updating quarantine:', err);
-    }
-  };
-
-  const handleReEncrypt = async (docId) => {
-    try {
-      await apiClient.post(`/admin/documents/${docId}/re-encrypt`);
-      setFeedback('Re-encryption complete. SHA-256 integrity seal refreshed.');
-      setTimeout(() => setFeedback(''), 4000);
-      loadAll();
-    } catch (err) {
-      console.error('Error re-encrypting:', err);
-    }
-  };
-
-  const handleCreateCategory = async (e) => {
-    e.preventDefault();
-    if (!newCatName.trim()) return;
-    try {
-      await apiClient.post('/documents/categories', {
-        name: newCatName.trim(),
-        description: newCatDesc.trim()
-      });
-      setShowCategoryModal(false);
-      setNewCatName('');
-      setNewCatDesc('');
-      loadAll();
-    } catch (err) {
-      console.error('Error creating category:', err);
-    }
-  };
-
-  const handleCreateFolder = async (e) => {
-    e.preventDefault();
-    if (!newFolderName.trim()) return;
-    try {
-      await apiClient.post('/documents/folders', {
-        name: newFolderName.trim(),
-        department: newFolderDept,
-        category: newFolderCat
-      });
-      setShowFolderModal(false);
-      setNewFolderName('');
-      loadAll();
-    } catch (err) {
-      console.error('Error creating folder:', err);
-    }
-  };
-
-  const filteredDocs = useMemo(() => {
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
     return documents.filter((doc) => {
-      if (selectedDept !== 'All' && doc.department !== selectedDept) return false;
-      if (selectedCategory !== 'All' && doc.category !== selectedCategory) return false;
-      if (selectedFolder !== 'All' && doc.folder !== selectedFolder) return false;
-      if (selectedFormat !== 'All' && (doc.fileFormat || '').toUpperCase() !== selectedFormat) return false;
-      if (selectedStatus !== 'All' && (doc.status || 'active') !== selectedStatus) return false;
-      if (searchTerm) {
-        const q = searchTerm.toLowerCase();
-        const matches =
-          doc.title.toLowerCase().includes(q) ||
-          (doc.description && doc.description.toLowerCase().includes(q)) ||
-          doc.ownerName.toLowerCase().includes(q) ||
-          (doc.checksum && doc.checksum.toLowerCase().includes(q));
-        if (!matches) return false;
+      if (deptFilter !== 'ALL' && doc.department !== deptFilter) return false;
+      if (statusFilter !== 'ALL' && doc.status !== statusFilter) return false;
+      if (q) {
+        const hay = `${doc.title || ''} ${doc.department || ''} ${doc.ownerName || ''} ${doc.category || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [documents, selectedDept, selectedCategory, selectedFolder, selectedFormat, selectedStatus, searchTerm]);
+  }, [documents, search, deptFilter, statusFilter]);
+
+  const handleOpenSignedUrl = async (doc, download = false) => {
+    setFeedback(null);
+    try {
+      const res = await apiClient.get(`/documents/${doc.id}/signed-url${download ? '?download=1' : ''}`);
+      if (res.data?.signedUrl) {
+        window.open(res.data.signedUrl, '_blank', 'noopener,noreferrer');
+      }
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        text: err.response?.data?.message || 'Unable to open file link.',
+      });
+    }
+  };
+
+  const handleToggleQuarantine = async (doc) => {
+    const nextStatus = doc.status === 'Quarantined' ? 'Active' : 'Quarantined';
+    setFeedback(null);
+    try {
+      await apiClient.patch(`/admin/documents/${doc.id}/quarantine`, { status: nextStatus });
+      setFeedback({
+        type: 'success',
+        text: nextStatus === 'Quarantined' ? `Restricted access to "${doc.title}".` : `Restored access to "${doc.title}".`,
+      });
+      await loadDocuments();
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        text: err.response?.data?.message || 'Could not update file status.',
+      });
+    }
+  };
+
+  const handleCreateMeta = async (e) => {
+    e.preventDefault();
+    if (!formState.name.trim()) return;
+    setSaving(true);
+    setFeedback(null);
+    try {
+      if (modalMode === 'category') {
+        await apiClient.post('/documents/categories', {
+          name: formState.name.trim(),
+          description: formState.description.trim(),
+        });
+        setFeedback({ type: 'success', text: `Category "${formState.name.trim()}" created.` });
+      } else {
+        await apiClient.post('/documents/folders', {
+          name: formState.name.trim(),
+          department: formState.department || metadata.departments?.[0] || 'General',
+          category: formState.category || 'General',
+        });
+        setFeedback({ type: 'success', text: `Folder "${formState.name.trim()}" created.` });
+      }
+      setModalMode(null);
+      setFormState({ name: '', description: '', department: '', category: '' });
+      await loadDocuments();
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        text: err.response?.data?.message || 'Failed to save organization item.',
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const departmentsList = Array.from(
+    new Set([
+      ...(metadata.departments || []),
+      ...documents.map((d) => d.department).filter(Boolean),
+    ])
+  ).sort();
 
   return (
-    <AppShell role="admin" title="Vault Storage" breadcrumbs={['Vault Storage']}>
+    <AppShell role="admin" title="Documents" breadcrumbs={['Documents']}>
       <div className="space-y-6">
-        {/* HEADER SECTION */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#DDD8CE] dark:border-[#30383A]">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-[#E5DDD0]">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E8E4DA] dark:bg-[#1B2026] text-[#111318] dark:text-[#F0ECE5] text-[11px] font-bold uppercase tracking-wider mb-2 border border-[#DDD8CE] dark:border-[#30383A]">
-              <Archive className="w-3.5 h-3.5 text-[#263B37] dark:text-[#7AA88E]" />
-              <span>Campus Vault Oversight</span>
-            </div>
-            <h1 className="font-heading font-bold text-3xl sm:text-4xl font-bold tracking-tight text-[#111318] dark:text-[#F0ECE5]">
-              All Institutional Documents
+            <h1 className="font-editorial text-3xl sm:text-4xl font-medium text-[#353528]">
+              Document vault
             </h1>
-            <p className="text-sm text-[#555D59] dark:text-[#BBB9B0] mt-1">
-              Global repository inventory, cryptographic access states, and emergency quarantine enforcement.
+            <p className="text-sm text-[#716F5C] mt-1">
+              Manage categories, folders, and access restrictions across departments.
             </p>
           </div>
-
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="secondary"
-              onClick={() => setShowCategoryModal(true)}
-              className="text-xs px-3.5 py-2"
+            <button
+              type="button"
+              onClick={() => {
+                setFormState({ name: '', description: '', department: '', category: '' });
+                setModalMode('category');
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#E5DDD0] bg-[#FFFCF6] hover:bg-[#F9F6EF] text-xs font-medium text-[#353528] cursor-pointer"
             >
-              <Tag className="w-3.5 h-3.5 mr-1" />
-              <span>Manage Categories</span>
-            </Button>
-            <Button
-              variant="secondary"
-              onClick={() => setShowFolderModal(true)}
-              className="text-xs px-3.5 py-2"
+              <Tag className="w-3.5 h-3.5 text-[#68744E]" />
+              <span>New category</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setFormState({
+                  name: '',
+                  description: '',
+                  department: departmentsList[0] || '',
+                  category: metadata.categories?.[0] || 'General',
+                });
+                setModalMode('folder');
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#68744E] hover:bg-[#56603F] text-white text-xs font-semibold cursor-pointer"
             >
-              <Folder className="w-3.5 h-3.5 mr-1" />
-              <span>Manage Folders</span>
-            </Button>
+              <FolderPlus className="w-3.5 h-3.5" />
+              <span>New folder</span>
+            </button>
           </div>
         </div>
 
-        {/* FEEDBACK ALERT */}
+        <SupabaseStatusBanner status={supabaseStatus} onRetry={loadDocuments} />
+
         {feedback && (
-          <div className="p-3.5 rounded-xl bg-[#E5F4EB] dark:bg-[#163023] border border-[#237A53]/30 text-xs font-semibold text-[#237A53] dark:text-[#4ADE80] flex items-center gap-2.5 animate-fadeIn">
-            <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
-            <span>{feedback}</span>
+          <div
+            className={`p-3.5 rounded-xl border text-xs font-medium flex items-center gap-2 ${
+              feedback.type === 'success'
+                ? 'bg-[#E9EBDD] border-[#68744E]/25 text-[#445B3C]'
+                : 'bg-[#FAEBE6] border-[#C96A4B]/30 text-[#A84E32]'
+            }`}
+          >
+            {feedback.type === 'success' ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
+            <span>{feedback.text}</span>
           </div>
         )}
 
-        {/* SEARCH & FILTERS BAR */}
-        <div className="bg-[#FAF8F4] dark:bg-[#1B2026] p-5 rounded-2xl border border-[#DDD8CE] dark:border-[#30383A] shadow-xs space-y-4">
-          <InputClearWithDissolve
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Filter by title, keyword, checksum, or uploader across all university departments..."
-          />
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 pt-2 border-t border-[#DDD8CE]/60 dark:border-[#30383A]">
-            {/* Department */}
-            <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-[#838780] dark:text-[#767E80] mb-1">
-                Department
-              </label>
-              <select
-                value={selectedDept}
-                onChange={(e) => setSelectedDept(e.target.value)}
-                className="w-full px-2.5 py-1.5 rounded-lg border border-[#DDD8CE] dark:border-[#30383A] text-xs text-[#111318] dark:text-[#F0ECE5] bg-[#FFFFFF] dark:bg-[#1C2721] focus:outline-none focus:border-[#263B37] cursor-pointer"
-              >
-                {departments.map(d => (
-                  <option key={d} value={d}>{d}</option>
-                ))}
-              </select>
-            </div>
-
-            {/* Category */}
-            <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-[#838780] dark:text-[#767E80] mb-1">
-                Category
-              </label>
-              <select
-                value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value)}
-                className="w-full px-2.5 py-1.5 rounded-lg border border-[#DDD8CE] dark:border-[#30383A] text-xs text-[#111318] dark:text-[#F0ECE5] bg-[#FFFFFF] dark:bg-[#1C2721] focus:outline-none focus:border-[#263B37] cursor-pointer"
-              >
-                <option value="All">All Categories</option>
-                {categories.map(c => (
-                  <option key={c.id} value={c.name}>{c.name}</option>
-                ))}
-              </select>
-            </div>
-
-            {/* Folder */}
-            <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-[#838780] dark:text-[#767E80] mb-1">
-                Folder
-              </label>
-              <select
-                value={selectedFolder}
-                onChange={(e) => setSelectedFolder(e.target.value)}
-                className="w-full px-2.5 py-1.5 rounded-lg border border-[#DDD8CE] dark:border-[#30383A] text-xs text-[#111318] dark:text-[#F0ECE5] bg-[#FFFFFF] dark:bg-[#1C2721] focus:outline-none focus:border-[#263B37] cursor-pointer"
-              >
-                <option value="All">All Folders</option>
-                {folders.map(f => (
-                  <option key={f.id} value={f.name}>{f.name}</option>
-                ))}
-              </select>
-            </div>
-
-            {/* File Format */}
-            <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-[#838780] dark:text-[#767E80] mb-1">
-                Format
-              </label>
-              <select
-                value={selectedFormat}
-                onChange={(e) => setSelectedFormat(e.target.value)}
-                className="w-full px-2.5 py-1.5 rounded-lg border border-[#DDD8CE] dark:border-[#30383A] text-xs text-[#111318] dark:text-[#F0ECE5] bg-[#FFFFFF] dark:bg-[#1C2721] focus:outline-none focus:border-[#263B37] cursor-pointer"
-              >
-                {formats.map(fmt => (
-                  <option key={fmt} value={fmt}>{fmt}</option>
-                ))}
-              </select>
-            </div>
-
-            {/* Quarantine Status */}
-            <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-[#838780] dark:text-[#767E80] mb-1">
-                Vault Status
-              </label>
-              <select
-                value={selectedStatus}
-                onChange={(e) => setSelectedStatus(e.target.value)}
-                className="w-full px-2.5 py-1.5 rounded-lg border border-[#DDD8CE] dark:border-[#30383A] text-xs text-[#111318] dark:text-[#F0ECE5] bg-[#FFFFFF] dark:bg-[#1C2721] focus:outline-none focus:border-[#263B37] cursor-pointer"
-              >
-                <option value="All">All Statuses</option>
-                <option value="active">Active & Encrypted</option>
-                <option value="quarantined">Quarantined</option>
-                <option value="archived">Archived</option>
-              </select>
-            </div>
+        {/* FILTER TOOLBAR */}
+        <div className="bg-[#FFFCF6] border border-[#E5DDD0] rounded-2xl p-4 flex flex-col md:flex-row md:items-center gap-3">
+          <div className="flex-1">
+            <InputClearWithDissolve
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              onClear={() => setSearch('')}
+              placeholder="Search by document name, faculty owner, department, or category..."
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <select
+              value={deptFilter}
+              onChange={(e) => setDeptFilter(e.target.value)}
+              className="px-3 py-2 rounded-lg border border-[#E5DDD0] bg-[#FFFFFF] text-xs text-[#353528]"
+            >
+              <option value="ALL">All departments</option>
+              {departmentsList.map((d) => (
+                <option key={d} value={d}>{d}</option>
+              ))}
+            </select>
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="px-3 py-2 rounded-lg border border-[#E5DDD0] bg-[#FFFFFF] text-xs text-[#353528]"
+            >
+              <option value="ALL">All statuses</option>
+              <option value="Active">Active</option>
+              <option value="Quarantined">Restricted</option>
+            </select>
           </div>
         </div>
 
-        {/* DOCUMENTS TABLE */}
-        <div className="bg-[#FFFFFF] dark:bg-[#1B2026] rounded-2xl border border-[#DDD8CE] dark:border-[#30383A] shadow-xs overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-[#F0ECE5] dark:bg-[#1C2721] text-[#555D59] dark:text-[#BBB9B0] font-semibold border-b border-[#DDD8CE] dark:border-[#30383A] uppercase tracking-wider text-[11px]">
-                <tr>
-                  <th className="px-5 py-3.5">Document Title</th>
-                  <th className="px-5 py-3.5">Department</th>
-                  <th className="px-5 py-3.5">Category</th>
-                  <th className="px-5 py-3.5">Folder</th>
-                  <th className="px-5 py-3.5">Uploader</th>
-                  <th className="px-5 py-3.5">Status</th>
-                  <th className="px-5 py-3.5 text-right">Administrative Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#DDD8CE]/50 dark:divide-[#30383A]">
-                {filteredDocs.length === 0 ? (
-                  <tr>
-                    <td colSpan="7" className="px-5 py-12 text-center text-[#838780] dark:text-[#767E80]">
-                      No institutional documents matched your filters.
-                    </td>
+        {/* TABLE */}
+        <div className="bg-[#FFFCF6] border border-[#E5DDD0] rounded-2xl overflow-hidden">
+          {loading ? (
+            <div className="p-12 text-center text-xs">
+              <ShimmerText text="Loading institutional vault..." />
+            </div>
+          ) : filtered.length === 0 ? (
+            <div className="p-12 text-center space-y-3">
+              {documents.length === 0 ? (
+                <DocumentVaultLayers />
+              ) : (
+                <DocumentSearchIllustration />
+              )}
+              <div className="text-sm font-medium text-[#353528]">No matching documents</div>
+              <p className="text-xs text-[#716F5C]">
+                {documents.length === 0
+                  ? 'No files have been uploaded to private storage yet.'
+                  : 'Try clearing or adjusting your search filters.'}
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-[#E5DDD0] bg-[#F9F6EF] text-[11px] uppercase tracking-wider text-[#716F5C]">
+                    <th className="py-3 px-5 font-semibold">Document</th>
+                    <th className="py-3 px-4 font-semibold">Department</th>
+                    <th className="py-3 px-4 font-semibold">Owner</th>
+                    <th className="py-3 px-4 font-semibold">Category</th>
+                    <th className="py-3 px-4 font-semibold">Status</th>
+                    <th className="py-3 px-5 font-semibold text-right">Actions</th>
                   </tr>
-                ) : (
-                  filteredDocs.map((doc) => {
-                    const isQuarantined = doc.status === 'quarantined';
+                </thead>
+                <tbody className="divide-y divide-[#E5DDD0] text-sm">
+                  {filtered.map((doc) => {
+                    const isRestricted = doc.status === 'Quarantined';
                     return (
-                      <tr
-                        key={doc.id}
-                        className={`transition-colors ${
-                          isQuarantined
-                            ? 'bg-[#FCE9E7]/50 dark:bg-[#3A1A18]/50 hover:bg-[#FCE9E7]/70'
-                            : 'hover:bg-[#F0ECE5] dark:hover:bg-[#111318]/50'
-                        }`}
-                      >
-                        <td className="px-5 py-4 font-semibold text-[#111318] dark:text-[#F0ECE5] whitespace-nowrap">
+                      <tr key={doc.id} className="hover:bg-[#F9F6EF]/60 transition-colors">
+                        <td className="py-3.5 px-5">
                           <div className="flex items-center gap-2.5">
-                            <div className="p-1.5 rounded-lg bg-[#E8E4DA] dark:bg-[#232A30] text-[#263B37] dark:text-[#7AA88E]">
-                              <FileText className="w-4 h-4" />
-                            </div>
-                            <div>
-                              <div className="font-semibold">{doc.title}</div>
-                              <div className="text-[10px] text-[#838780] dark:text-[#767E80] font-mono">
-                                {doc.checksum ? doc.checksum.substring(0, 20) + '...' : 'AES-256'}
+                            <FileText className="w-4 h-4 text-[#68744E] flex-shrink-0" />
+                            <div className="min-w-0">
+                              <div className="font-medium text-[#353528] truncate max-w-[260px]">
+                                {doc.title}
+                              </div>
+                              <div className="text-[11px] text-[#928A79]">
+                                {doc.fileSize || '—'} · {doc.folder || 'Root'}
                               </div>
                             </div>
                           </div>
                         </td>
-                        <td className="px-5 py-4 text-[#555D59] dark:text-[#BBB9B0] whitespace-nowrap">
-                          <span className="inline-flex items-center gap-1 font-medium">
-                            <Building2 className="w-3.5 h-3.5 text-[#838780] dark:text-[#767E80]" />
-                            <span>{doc.department}</span>
+                        <td className="py-3.5 px-4 text-xs text-[#535346]">{doc.department || '—'}</td>
+                        <td className="py-3.5 px-4 text-xs text-[#535346]">{doc.ownerName || '—'}</td>
+                        <td className="py-3.5 px-4">
+                          <CategoryBadge category={doc.category || 'General'} />
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <span
+                            className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-medium ${
+                              isRestricted
+                                ? 'bg-[#FAEBE6] text-[#A84E32] border border-[#C96A4B]/30'
+                                : 'bg-[#E9EBDD] text-[#445B3C] border border-[#68744E]/25'
+                            }`}
+                          >
+                            {isRestricted ? 'Restricted' : 'Active'}
                           </span>
                         </td>
-                        <td className="px-5 py-4 whitespace-nowrap">
-                          <CategoryBadge category={doc.category} />
-                        </td>
-                        <td className="px-5 py-4 text-[#555D59] dark:text-[#BBB9B0] whitespace-nowrap">
-                          <span className="inline-flex items-center gap-1 text-[11px] font-medium">
-                            <Folder className="w-3.5 h-3.5 text-[#263B37] dark:text-[#7AA88E]" />
-                            <span>{doc.folder || 'Unassigned'}</span>
-                          </span>
-                        </td>
-                        <td className="px-5 py-4 text-[#555D59] dark:text-[#BBB9B0] whitespace-nowrap">
-                          {doc.ownerName}
-                        </td>
-                        <td className="px-5 py-4 whitespace-nowrap">
-                          {isQuarantined ? (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#FCE9E7] text-[#B3261E] dark:bg-[#3A1A18] dark:text-[#F87171] border border-[#B3261E]/30">
-                              <Ban className="w-3 h-3" />
-                              <span>Quarantined</span>
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#E5F4EB] text-[#237A53] dark:bg-[#163023] dark:text-[#4ADE80] border border-[#237A53]/30">
-                              <ShieldCheck className="w-3 h-3" />
-                              <span>Active</span>
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-5 py-4 text-right whitespace-nowrap">
-                          <div className="flex items-center justify-end gap-2">
+                        <td className="py-3.5 px-5">
+                          <div className="flex items-center justify-end gap-1.5">
+                            <Tooltip label="Open signed preview">
+                              <button
+                                type="button"
+                                onClick={() => handleOpenSignedUrl(doc, false)}
+                                aria-label="Open signed preview"
+                                className="p-1.5 rounded-lg border border-[#E5DDD0] bg-[#FFFFFF] hover:bg-[#F9F6EF] text-[#353528] cursor-pointer"
+                              >
+                                <ExternalLink className="w-3.5 h-3.5" />
+                              </button>
+                            </Tooltip>
+                            <Tooltip label="Download file">
+                              <button
+                                type="button"
+                                onClick={() => handleOpenSignedUrl(doc, true)}
+                                aria-label="Download file"
+                                className="p-1.5 rounded-lg border border-[#E5DDD0] bg-[#FFFFFF] hover:bg-[#F9F6EF] text-[#353528] cursor-pointer"
+                              >
+                                <Download className="w-3.5 h-3.5" />
+                              </button>
+                            </Tooltip>
                             <button
                               type="button"
-                              onClick={() => handleReEncrypt(doc.id)}
-                              title="Force Re-encryption"
-                              className="px-2.5 py-1 rounded-lg border border-[#DDD8CE] dark:border-[#30383A] bg-[#FFFFFF] dark:bg-[#1C2721] hover:bg-[#E8E4DA] dark:hover:bg-[#232A30] text-[11px] font-semibold text-[#555D59] dark:text-[#BBB9B0] transition-colors cursor-pointer inline-flex items-center gap-1"
-                            >
-                              <RefreshCw className="w-3 h-3" />
-                              <span>Re-seal</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleToggleQuarantine(doc.id, doc.status)}
-                              className={`px-3 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
-                                isQuarantined
-                                  ? 'bg-[#E5F4EB] hover:bg-[#DDD8CE] text-[#237A53] dark:bg-[#163023] dark:text-[#4ADE80]'
-                                  : 'bg-[#FCE9E7] hover:bg-[#F9D6D2] text-[#B3261E] dark:bg-[#3A1A18] dark:text-[#F87171]'
+                              onClick={() => handleToggleQuarantine(doc)}
+                              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer ${
+                                isRestricted
+                                  ? 'bg-[#E9EBDD] text-[#445B3C] hover:bg-[#DCE0CE]'
+                                  : 'bg-[#FAEBE6] text-[#A84E32] hover:bg-[#F5DDD5]'
                               }`}
                             >
-                              {isQuarantined ? 'Release' : 'Quarantine'}
+                              {isRestricted ? <Unlock className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
+                              <span>{isRestricted ? 'Restore' : 'Restrict'}</span>
                             </button>
                           </div>
                         </td>
                       </tr>
                     );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* MANAGE CATEGORIES MODAL */}
-        {showCategoryModal && (
-          <div className="fixed inset-0 z-50 bg-[#1C2B22]/55 dark:bg-[#000000]/70 backdrop-blur-xs flex items-center justify-center p-4">
-            <div className="bg-[#FFFFFF] dark:bg-[#1E2E24] rounded-2xl max-w-md w-full p-6 border border-[#D8E2D3] dark:border-[#2C4234] shadow-2xl space-y-5 animate-fadeIn">
-              <div className="flex items-center justify-between pb-3 border-b border-[#D8E2D3] dark:border-[#2C4234]">
-                <div className="flex items-center gap-2">
-                  <Tag className="w-5 h-5 text-[#1F4D3A] dark:text-[#D5E6D8]" />
-                  <h3 className="font-heading font-bold text-lg font-bold text-[#1C2B22] dark:text-[#F1F6F2]">
-                    Document Categories
-                  </h3>
-                </div>
-                <button onClick={() => setShowCategoryModal(false)} className="text-[#86948B] hover:text-[#1C2B22] cursor-pointer">
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              <div className="space-y-2 max-h-48 overflow-y-auto">
-                {categories.map(c => (
-                  <div key={c.id} className="p-2.5 rounded-xl bg-[#F4F7F2] dark:bg-[#17241C] border border-[#D8E2D3] dark:border-[#2C4234] flex items-center justify-between text-xs">
-                    <div>
-                      <div className="font-bold text-[#1C2B22] dark:text-[#F1F6F2]">{c.name}</div>
-                      <div className="text-[10px] text-[#86948B] dark:text-[#768D7F]">{c.description || 'No description'}</div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <form onSubmit={handleCreateCategory} className="pt-2 border-t border-[#D8E2D3] dark:border-[#2C4234] space-y-3 text-xs">
-                <div>
-                  <label className="block text-xs font-semibold text-[#1C2B22] dark:text-[#F1F6F2] mb-1">
-                    New Category Name
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={newCatName}
-                    onChange={(e) => setNewCatName(e.target.value)}
-                    placeholder="e.g. Committee Minutes"
-                    className="w-full px-3 py-2 rounded-xl border border-[#D8E2D3] dark:border-[#2C4234] text-xs text-[#1C2B22] dark:text-[#F1F6F2] bg-[#FFFFFF] dark:bg-[#17241C] focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-[#1C2B22] dark:text-[#F1F6F2] mb-1">
-                    Description
-                  </label>
-                  <input
-                    type="text"
-                    value={newCatDesc}
-                    onChange={(e) => setNewCatDesc(e.target.value)}
-                    placeholder="e.g. Official record of faculty board resolutions"
-                    className="w-full px-3 py-2 rounded-xl border border-[#D8E2D3] dark:border-[#2C4234] text-xs text-[#1C2B22] dark:text-[#F1F6F2] bg-[#FFFFFF] dark:bg-[#17241C] focus:outline-none"
-                  />
-                </div>
-                <div className="flex justify-end gap-2 pt-2">
-                  <Button variant="secondary" onClick={() => setShowCategoryModal(false)}>
-                    Close
-                  </Button>
-                  <Button variant="primary" type="submit">
-                    Add Category
-                  </Button>
-                </div>
-              </form>
+                  })}
+                </tbody>
+              </table>
             </div>
-          </div>
-        )}
+          )}
+        </div>
+      </div>
 
-        {/* MANAGE FOLDERS MODAL */}
-        {showFolderModal && (
-          <div className="fixed inset-0 z-50 bg-[#1C2B22]/55 dark:bg-[#000000]/70 backdrop-blur-xs flex items-center justify-center p-4">
-            <div className="bg-[#FFFFFF] dark:bg-[#1E2E24] rounded-2xl max-w-md w-full p-6 border border-[#D8E2D3] dark:border-[#2C4234] shadow-2xl space-y-5 animate-fadeIn">
-              <div className="flex items-center justify-between pb-3 border-b border-[#D8E2D3] dark:border-[#2C4234]">
-                <div className="flex items-center gap-2">
-                  <Folder className="w-5 h-5 text-[#1F4D3A] dark:text-[#D5E6D8]" />
-                  <h3 className="font-heading font-bold text-lg font-bold text-[#1C2B22] dark:text-[#F1F6F2]">
-                    Repository Folders
-                  </h3>
-                </div>
-                <button onClick={() => setShowFolderModal(false)} className="text-[#86948B] hover:text-[#1C2B22] cursor-pointer">
-                  <X className="w-5 h-5" />
-                </button>
+      {/* CATEGORY / FOLDER MODAL */}
+      {modalMode && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#353528]/35 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-2xl bg-[#FFFCF6] border border-[#E5DDD0] shadow-xl p-6 space-y-5">
+            <div className="flex items-center justify-between">
+              <h3 className="font-editorial text-2xl font-medium text-[#353528]">
+                {modalMode === 'category' ? 'Create category' : 'Create folder'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setModalMode(null)}
+                className="p-1 rounded-lg text-[#716F5C] hover:bg-[#F9F6EF] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateMeta} className="space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-[#353528] mb-1.5">
+                  {modalMode === 'category' ? 'Category name' : 'Folder name'}
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={formState.name}
+                  onChange={(e) => setFormState((prev) => ({ ...prev, name: e.target.value }))}
+                  placeholder={modalMode === 'category' ? 'e.g. Exam Papers' : 'e.g. Semester 1'}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5DDD0] bg-[#FFFFFF] text-sm text-[#353528] focus:outline-none focus:border-[#68744E]"
+                />
               </div>
 
-              <div className="space-y-2 max-h-48 overflow-y-auto">
-                {folders.map(f => (
-                  <div key={f.id} className="p-2.5 rounded-xl bg-[#F4F7F2] dark:bg-[#17241C] border border-[#D8E2D3] dark:border-[#2C4234] flex items-center justify-between text-xs">
-                    <div>
-                      <div className="font-bold text-[#1C2B22] dark:text-[#F1F6F2]">{f.name}</div>
-                      <div className="text-[10px] text-[#86948B] dark:text-[#768D7F]">{f.department} · {f.category}</div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <form onSubmit={handleCreateFolder} className="pt-2 border-t border-[#D8E2D3] dark:border-[#2C4234] space-y-3 text-xs">
+              {modalMode === 'category' ? (
                 <div>
-                  <label className="block text-xs font-semibold text-[#1C2B22] dark:text-[#F1F6F2] mb-1">
-                    New Folder Name
+                  <label className="block text-xs font-medium text-[#353528] mb-1.5">
+                    Short description (optional)
                   </label>
                   <input
                     type="text"
-                    required
-                    value={newFolderName}
-                    onChange={(e) => setNewFolderName(e.target.value)}
-                    placeholder="e.g. Master Rubrics 2026"
-                    className="w-full px-3 py-2 rounded-xl border border-[#D8E2D3] dark:border-[#2C4234] text-xs text-[#1C2B22] dark:text-[#F1F6F2] bg-[#FFFFFF] dark:bg-[#17241C] focus:outline-none"
+                    value={formState.description}
+                    onChange={(e) => setFormState((prev) => ({ ...prev, description: e.target.value }))}
+                    placeholder="Used to group confidential faculty files"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5DDD0] bg-[#FFFFFF] text-sm text-[#353528] focus:outline-none focus:border-[#68744E]"
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-2">
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-[#1C2B22] dark:text-[#F1F6F2] mb-1">
+                    <label className="block text-xs font-medium text-[#353528] mb-1.5">
                       Department
                     </label>
-                    <select
-                      value={newFolderDept}
-                      onChange={(e) => setNewFolderDept(e.target.value)}
-                      className="w-full px-2.5 py-1.5 rounded-lg border border-[#D8E2D3] dark:border-[#2C4234] text-xs text-[#1C2B22] dark:text-[#F1F6F2] bg-[#FFFFFF] dark:bg-[#17241C] focus:outline-none"
-                    >
-                      {departments.filter(d => d !== 'All').map(d => (
-                        <option key={d} value={d}>{d}</option>
-                      ))}
-                    </select>
+                    <input
+                      type="text"
+                      value={formState.department}
+                      onChange={(e) => setFormState((prev) => ({ ...prev, department: e.target.value }))}
+                      placeholder="e.g. Physics"
+                      className="w-full px-3 py-2 rounded-xl border border-[#E5DDD0] bg-[#FFFFFF] text-xs text-[#353528]"
+                    />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#1C2B22] dark:text-[#F1F6F2] mb-1">
+                    <label className="block text-xs font-medium text-[#353528] mb-1.5">
                       Category
                     </label>
-                    <select
-                      value={newFolderCat}
-                      onChange={(e) => setNewFolderCat(e.target.value)}
-                      className="w-full px-2.5 py-1.5 rounded-lg border border-[#D8E2D3] dark:border-[#2C4234] text-xs text-[#1C2B22] dark:text-[#F1F6F2] bg-[#FFFFFF] dark:bg-[#17241C] focus:outline-none"
-                    >
-                      {categories.map(c => (
-                        <option key={c.id} value={c.name}>{c.name}</option>
-                      ))}
-                    </select>
+                    <input
+                      type="text"
+                      value={formState.category}
+                      onChange={(e) => setFormState((prev) => ({ ...prev, category: e.target.value }))}
+                      placeholder="e.g. General"
+                      className="w-full px-3 py-2 rounded-xl border border-[#E5DDD0] bg-[#FFFFFF] text-xs text-[#353528]"
+                    />
                   </div>
                 </div>
-                <div className="flex justify-end gap-2 pt-2">
-                  <Button variant="secondary" onClick={() => setShowFolderModal(false)}>
-                    Close
-                  </Button>
-                  <Button variant="primary" type="submit">
-                    Add Folder
-                  </Button>
-                </div>
-              </form>
-            </div>
+              )}
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setModalMode(null)}
+                  className="px-4 py-2 rounded-xl border border-[#E5DDD0] bg-[#FFFCF6] text-xs font-medium text-[#353528] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="px-4 py-2 rounded-xl bg-[#68744E] hover:bg-[#56603F] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  {saving ? 'Saving...' : 'Save'}
+                </button>
+              </div>
+            </form>
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </AppShell>
   );
 }
-
-export default AdminDocumentsPage;

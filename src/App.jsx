@@ -13,7 +13,7 @@ import { ThemeProvider } from './context/ThemeContext.jsx';
 import { Toast } from './components/common/Toast.jsx';
 import { GsapPageTransition } from './components/common/GsapPageTransition.jsx';
 // Preloader removed for clean enterprise SaaS load
-import { ProtectedRoute } from './components/ProtectedRoute.jsx';
+import { ProtectedRoute, PublicOnlyRoute } from './components/ProtectedRoute.jsx';
 
 // Public & Auth Pages
 import { LandingPage } from './pages/LandingPage.jsx';
@@ -25,6 +25,8 @@ import { VerifyEmailPage } from './pages/VerifyEmailPage.jsx';
 import { ResetPasswordPage } from './pages/auth/ResetPasswordPage.jsx';
 import { MobilePasskeyPage } from './pages/auth/MobilePasskeyPage.jsx';
 import { ComponentsPage } from './pages/ComponentsPage.jsx';
+import { ProfilePage } from './pages/ProfilePage.jsx';
+import { SettingsPage } from './pages/SettingsPage.jsx';
 
 // Faculty Dashboard Pages
 import { FacultyOverviewPage } from './pages/faculty/Overview.jsx';
@@ -52,9 +54,30 @@ export default function App() {
               <Routes>
               {/* Public Landing & Authentication */}
               <Route path="/" element={<LandingPage />} />
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/signup" element={<SignupPage />} />
-              <Route path="/admin/login" element={<AdminLoginPage />} />
+              <Route
+                path="/login"
+                element={
+                  <PublicOnlyRoute>
+                    <LoginPage />
+                  </PublicOnlyRoute>
+                }
+              />
+              <Route
+                path="/signup"
+                element={
+                  <PublicOnlyRoute>
+                    <SignupPage />
+                  </PublicOnlyRoute>
+                }
+              />
+              <Route
+                path="/admin/login"
+                element={
+                  <PublicOnlyRoute>
+                    <AdminLoginPage />
+                  </PublicOnlyRoute>
+                }
+              />
               <Route path="/activate" element={<ActivateAccountPage />} />
               <Route path="/verify-email" element={<VerifyEmailPage />} />
               <Route path="/reset-password" element={<ResetPasswordPage />} />
@@ -110,6 +133,22 @@ export default function App() {
                 element={
                   <ProtectedRoute allowedRole="faculty">
                     <FacultyNoticesPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/faculty/profile"
+                element={
+                  <ProtectedRoute allowedRole="faculty">
+                    <ProfilePage role="faculty" />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/faculty/settings"
+                element={
+                  <ProtectedRoute allowedRole="faculty">
+                    <SettingsPage />
                   </ProtectedRoute>
                 }
               />
@@ -176,6 +215,14 @@ export default function App() {
                 element={
                   <ProtectedRoute allowedRole="admin">
                     <AdminSettingsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/profile"
+                element={
+                  <ProtectedRoute allowedRole="admin">
+                    <ProfilePage role="admin" />
                   </ProtectedRoute>
                 }
               />

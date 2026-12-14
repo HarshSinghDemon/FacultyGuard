@@ -1,16 +1,26 @@
 /**
- * LAYER 1 — PRESENTATION FACULTY SIGNUP PAGE
- * Direction: Modern Academic Security Design System (Efferd Auth-2 Pattern)
- * Palette: Sage (#9CAF88), Off-White (#F7F5EF), Tomato Red (#E85D3F), Ink (#242922).
- * Priority 1: 100% Functional Password and Confirm Password inputs.
- * Real Firebase Web SDK Account Creation + Email Verification Dispatch.
+ * SIGNUP PAGE — Theme C (Warm Editorial: Olive, Sand & Terracotta)
+ * Required fields: Full Name, Email Address, Password, Confirm Password, Department.
+ * Loads real departments from Supabase /api/departments with searchable selector.
+ * Strictly prohibits client-side role escalation (registers as faculty only).
  */
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { User, Mail, Building, ArrowRight, ShieldCheck, AlertCircle, Loader2, Fingerprint, Smartphone, KeyRound } from 'lucide-react';
+import {
+  User,
+  Mail,
+  Building2,
+  ArrowRight,
+  AlertCircle,
+  Loader2,
+  Fingerprint,
+  Smartphone,
+  ChevronDown,
+  Search,
+  Check,
+} from 'lucide-react';
 import { FacultyGuardLogo } from '../../components/common/FacultyGuardLogo.jsx';
-import { ThemeToggle } from '../../components/common/ThemeToggle.jsx';
 import { PasswordInput } from '../../components/common/PasswordInput.jsx';
 import { DecorIcon } from '../../components/common/DecorIcon.jsx';
 import { PasskeyModal } from '../../components/common/PasskeyModal.jsx';
@@ -25,7 +35,13 @@ import {
 
 export function SignupPage() {
   const [fullName, setFullName] = useState('');
-  const [department, setDepartment] = useState('Physics');
+  const [department, setDepartment] = useState('');
+  const [departments, setDepartments] = useState([]);
+  const [deptLoading, setDeptLoading] = useState(true);
+  const [deptUnavailableMsg, setDeptUnavailableMsg] = useState('');
+  const [deptDropdownOpen, setDeptDropdownOpen] = useState(false);
+  const [deptSearch, setDeptSearch] = useState('');
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -37,12 +53,56 @@ export function SignupPage() {
 
   const navigate = useNavigate();
 
+  useEffect(() => {
+    let active = true;
+    async function loadDepartments() {
+      setDeptLoading(true);
+      try {
+        const res = await apiClient.get('/departments');
+        if (!active) return;
+        if (res.data?.storageUnavailable) {
+          setDepartments([]);
+          setDeptUnavailableMsg(
+            res.data.supabaseStatus?.message ||
+              'Department directory unavailable because the database is offline.'
+          );
+        } else {
+          const list = res.data?.departments || [];
+          setDepartments(list);
+          if (list.length > 0 && !department) {
+            setDepartment(list[0].name);
+          }
+          setDeptUnavailableMsg('');
+        }
+      } catch {
+        if (active) {
+          setDepartments([]);
+          setDeptUnavailableMsg('Unable to load institution departments right now.');
+        }
+      } finally {
+        if (active) setDeptLoading(false);
+      }
+    }
+    loadDepartments();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const filteredDepartments = useMemo(() => {
+    const q = deptSearch.trim().toLowerCase();
+    if (!q) return departments;
+    return departments.filter(
+      (d) =>
+        d.name.toLowerCase().includes(q) ||
+        (d.code && d.code.toLowerCase().includes(q))
+    );
+  }, [departments, deptSearch]);
+
   const calculateStrength = (pwd) => {
     if (!pwd) return { label: 'Empty', score: 0 };
-    if (pwd.length < 6) return { label: 'Weak', score: 1 };
-    if (pwd.length < 10 || !/[A-Z]/.test(pwd) || !/[0-9]/.test(pwd)) {
-      return { label: 'Fair', score: 2 };
-    }
+    if (pwd.length < 8) return { label: 'Too short', score: 1 };
+    if (!/[A-Z]/.test(pwd) || !/[0-9]/.test(pwd)) return { label: 'Fair', score: 2 };
     return { label: 'Strong', score: 3 };
   };
 
@@ -57,24 +117,28 @@ export function SignupPage() {
       return;
     }
 
+    if (!department.trim()) {
+      setErrorMessage(
+        departments.length === 0
+          ? 'Departments must be configured in Supabase before registration.'
+          : 'Please select your department.'
+      );
+      return;
+    }
+
     const targetEmail = (email || '').trim().toLowerCase();
     if (!targetEmail || !targetEmail.includes('@')) {
       setErrorMessage('Please enter a valid institutional email address.');
       return;
     }
 
-    if (!password) {
-      setErrorMessage('Please create a secure password.');
-      return;
-    }
-
-    if (password.length < 8) {
+    if (!password || password.length < 8) {
       setErrorMessage('Password must be at least 8 characters long.');
       return;
     }
 
     if (password !== confirmPassword) {
-      setErrorMessage('Passwords do not match. Please re-type your confirm password.');
+      setErrorMessage('Passwords do not match.');
       return;
     }
 
@@ -83,54 +147,37 @@ export function SignupPage() {
     try {
       let createdUser = null;
 
-      // 1. Create account with Firebase Web SDK
       if (auth) {
         const userCredential = await createUserWithEmailAndPassword(auth, targetEmail, password);
         createdUser = userCredential.user;
 
-        if (fullName) {
-          try {
-            await updateProfile(createdUser, { displayName: fullName.trim() });
-          } catch (profileErr) {
-            console.warn('Profile name update:', profileErr.message);
-          }
-        }
+        try {
+          await updateProfile(createdUser, { displayName: fullName.trim() });
+        } catch {}
 
         const actionCodeSettings = getVerificationActionCodeSettings(targetEmail);
         await sendEmailVerification(createdUser, actionCodeSettings);
       }
 
-      // 2. Synchronize to backend database / in-memory store
-      try {
-        await apiClient.post('/auth/register-sync', {
-          email: targetEmail,
-          name: fullName.trim() || targetEmail.split('@')[0],
-          department,
-          uid: createdUser?.uid || `usr_${Date.now()}`,
-          role: 'faculty',
-        });
-      } catch (syncErr) {
-        console.warn('Backend sync warning:', syncErr.message);
-      }
+      await apiClient.post('/auth/register-sync', {
+        email: targetEmail,
+        name: fullName.trim(),
+        department: department.trim(),
+        uid: createdUser?.uid || undefined,
+      });
 
-      // 3. Prompt user for Phone Passkey setup or proceed to verification
       setCreatedEmail(targetEmail);
       setShowPasskeyPrompt(true);
     } catch (err) {
-      console.error('Registration error:', err);
       let friendly = 'Account registration could not be completed. Please try again.';
       if (err.code === 'auth/email-already-in-use') {
-        friendly = 'An account with this institutional address already exists. Please sign in instead.';
+        friendly = 'An account with this email already exists. Please sign in instead.';
       } else if (err.code === 'auth/invalid-email') {
-        friendly = 'Institutional email format is invalid. Please check and try again.';
+        friendly = 'Email address format is invalid.';
       } else if (err.code === 'auth/weak-password') {
-        friendly = 'Chosen password does not meet institutional security standards.';
-      } else if (err.code === 'auth/too-many-requests') {
-        friendly = 'Rate limit reached. Please wait a moment before requesting another account.';
+        friendly = 'Please choose a stronger password (at least 8 characters).';
       } else if (err.response?.data?.message) {
         friendly = err.response.data.message;
-      } else if (err.message) {
-        friendly = err.message.replace('Firebase: ', '');
       }
       setErrorMessage(friendly);
     } finally {
@@ -139,18 +186,18 @@ export function SignupPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F5EF] dark:bg-[#20251F] text-[#242922] dark:text-[#F7F5EF] flex flex-col justify-between p-4 sm:p-6 transition-colors selection:bg-[#E9EDE4] selection:text-[#242922]">
-      {/* TOP BAR */}
+    <div className="min-h-screen bg-[#F6F1E8] text-[#353528] flex flex-col justify-between p-4 sm:p-6 selection:bg-[#E9EBDD]">
       <div className="max-w-5xl mx-auto w-full flex items-center justify-between pt-2">
         <Link to="/">
-          <FacultyGuardLogo subtitle="Faculty Onboarding" />
+          <FacultyGuardLogo />
         </Link>
-        <ThemeToggle variant="icon" />
+        <Link to="/login" className="text-xs font-medium text-[#68744E] hover:underline">
+          Sign in
+        </Link>
       </div>
 
-      {/* CENTER AUTHENTICATION CARD (@efferd/auth-2) */}
       <div className="max-w-md w-full mx-auto my-6 sm:my-8">
-        <div className="relative border border-[#DDE2D7] dark:border-[#424A40] rounded-3xl bg-[#FFFFFF] dark:bg-[#30382F] p-7 sm:p-9 shadow-xs overflow-hidden">
+        <div className="relative border border-[#E5DDD0] rounded-3xl bg-[#FFFCF6] p-7 sm:p-9 shadow-xs">
           <DecorIcon position="top-left" />
           <DecorIcon position="top-right" />
           <DecorIcon position="bottom-left" />
@@ -158,77 +205,132 @@ export function SignupPage() {
 
           <div className="space-y-5">
             <div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-[#E9EDE4] dark:bg-[#272E26] text-[#536052] dark:text-[#CBD2C5] text-[10px] font-mono font-bold uppercase tracking-wider mb-2.5 border border-[#DDE2D7] dark:border-[#424A40]">
-                <Building className="w-3.5 h-3.5 text-[#9CAF88]" />
-                <span>Institutional Registry</span>
-              </div>
-              <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-[#242922] dark:text-[#F7F5EF]">
-                Request Vault Access
+              <h1 className="font-editorial text-3xl font-medium tracking-tight text-[#353528]">
+                Create your account
               </h1>
-              <p className="text-xs text-[#536052] dark:text-[#CBD2C5] mt-1 leading-relaxed">
-                Create your faculty credentials to secure examinations, course notes, and research documents.
+              <p className="text-xs text-[#716F5C] mt-1 leading-relaxed">
+                Register with your institutional email to store and protect academic files.
               </p>
             </div>
 
-            {/* ERROR NOTIFICATION */}
             {errorMessage && (
-              <div className="p-3 rounded-xl bg-[#FDF1EE] dark:bg-[#3E1E1B] border border-[#E85D3F]/40 text-[#E85D3F] dark:text-[#F87171] text-xs flex items-start gap-2.5">
+              <div className="p-3 rounded-xl bg-[#FAEBE6] border border-[#C96A4B]/30 text-[#A84E32] text-xs flex items-start gap-2.5">
                 <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
                 <span className="leading-snug">{errorMessage}</span>
               </div>
             )}
 
-            {/* SIGN UP FORM */}
             <form onSubmit={handleSignupSubmit} className="space-y-3.5">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label htmlFor="signup-name" className="block text-xs font-semibold text-[#242922] dark:text-[#F7F5EF]">
-                    Full name
-                  </label>
-                  <div className="relative">
-                    <User className="w-4 h-4 text-[#7D8678] dark:text-[#8E9888] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    <input
-                      id="signup-name"
-                      name="name"
-                      type="text"
-                      required
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      placeholder="Prof. Ananya Roy"
-                      disabled={loading}
-                      className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#DDE2D7] dark:border-[#424A40] bg-[#FFFFFF] dark:bg-[#30382F] text-xs text-[#242922] dark:text-[#F7F5EF] focus:outline-none focus:border-[#9CAF88] focus:ring-1 focus:ring-[#9CAF88]"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-1">
-                  <label htmlFor="signup-dept" className="block text-xs font-semibold text-[#242922] dark:text-[#F7F5EF]">
-                    Department
-                  </label>
-                  <select
-                    id="signup-dept"
-                    name="department"
-                    value={department}
-                    onChange={(e) => setDepartment(e.target.value)}
+              <div className="space-y-1">
+                <label htmlFor="signup-name" className="block text-xs font-medium text-[#353528]">
+                  Full name
+                </label>
+                <div className="relative">
+                  <User className="w-4 h-4 text-[#928A79] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    id="signup-name"
+                    name="name"
+                    type="text"
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Dr. Ananya Roy"
                     disabled={loading}
-                    className="w-full px-3 py-2 rounded-xl border border-[#DDE2D7] dark:border-[#424A40] bg-[#FFFFFF] dark:bg-[#30382F] text-xs text-[#242922] dark:text-[#F7F5EF] focus:outline-none focus:border-[#9CAF88] focus:ring-1 focus:ring-[#9CAF88]"
-                  >
-                    <option value="Physics">Physics</option>
-                    <option value="Chemistry">Chemistry</option>
-                    <option value="Mathematics">Mathematics</option>
-                    <option value="Computer Science">Computer Science</option>
-                    <option value="English">English</option>
-                    <option value="Biology">Biology</option>
-                  </select>
+                    className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-[#E5DDD0] bg-[#FFFFFF] text-sm text-[#353528] focus:outline-none focus:border-[#68744E] focus:ring-2 focus:ring-[#68744E]/15 placeholder:text-[#928A79]"
+                  />
                 </div>
               </div>
 
+              {/* Searchable Department Selector loaded from Database */}
+              <div className="space-y-1 relative">
+                <label htmlFor="signup-dept-btn" className="block text-xs font-medium text-[#353528]">
+                  Department
+                </label>
+
+                {deptLoading ? (
+                  <div className="px-3.5 py-2.5 rounded-xl border border-[#E5DDD0] bg-[#F9F6EF] text-xs text-[#716F5C] flex items-center gap-2">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-[#68744E]" />
+                    <span>Loading institution departments...</span>
+                  </div>
+                ) : departments.length === 0 ? (
+                  <div className="p-3 rounded-xl border border-[#E8D2B5] bg-[#F6EAD8]/50 text-xs text-[#8F5B1B] space-y-1">
+                    <div className="font-medium">No departments loaded</div>
+                    <p className="text-[11px] leading-relaxed">
+                      {deptUnavailableMsg ||
+                        'Ask your administrator to connect Supabase or add departments in the Admin portal.'}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="relative">
+                    <button
+                      id="signup-dept-btn"
+                      type="button"
+                      onClick={() => setDeptDropdownOpen((prev) => !prev)}
+                      disabled={loading}
+                      className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-[#E5DDD0] bg-[#FFFFFF] text-sm text-[#353528] focus:outline-none focus:border-[#68744E] cursor-pointer"
+                    >
+                      <span className="flex items-center gap-2 truncate">
+                        <Building2 className="w-4 h-4 text-[#928A79] flex-shrink-0" />
+                        <span className={department ? 'text-[#353528]' : 'text-[#928A79]'}>
+                          {department || 'Select your department'}
+                        </span>
+                      </span>
+                      <ChevronDown className="w-4 h-4 text-[#928A79]" />
+                    </button>
+
+                    {deptDropdownOpen && (
+                      <div className="absolute left-0 right-0 mt-1.5 z-30 rounded-xl border border-[#E5DDD0] bg-[#FFFCF6] shadow-lg p-2 space-y-1.5">
+                        <div className="relative">
+                          <Search className="w-3.5 h-3.5 text-[#928A79] absolute left-2.5 top-1/2 -translate-y-1/2" />
+                          <input
+                            type="text"
+                            value={deptSearch}
+                            onChange={(e) => setDeptSearch(e.target.value)}
+                            placeholder="Search departments"
+                            className="w-full pl-8 pr-2.5 py-1.5 text-xs rounded-lg border border-[#E5DDD0] bg-[#FFFFFF] text-[#353528] focus:outline-none focus:border-[#68744E]"
+                          />
+                        </div>
+                        <div className="max-h-44 overflow-y-auto space-y-0.5">
+                          {filteredDepartments.length === 0 ? (
+                            <div className="p-2 text-xs text-[#928A79] text-center">
+                              No matching departments
+                            </div>
+                          ) : (
+                            filteredDepartments.map((dept) => (
+                              <button
+                                key={dept.id || dept.name}
+                                type="button"
+                                onClick={() => {
+                                  setDepartment(dept.name);
+                                  setDeptDropdownOpen(false);
+                                  setDeptSearch('');
+                                }}
+                                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs text-left cursor-pointer transition-colors ${
+                                  department === dept.name
+                                    ? 'bg-[#E9EBDD] text-[#353528] font-medium'
+                                    : 'text-[#353528] hover:bg-[#F9F6EF]'
+                                }`}
+                              >
+                                <span>{dept.name}</span>
+                                {department === dept.name && (
+                                  <Check className="w-3.5 h-3.5 text-[#68744E]" />
+                                )}
+                              </button>
+                            ))
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
               <div className="space-y-1">
-                <label htmlFor="signup-email" className="block text-xs font-semibold text-[#242922] dark:text-[#F7F5EF]">
-                  Institutional email
+                <label htmlFor="signup-email" className="block text-xs font-medium text-[#353528]">
+                  Email address
                 </label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-[#7D8678] dark:text-[#8E9888] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Mail className="w-4 h-4 text-[#928A79] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     id="signup-email"
                     name="email"
@@ -236,17 +338,16 @@ export function SignupPage() {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="faculty@college.edu"
+                    placeholder="name@college.edu"
                     autoComplete="email"
                     disabled={loading}
-                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-[#DDE2D7] dark:border-[#424A40] bg-[#FFFFFF] dark:bg-[#30382F] text-xs text-[#242922] dark:text-[#F7F5EF] focus:outline-none focus:border-[#9CAF88] focus:ring-1 focus:ring-[#9CAF88]"
+                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-[#E5DDD0] bg-[#FFFFFF] text-sm text-[#353528] focus:outline-none focus:border-[#68744E] focus:ring-2 focus:ring-[#68744E]/15 placeholder:text-[#928A79]"
                   />
                 </div>
               </div>
 
-              {/* PRIORITY 1: FULLY WORKING PASSWORD INPUT */}
               <div className="space-y-1">
-                <label htmlFor="signup-password" className="block text-xs font-semibold text-[#242922] dark:text-[#F7F5EF]">
+                <label htmlFor="signup-password" className="block text-xs font-medium text-[#353528]">
                   Password
                 </label>
                 <PasswordInput
@@ -254,36 +355,29 @@ export function SignupPage() {
                   name="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Create password (min 8 chars)"
+                  placeholder="Create password (min 8 characters)"
                   required
                   disabled={loading}
                   autoComplete="new-password"
                 />
 
-                {/* Minimal 3-Bar Strength Indicator */}
                 {password && (
                   <div className="pt-1 space-y-1">
-                    <div className="flex items-center justify-between text-[11px] text-[#536052] dark:text-[#CBD2C5]">
-                      <span>Strength</span>
-                      <span className="font-semibold text-[#242922] dark:text-[#F7F5EF]">{strength.label}</span>
+                    <div className="flex items-center justify-between text-[11px] text-[#716F5C]">
+                      <span>Password strength</span>
+                      <span className="font-medium text-[#353528]">{strength.label}</span>
                     </div>
-                    <div className="h-1 w-full bg-[#E9EDE4] dark:bg-[#272E26] rounded-full overflow-hidden flex gap-1">
+                    <div className="h-1 w-full bg-[#E5DDD0] rounded-full overflow-hidden flex gap-1">
                       <div
-                        className={`h-full rounded-full transition-all duration-200 ${
-                          strength.score >= 1 ? 'bg-[#E85D3F]' : 'bg-transparent'
-                        }`}
+                        className={`h-full rounded-full ${strength.score >= 1 ? 'bg-[#C96A4B]' : 'bg-transparent'}`}
                         style={{ width: '33.3%' }}
                       />
                       <div
-                        className={`h-full rounded-full transition-all duration-200 ${
-                          strength.score >= 2 ? 'bg-[#B47228]' : 'bg-transparent'
-                        }`}
+                        className={`h-full rounded-full ${strength.score >= 2 ? 'bg-[#B47228]' : 'bg-transparent'}`}
                         style={{ width: '33.3%' }}
                       />
                       <div
-                        className={`h-full rounded-full transition-all duration-200 ${
-                          strength.score >= 3 ? 'bg-[#9CAF88]' : 'bg-transparent'
-                        }`}
+                        className={`h-full rounded-full ${strength.score >= 3 ? 'bg-[#68744E]' : 'bg-transparent'}`}
                         style={{ width: '33.3%' }}
                       />
                     </div>
@@ -291,9 +385,11 @@ export function SignupPage() {
                 )}
               </div>
 
-              {/* PRIORITY 1: FULLY WORKING CONFIRM PASSWORD INPUT */}
               <div className="space-y-1">
-                <label htmlFor="signup-confirm-password" className="block text-xs font-semibold text-[#242922] dark:text-[#F7F5EF]">
+                <label
+                  htmlFor="signup-confirm-password"
+                  className="block text-xs font-medium text-[#353528]"
+                >
                   Confirm password
                 </label>
                 <PasswordInput
@@ -301,7 +397,7 @@ export function SignupPage() {
                   name="confirmPassword"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Re-type your password"
+                  placeholder="Re-enter your password"
                   required
                   disabled={loading}
                   autoComplete="new-password"
@@ -311,17 +407,17 @@ export function SignupPage() {
               <div className="pt-2">
                 <button
                   type="submit"
-                  disabled={loading}
-                  className="w-full py-3 px-6 rounded-xl bg-[#E85D3F] hover:bg-[#CF5037] text-white font-semibold text-xs shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                  disabled={loading || departments.length === 0}
+                  className="w-full py-3 px-6 rounded-xl bg-[#68744E] hover:bg-[#56603F] text-white font-semibold text-xs shadow-2xs transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                 >
                   {loading ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Creating Faculty Account...</span>
+                      <span>Creating account...</span>
                     </>
                   ) : (
                     <>
-                      <span>Complete Registration</span>
+                      <span>Create Account</span>
                       <ArrowRight className="w-4 h-4" />
                     </>
                   )}
@@ -329,80 +425,80 @@ export function SignupPage() {
               </div>
             </form>
 
-            <div className="pt-3 border-t border-[#DFE4D9] dark:border-[#454D42] text-center text-xs text-[#536052] dark:text-[#CBD2C5]">
-              Already registered?{' '}
-              <Link to="/login" className="text-[#242922] dark:text-[#F7F5EF] font-semibold hover:underline">
-                Sign in directly
+            <div className="pt-3 border-t border-[#E5DDD0] text-center text-xs text-[#716F5C]">
+              Already have an account?{' '}
+              <Link to="/login" className="text-[#68744E] font-semibold hover:underline">
+                Sign in
               </Link>
             </div>
           </div>
         </div>
       </div>
 
-      {/* BOTTOM FOOTER */}
-      <div className="max-w-5xl mx-auto w-full text-center pb-2 text-[11px] font-mono text-[#7D8678] dark:text-[#8E9888]">
-        Faculty Guard Academic Security · Automated Institutional Directory Verification
+      <div className="max-w-5xl mx-auto w-full text-center pb-2 text-xs text-[#928A79]">
+        Faculty Guard · Verified institutional onboarding
       </div>
 
-      {/* POST-SIGNUP PASSKEY ENROLLMENT PROMPT */}
       {showPasskeyPrompt && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#20251F]/60 backdrop-blur-xs animate-in fade-in-50">
-          <div className="w-full max-w-md bg-white dark:bg-[#30382F] rounded-2xl border border-[#DFE4D9] dark:border-[#454D42] shadow-xl p-6 sm:p-7 space-y-5 text-center">
-            <div className="w-14 h-14 rounded-2xl bg-[#EEF1E9] dark:bg-[#282F26] flex items-center justify-center text-[#9CAF88] mx-auto border border-[#DFE4D9] dark:border-[#454D42]">
-              <Fingerprint className="w-7 h-7 text-[#9CAF88]" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#353528]/40 backdrop-blur-xs">
+          <div className="w-full max-w-md bg-[#FFFCF6] rounded-2xl border border-[#E5DDD0] shadow-xl p-6 sm:p-7 space-y-5 text-center">
+            <div className="w-12 h-12 rounded-2xl bg-[#E9EBDD] flex items-center justify-center text-[#68744E] mx-auto">
+              <Fingerprint className="w-6 h-6" />
             </div>
 
             <div className="space-y-1.5">
-              <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#9CAF88]">
-                ACCOUNT CREATED
-              </span>
-              <h2 className="font-serif text-2xl font-bold text-[#242922] dark:text-[#F7F5EF]">
-                Set Up Phone Passkey
+              <h2 className="font-editorial text-2xl font-medium text-[#353528]">
+                Set up phone passkey
               </h2>
-              <p className="text-xs text-[#536052] dark:text-[#D1D6CA] leading-relaxed max-w-sm mx-auto">
-                Scan a QR code from your phone camera to pair it as a biometric passkey. In the future, you can sign in instantly using Face ID or fingerprint without typing a password.
+              <p className="text-xs text-[#716F5C] leading-relaxed max-w-sm mx-auto">
+                Pair your phone with a QR code so you can unlock your account with Face ID or fingerprint next time.
               </p>
             </div>
 
-            <div className="space-y-2.5 pt-2">
+            <div className="space-y-2.5 pt-1">
               <button
                 type="button"
                 onClick={() => {
                   setShowPasskeyPrompt(false);
                   setShowPasskeyModal(true);
                 }}
-                className="w-full py-3 px-5 rounded-xl bg-[#E85D3F] hover:bg-[#CF5037] text-white text-xs font-semibold shadow-xs flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                className="w-full py-3 px-5 rounded-xl bg-[#68744E] hover:bg-[#56603F] text-white text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Smartphone className="w-4 h-4" />
-                <span>Scan with Phone Camera</span>
+                <span>Pair phone passkey</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => {
                   setShowPasskeyPrompt(false);
-                  navigate(`/verify-email?email=${encodeURIComponent(createdEmail)}&sent=true`);
+                  navigate(`/verify-email?email=${encodeURIComponent(createdEmail)}&sent=true`, {
+                    replace: true,
+                  });
                 }}
-                className="w-full py-2.5 px-4 rounded-xl border border-[#DFE4D9] dark:border-[#454D42] bg-[#EEF1E9] dark:bg-[#282F26] text-[#536052] dark:text-[#D1D6CA] hover:text-[#242922] text-xs font-medium cursor-pointer transition-colors"
+                className="w-full py-2.5 px-4 rounded-xl border border-[#E5DDD0] bg-[#F9F6EF] text-[#716F5C] hover:text-[#353528] text-xs font-medium cursor-pointer"
               >
-                Skip for now &amp; verify email
+                Skip and verify email
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* WEBAUTHN & PHONE QR MODAL */}
       <PasskeyModal
         isOpen={showPasskeyModal}
         onClose={() => {
           setShowPasskeyModal(false);
-          navigate(`/verify-email?email=${encodeURIComponent(createdEmail)}&sent=true`);
+          navigate(`/verify-email?email=${encodeURIComponent(createdEmail)}&sent=true`, {
+            replace: true,
+          });
         }}
         mode="register"
         userEmail={createdEmail}
         onSuccess={() => {
-          navigate(`/verify-email?email=${encodeURIComponent(createdEmail)}&sent=true&passkey=ready`);
+          navigate(`/verify-email?email=${encodeURIComponent(createdEmail)}&sent=true&passkey=ready`, {
+            replace: true,
+          });
         }}
       />
     </div>

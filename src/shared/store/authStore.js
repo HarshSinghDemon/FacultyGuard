@@ -1,15 +1,17 @@
 /**
- * LAYER 1 — PRESENTATION STATE (ZUSTAND AUTH STORE)
- * Purpose: In-memory authentication state holding user profile, token, and role capabilities.
- * Security Mandate: Access tokens live strictly in memory (never written to localStorage or sessionStorage).
+ * LAYER 1 — ZUSTAND AUTH STORE
+ * Holds authenticated user session, token, and clean logout/profile sync helpers.
  */
 
 import { create } from 'zustand';
+import { auth, signOut } from '../firebase/config.js';
+
+const USER_STORAGE_KEY = 'faculty_guard_user';
 
 const getInitialUser = () => {
   if (typeof window === 'undefined') return null;
   try {
-    const raw = localStorage.getItem('faculty_guard_user');
+    const raw = localStorage.getItem(USER_STORAGE_KEY);
     return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
@@ -20,67 +22,66 @@ const initialUser = getInitialUser();
 
 export const useAuthStore = create((set, get) => ({
   user: initialUser,
-  accessToken: initialUser ? `fg_jwt_${initialUser.id || 'usr'}_init` : null,
+  accessToken: initialUser ? `fg_jwt_${initialUser.id || 'usr'}_session` : null,
   isAuthenticated: Boolean(initialUser),
   isLoading: false,
   error: null,
 
-  /**
-   * Sets authenticated user session
-   */
   setAuth: (user, accessToken) => {
     if (typeof window !== 'undefined' && user) {
       try {
-        localStorage.setItem('faculty_guard_user', JSON.stringify(user));
+        localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
       } catch (err) {
         console.error('Failed to save user session:', err);
       }
     }
     set({
       user,
-      accessToken,
-      isAuthenticated: true,
-      error: null
+      accessToken: accessToken || get().accessToken,
+      isAuthenticated: Boolean(user),
+      error: null,
     });
   },
 
-  /**
-   * Clears session in memory on logout or invalid refresh
-   */
-  clearAuth: () => {
+  updateUser: (updatedProfile) => {
+    const merged = { ...(get().user || {}), ...updatedProfile };
     if (typeof window !== 'undefined') {
       try {
-        localStorage.removeItem('faculty_guard_user');
-      } catch (err) {
-        console.error('Failed to clear user session:', err);
-      }
+        localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(merged));
+      } catch {}
+    }
+    set({ user: merged });
+  },
+
+  clearAuth: async () => {
+    const token = get().accessToken;
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.removeItem(USER_STORAGE_KEY);
+      } catch {}
     }
     set({
       user: null,
       accessToken: null,
       isAuthenticated: false,
-      error: null
+      error: null,
     });
+
+    // Best-effort server token revocation & Firebase client sign-out
+    if (token) {
+      fetch('/api/auth/logout', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      }).catch(() => {});
+    }
+    if (auth) {
+      try {
+        await signOut(auth);
+      } catch {}
+    }
   },
 
-  /**
-   * Refreshes access token in memory
-   */
-  refreshToken: (newToken) => {
-    set({ accessToken: newToken });
-  },
-
-  /**
-   * Sets login error state
-   */
-  setError: (error) => {
-    set({ error });
-  },
-
-  /**
-   * Sets loading state
-   */
-  setLoading: (isLoading) => {
-    set({ isLoading });
-  }
+  refreshToken: (newToken) => set({ accessToken: newToken }),
+  setError: (error) => set({ error }),
+  setLoading: (isLoading) => set({ isLoading }),
 }));

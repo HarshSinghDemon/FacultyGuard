@@ -1,104 +1,132 @@
 /**
  * LAYER 2 — REPORTS ROUTING CONTROLLER
- * Purpose: REST API endpoints for weekly reports, static email previews, manual report triggers, and user preferences.
- * Rule: Validates request parameters and delegates to Layer 3 aggregation and Layer 4 persistence.
+ * Fetches real records from Supabase (when active) and computes plain-English weekly reports.
  */
 
 import express from 'express';
 import { generateWeeklyReport } from '../lib/weeklyReport.js';
 import { generateWeeklyReportHtml } from '../lib/weeklyReportEmail.js';
 import { sendWeeklyReportEmail } from '../lib/mailer.js';
+import { testSupabaseConnection } from '../lib/supabase.js';
+import { supabaseRepo } from '../lib/supabaseRepo.js';
+import { verifyFirebaseIdToken } from '../lib/firebaseAdmin.js';
 
-/**
- * Creates the Express router for report endpoints.
- * @param {Object} database - Application data store
- * @returns {express.Router}
- */
 export function createReportsRouter(database) {
   const router = express.Router();
-
-  // In-memory rate-limiter store for manual report triggers (max 1 send per 24 hours per user)
   const lastSendByUser = new Map();
 
-  /**
-   * Helper to resolve requesting user and role from request headers or auth session.
-   * Defaults to active faculty or admin from dataStore for preview reliability.
-   */
-  function resolveRequestUser(req) {
+  async function resolveRequestUser(req) {
     const authHeader = req.headers.authorization || '';
-    const requestedRole = req.headers['x-user-role'] || (authHeader.includes('admin') ? 'admin' : 'faculty');
-    
-    // Look up user if header contains user ID, or match by role
-    const users = database.users || [];
-    let match = null;
-
-    if (authHeader.includes('usr_')) {
-      const idMatch = authHeader.match(/usr_\w+/);
-      if (idMatch) {
-        match = users.find(u => u.id === idMatch[0]);
+    if (authHeader.startsWith('Bearer ')) {
+      const token = authHeader.substring(7);
+      if (token.startsWith('fg_jwt_')) {
+        const match = token.match(/^fg_jwt_([^_]+)/);
+        const userId = match ? match[1] : null;
+        if (userId) {
+          if (supabaseRepo.isReady()) {
+            const prof = await supabaseRepo.getProfileById(userId);
+            if (prof.ok && prof.profile) {
+              return { user: prof.profile, role: prof.profile.role };
+            }
+          }
+          const memUser = (database.users || []).find((u) => u.id === userId);
+          if (memUser) return { user: memUser, role: memUser.role };
+        }
+      } else {
+        try {
+          const decoded = await verifyFirebaseIdToken(token);
+          if (decoded?.email && supabaseRepo.isReady()) {
+            const prof = await supabaseRepo.getProfileByEmail(decoded.email);
+            if (prof.ok && prof.profile) {
+              return { user: prof.profile, role: prof.profile.role };
+            }
+          }
+        } catch {
+          // Ignore invalid token here; checked below
+        }
       }
     }
 
-    if (!match) {
-      match = users.find(u => u.role === requestedRole) || users[0];
+    const emailHeader = req.headers['x-user-email'];
+    if (emailHeader && supabaseRepo.isReady()) {
+      const prof = await supabaseRepo.getProfileByEmail(emailHeader.toString());
+      if (prof.ok && prof.profile) {
+        return { user: prof.profile, role: prof.profile.role };
+      }
     }
 
+    return { user: null, role: 'faculty' };
+  }
+
+  async function loadReportSourceData() {
+    const status = await testSupabaseConnection();
+    if (!status.active || !status.schemaReady) {
+      return { storageUnavailable: true, supabaseStatus: status, documents: [], logs: [], alerts: [] };
+    }
+
+    const [docsRes, logsRes, alertsRes] = await Promise.all([
+      supabaseRepo.listDocuments(),
+      supabaseRepo.listAuditLogs(500),
+      supabaseRepo.listAlerts(),
+    ]);
+
     return {
-      user: match,
-      role: match?.role || requestedRole
+      storageUnavailable: false,
+      supabaseStatus: status,
+      documents: docsRes.ok ? docsRes.documents : [],
+      logs: logsRes.ok ? logsRes.logs : [],
+      alerts: alertsRes.ok ? alertsRes.alerts : [],
     };
   }
 
-  /**
-   * GET /api/reports/weekly?weekOffset=0
-   * Retrieves aggregated weekly activity, trends, and risk distributions.
-   */
-  router.get('/weekly', (req, res) => {
+  router.get('/weekly', async (req, res) => {
     try {
-      const { user, role } = resolveRequestUser(req);
-      const weekOffset = Math.max(0, parseInt(req.query.weekOffset || '0', 10));
+      const { user, role } = await resolveRequestUser(req);
+      const weekOffset = Math.max(0, parseInt(req.query.weekOffset || '0', 10) || 0);
+      const sourceData = await loadReportSourceData();
 
-      const report = generateWeeklyReport(user?.id, weekOffset, database, role);
-      res.json({ success: true, report });
+      if (sourceData.storageUnavailable) {
+        return res.json({
+          success: true,
+          storageUnavailable: true,
+          supabaseStatus: sourceData.supabaseStatus,
+          report: generateWeeklyReport(user, weekOffset, { documents: [], logs: [], alerts: [] }, role),
+        });
+      }
+
+      const report = generateWeeklyReport(user, weekOffset, sourceData, role);
+      return res.json({ success: true, report });
     } catch (error) {
       console.error('[Reports Route] Error generating weekly report:', error);
-      res.status(500).json({ success: false, message: 'Failed to generate weekly report.' });
+      return res.status(500).json({ success: false, message: 'Failed to generate weekly report.' });
     }
   });
 
-  /**
-   * GET /api/reports/weekly/preview-email
-   * Returns rendered HTML email markup for inline iframe previewing.
-   */
-  router.get('/weekly/preview-email', (req, res) => {
+  router.get('/weekly/preview-email', async (req, res) => {
     try {
-      const { user, role } = resolveRequestUser(req);
-      const weekOffset = Math.max(0, parseInt(req.query.weekOffset || '0', 10));
-
-      const report = generateWeeklyReport(user?.id, weekOffset, database, role);
-      const html = generateWeeklyReportHtml(user, report);
+      const { user, role } = await resolveRequestUser(req);
+      const weekOffset = Math.max(0, parseInt(req.query.weekOffset || '0', 10) || 0);
+      const sourceData = await loadReportSourceData();
+      const report = generateWeeklyReport(user, weekOffset, sourceData, role);
+      const html = generateWeeklyReportHtml(user || { name: 'Faculty Member', department: 'Institution' }, report);
 
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
       res.send(html);
     } catch (error) {
       console.error('[Reports Route] Error generating email preview:', error);
-      res.status(500).send('<div style="padding:20px;font-family:sans-serif;color:#C12E45;">Unable to render email preview at this time.</div>');
+      res
+        .status(500)
+        .send('<div style="padding:20px;font-family:sans-serif;color:#A84E32;">Unable to render email preview.</div>');
     }
   });
 
-  /**
-   * POST /api/reports/weekly/send
-   * Triggers an immediate weekly report dispatch to the user's registered institutional inbox.
-   * Rate limited to at most 1 manual dispatch per user per 24 hours.
-   */
   router.post('/weekly/send', async (req, res) => {
     try {
-      const { user, role } = resolveRequestUser(req);
+      const { user, role } = await resolveRequestUser(req);
       if (!user) {
-        return res.status(401).json({ success: false, message: 'Authentication required.' });
+        return res.status(401).json({ success: false, message: 'Please sign in to email your report.' });
       }
 
-      // Enforce 24-hour rate limit per user account
       const now = Date.now();
       const lastSend = lastSendByUser.get(user.id);
       const cooldownMs = 24 * 60 * 60 * 1000;
@@ -107,81 +135,93 @@ export function createReportsRouter(database) {
         const remainingHours = Math.ceil((cooldownMs - (now - lastSend)) / (60 * 60 * 1000));
         return res.status(429).json({
           success: false,
-          message: `You have already requested a report today. Next manual send available in ${remainingHours} hour(s).`
+          message: `You already requested a report recently. Try again in ${remainingHours} hour(s).`,
         });
       }
 
-      const report = generateWeeklyReport(user.id, 0, database, role);
+      const sourceData = await loadReportSourceData();
+      const report = generateWeeklyReport(user, 0, sourceData, role);
       const html = generateWeeklyReportHtml(user, report);
       const mailResult = await sendWeeklyReportEmail(user, html);
 
       if (!mailResult || !mailResult.success) {
-        return res.status(502).json({
+        return res.status(mailResult?.status || 503).json({
           success: false,
-          message: mailResult?.error || 'Failed to dispatch weekly report email via provider.'
+          message:
+            mailResult?.error ||
+            'Email delivery provider is not configured. Configure GMAIL_USER/GMAIL_APP_PASSWORD or RESEND_API_KEY in .env.',
         });
       }
 
-      // Record timestamp to enforce rate limit
       lastSendByUser.set(user.id, now);
 
-      // Log manual dispatch action
-      if (!database.audit_trail) database.audit_trail = [];
-      database.audit_trail.unshift({
-        id: `aud_${Date.now()}`,
-        occurred_at: new Date().toISOString(),
-        action: 'MANUAL_WEEKLY_REPORT_REQUESTED',
-        user_id: user.id,
-        user_name: user.name,
-        details: `Manual report request dispatched to ${user.email}`
-      });
+      if (supabaseRepo.isReady()) {
+        await supabaseRepo.addAuditLog({
+          actorId: user.id,
+          actorName: user.name,
+          actorEmail: user.email,
+          actorRole: user.role,
+          action: 'Emailed weekly report',
+          item: `Weekly Report (${report.weekRange})`,
+          outcome: 'Sent',
+        });
+      }
 
-      res.json({
+      return res.json({
         success: true,
-        message: `Weekly report dispatched to ${user.email}.`
+        message: `Weekly report sent to ${user.email}.`,
       });
     } catch (error) {
       console.error('[Reports Route] Manual report send failed:', error);
-      res.status(500).json({ success: false, message: 'Failed to send report. Please try again later.' });
+      return res.status(500).json({ success: false, message: 'Failed to send report.' });
     }
   });
 
-  /**
-   * GET /api/reports/preferences
-   * Fetches notification preferences for the authenticated user.
-   */
-  router.get('/preferences', (req, res) => {
-    const { user } = resolveRequestUser(req);
+  router.get('/preferences', async (req, res) => {
+    const { user } = await resolveRequestUser(req);
     const preferences = user?.notification_preferences || {
       weekly_report: true,
       high_risk_alert: true,
-      daily_burst_alert: false
+      daily_burst_alert: false,
     };
-
     res.json({ success: true, preferences });
   });
 
-  /**
-   * PUT /api/reports/preferences
-   * Updates notification preferences in the user's profile.
-   */
-  router.put('/preferences', (req, res) => {
-    const { user } = resolveRequestUser(req);
+  router.put('/preferences', async (req, res) => {
+    const { user } = await resolveRequestUser(req);
     if (!user) {
-      return res.status(401).json({ success: false, message: 'Unauthorized' });
+      return res.status(401).json({ success: false, message: 'Authentication required.' });
     }
 
     const { weekly_report, high_risk_alert, daily_burst_alert } = req.body;
-    user.notification_preferences = {
-      weekly_report: weekly_report !== undefined ? Boolean(weekly_report) : (user.notification_preferences?.weekly_report ?? true),
-      high_risk_alert: high_risk_alert !== undefined ? Boolean(high_risk_alert) : (user.notification_preferences?.high_risk_alert ?? true),
-      daily_burst_alert: daily_burst_alert !== undefined ? Boolean(daily_burst_alert) : (user.notification_preferences?.daily_burst_alert ?? false)
+    const nextPrefs = {
+      weekly_report:
+        weekly_report !== undefined ? Boolean(weekly_report) : user.notification_preferences?.weekly_report ?? true,
+      high_risk_alert:
+        high_risk_alert !== undefined ? Boolean(high_risk_alert) : user.notification_preferences?.high_risk_alert ?? true,
+      daily_burst_alert:
+        daily_burst_alert !== undefined ? Boolean(daily_burst_alert) : user.notification_preferences?.daily_burst_alert ?? false,
     };
 
-    res.json({
+    if (supabaseRepo.isReady() && /^[0-9a-f-]{36}$/i.test(user.id)) {
+      const updated = await supabaseRepo.updateProfileFields(user.id, {
+        notification_preferences: nextPrefs,
+      });
+      if (!updated.ok) {
+        return res.status(503).json({ success: false, message: updated.error || 'Could not save preferences.' });
+      }
+      return res.json({
+        success: true,
+        message: 'Notification preferences saved.',
+        preferences: updated.profile.notification_preferences,
+      });
+    }
+
+    user.notification_preferences = nextPrefs;
+    return res.json({
       success: true,
       message: 'Notification preferences updated.',
-      preferences: user.notification_preferences
+      preferences: nextPrefs,
     });
   });
 

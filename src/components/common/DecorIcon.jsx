@@ -13,7 +13,7 @@ export function DecorIcon({ position = 'top-left', className = '', ...props }) {
     <svg
       aria-hidden="true"
       className={cn(
-        'pointer-events-none absolute z-10 size-4 shrink-0 stroke-[1.5] stroke-[#838780] dark:stroke-[#767E80]',
+        'pointer-events-none absolute z-10 size-4 shrink-0 stroke-[1.5] stroke-[#928A79]',
         posClasses,
         className
       )}

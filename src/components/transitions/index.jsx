@@ -21,7 +21,7 @@ export function InputClearWithDissolve({
   value,
   onChange,
   onClear,
-  placeholder = 'Search...',
+  placeholder = 'Search',
   className = '',
   inputClassName = '',
   ...props
@@ -37,7 +37,7 @@ export function InputClearWithDissolve({
       else if (onChange) onChange({ target: { value: '' } });
       setClearing(false);
       inputRef.current?.focus();
-    }, 250);
+    }, 220);
   };
 
   const hasValue = Boolean(value && value.length > 0);
@@ -58,7 +58,7 @@ export function InputClearWithDissolve({
         onChange={onChange}
         placeholder={placeholder}
         className={cn(
-          'w-full bg-[#FFFFFF] dark:bg-[#232A30] text-[#111318] dark:text-[#F0ECE5] border border-[#DDD8CE] dark:border-[#30383A] rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-[#263B37] dark:focus:ring-[#C7A86B] pr-8 transition-colors',
+          'w-full bg-[#FFFFFF] text-[#353528] border border-[#E5DDD0] rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-[#68744E] focus:ring-2 focus:ring-[#68744E]/15 pr-9 placeholder:text-[#928A79] transition-colors',
           inputClassName
         )}
         {...props}
@@ -67,8 +67,8 @@ export function InputClearWithDissolve({
         <button
           type="button"
           onClick={handleClear}
-          className="absolute right-2 p-1 text-[#838780] hover:text-[#111318] dark:hover:text-[#F0ECE5] transition-colors"
-          title="Clear search"
+          className="absolute right-2.5 p-1 rounded-md text-[#928A79] hover:text-[#353528] hover:bg-[#F9F6EF] transition-colors cursor-pointer"
+          title="Clear"
           aria-label="Clear input"
         >
           <X className="w-3.5 h-3.5" />
@@ -78,7 +78,7 @@ export function InputClearWithDissolve({
   );
 }
 
-/* 3. Shimmer text */
+/* 3. Shimmer text (genuine loading state) */
 export function ShimmerText({ text, className = '' }) {
   return (
     <span className={cn('t-shimmer font-medium', className)} data-text={text}>
@@ -115,26 +115,22 @@ export function ToggleSwitch({ checked, onChange, disabled = false, className = 
       disabled={disabled}
       onClick={() => !disabled && onChange && onChange(!checked)}
       className={cn(
-        't-toggle relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-[#263B37] focus:ring-offset-2',
-        checked ? 'bg-[#263B37] dark:bg-[#7AA88E]' : 'bg-[#DDD8CE] dark:bg-[#30383A]',
+        't-toggle relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-[#68744E] focus:ring-offset-2',
+        checked ? 'bg-[#68744E]' : 'bg-[#E5DDD0]',
         isInit && 'is-init',
         disabled && 'opacity-50 cursor-not-allowed',
         className
       )}
       data-on={checked ? 'true' : 'false'}
     >
-      <span
-        className={cn(
-          't-toggle-thumb pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow-md transform transition-transform'
-        )}
-      />
+      <span className="t-toggle-thumb pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow-xs transform transition-transform" />
     </button>
   );
 }
 
 /* 6. Streaming text */
 export function StreamingText({ text, speed = 40, className = '' }) {
-  const words = (text || '').trim().split(/\s+/);
+  const words = (text || '').trim().split(/\s+/).filter(Boolean);
   const [visibleCount, setVisibleCount] = useState(words.length);
 
   useEffect(() => {
@@ -146,7 +142,7 @@ export function StreamingText({ text, speed = 40, className = '' }) {
       if (index >= words.length) clearInterval(interval);
     }, speed);
     return () => clearInterval(interval);
-  }, [text, speed]);
+  }, [text, speed, words.length]);
 
   return (
     <div className={cn('t-stream leading-relaxed', className)}>
@@ -171,19 +167,22 @@ export function BannerStack({ banners = [], onDismiss, className = '' }) {
       {banners.slice(0, 3).map((b, idx) => (
         <div
           key={b.id || idx}
-          className="t-stack-banner pointer-events-auto rounded-lg border border-[#DDD8CE] dark:border-[#30383A] bg-[#FAF8F4] dark:bg-[#1B2026] p-4 shadow-lg text-sm text-[#111318] dark:text-[#F0ECE5]"
+          className="t-stack-banner pointer-events-auto rounded-xl border border-[#E5DDD0] bg-[#FFFCF6] p-4 shadow-lg text-sm text-[#353528]"
           data-depth={idx}
         >
           <div className="flex items-start justify-between gap-3">
             <div>
-              {b.title && <h5 className="font-semibold text-xs uppercase tracking-wider text-[#263B37] dark:text-[#7AA88E] mb-1">{b.title}</h5>}
-              <p className="text-xs text-[#555D59] dark:text-[#BBB9B0]">{b.message || b.text}</p>
+              {b.title && (
+                <h5 className="font-semibold text-xs text-[#68744E] mb-0.5">{b.title}</h5>
+              )}
+              <p className="text-xs text-[#716F5C]">{b.message || b.text}</p>
             </div>
             {onDismiss && (
               <button
                 type="button"
                 onClick={() => onDismiss(b.id || idx)}
-                className="text-[#838780] hover:text-[#111318] dark:hover:text-[#F0ECE5] text-xs font-mono"
+                className="text-[#928A79] hover:text-[#353528] text-xs font-mono cursor-pointer"
+                aria-label="Dismiss notification"
               >
                 ×
               </button>
@@ -197,56 +196,30 @@ export function BannerStack({ banners = [], onDismiss, className = '' }) {
 
 /* 8. Number subtle change */
 export function NumberSubtleChange({ value, className = '' }) {
-  const [curr, setCurr] = useState(value);
-  const [prev, setPrev] = useState(null);
-  const [animating, setAnimating] = useState(false);
-  const prevRef = useRef(value);
-
-  useEffect(() => {
-    if (prevRef.current !== value) {
-      setPrev(prevRef.current);
-      setCurr(value);
-      setAnimating(true);
-      const timer = setTimeout(() => {
-        setAnimating(false);
-        setPrev(null);
-      }, 455);
-      prevRef.current = value;
-      return () => clearTimeout(timer);
-    }
-  }, [value]);
-
-  const dir = prev !== null && value > prev ? 1 : -1;
-
   return (
     <span
-      className={cn('t-subtle-number font-mono tabular-nums', animating && 'is-animating', className)}
-      style={{ '--subtle-dir': dir }}
+      key={value}
+      className={cn('t-subtle-value tabular-nums', className)}
     >
-      <span className="t-subtle-slot">
-        <span className="t-subtle-new">{curr}</span>
-        {animating && prev !== null && <span className="t-subtle-old">{prev}</span>}
-      </span>
+      {value}
     </span>
   );
 }
 
 /* 9. Learn more hover */
-export function LearnMoreHover({ children, href, onClick, className = '' }) {
+export function LearnMoreHover({ children, href = undefined, onClick = undefined, className = '' }) {
   const Comp = href ? 'a' : 'button';
   return (
     <Comp
       href={href}
       onClick={onClick}
       className={cn(
-        't-learn inline-flex items-center text-xs font-medium text-[#263B37] dark:text-[#7AA88E] hover:underline underline-offset-4 group',
+        't-learn-more inline-flex items-center text-xs font-medium text-[#68744E] hover:text-[#56603F] hover:underline underline-offset-4 cursor-pointer',
         className
       )}
     >
       <span>{children}</span>
-      <span className="t-learn-chevron inline-flex items-center ml-1">
-        <ChevronRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
-      </span>
+      <ChevronRight className="t-learn-arrow w-3.5 h-3.5" />
     </Comp>
   );
 }
@@ -255,7 +228,7 @@ export function LearnMoreHover({ children, href, onClick, className = '' }) {
 export function DropdownMenuMorph({
   isOpen,
   onClose,
-  origin = 'top-right',
+  origin = 'top right',
   children,
   className = '',
 }) {
@@ -267,17 +240,26 @@ export function DropdownMenuMorph({
         onClose?.();
       }
     };
+    const handleEscape = (e) => {
+      if (isOpen && e.key === 'Escape') {
+        onClose?.();
+      }
+    };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
   }, [isOpen, onClose]);
 
   return (
     <div
       ref={ref}
-      data-origin={origin}
+      data-state={isOpen ? 'open' : 'closed'}
+      style={{ '--dropdown-origin': origin }}
       className={cn(
-        't-dropdown absolute z-50 min-w-[200px] rounded-lg border border-[#DDD8CE] dark:border-[#30383A] bg-[#FAF8F4] dark:bg-[#1B2026] p-1.5 shadow-lg',
-        isOpen ? 'is-open' : 'is-closing',
+        't-dropdown-panel absolute z-50 min-w-[220px] rounded-xl border border-[#E5DDD0] bg-[#FFFCF6] p-1.5 shadow-lg',
         className
       )}
     >

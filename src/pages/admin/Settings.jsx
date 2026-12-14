@@ -1,96 +1,68 @@
 ﻿/**
- * @efferd/settings-2 — Institutional Threat Tuning & Preferences
- * Real Data Integration: /admin/settings (GET, POST)
- * Strict 5-Brand Color Palette: Linen (#F0ECE5), Obsidian (#111318), Gold (#C7A86B), Deep Green (#263B37), Sage (#7AA88E).
- * Typography: Sora (headings), Inter (UI), JetBrains Mono (technical codes).
+ * ADMIN SETTINGS PAGE — Theme C (@efferd/settings-2 pattern)
+ * Clean institutional policy controls, passkeys, and personal account settings.
  */
 
 import React, { useState, useEffect } from 'react';
 import {
-  AlertOctagon,
   Save,
-  RotateCcw,
   CheckCircle2,
-  Globe,
+  AlertCircle,
   Clock,
-  Cpu,
-  SlidersHorizontal,
   Shield,
-  Lock,
-  Bell,
   Fingerprint,
-  Smartphone,
-  KeyRound,
   Trash2,
-  Plus
+  Plus,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell.jsx';
 import { ToggleSwitch } from '../../components/transitions/index.jsx';
 import { PasskeyModal } from '../../components/common/PasskeyModal.jsx';
+import { useAuthStore } from '../../shared/store/authStore.js';
 import { apiClient } from '../../shared/api/client.js';
 
 export function AdminSettingsPage() {
+  const { user } = useAuthStore();
   const [sensitivity, setSensitivity] = useState('Medium');
   const [burstWindowMinutes, setBurstWindowMinutes] = useState(10);
   const [burstThresholdCount, setBurstThresholdCount] = useState(5);
-  const [allowedDomains, setAllowedDomains] = useState('college.edu, univ.ac.in, iit.ac.in');
+  const [allowedDomains, setAllowedDomains] = useState('college.edu');
   const [sessionTimeout, setSessionTimeout] = useState(60);
   const [emergencyLockdown, setEmergencyLockdown] = useState(false);
   const [passkeys, setPasskeys] = useState([]);
   const [showPasskeyModal, setShowPasskeyModal] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [feedback, setFeedback] = useState('');
+  const [feedback, setFeedback] = useState(null);
 
   const fetchPasskeys = async () => {
     try {
       const res = await apiClient.get('/auth/passkey/list');
-      if (res.data?.passkeys) {
-        setPasskeys(res.data.passkeys);
-      }
-    } catch {
-      // Ignored if offline
-    }
+      if (res.data?.passkeys) setPasskeys(res.data.passkeys);
+    } catch {}
   };
 
   useEffect(() => {
     fetchPasskeys();
-  }, []);
-
-  const handleDeletePasskey = async (id) => {
-    try {
-      await apiClient.delete(`/auth/passkey/${id}`);
-      setPasskeys(prev => prev.filter(p => p.id !== id));
-      setFeedback('Passkey removed from authorized enclave.');
-      setTimeout(() => setFeedback(''), 4000);
-    } catch {
-      setFeedback('Could not remove passkey.');
-      setTimeout(() => setFeedback(''), 4000);
-    }
-  };
-
-  useEffect(() => {
-    const fetchSettings = async () => {
-      try {
-        const res = await apiClient.get('/admin/settings');
-        if (res.data.settings) {
+    apiClient
+      .get('/admin/settings')
+      .then((res) => {
+        if (res.data?.settings) {
           const s = res.data.settings;
           setSensitivity(s.sensitivity || 'Medium');
           setBurstWindowMinutes(s.burstWindowMinutes || 10);
           setBurstThresholdCount(s.burstThresholdCount || 5);
-          setAllowedDomains(s.allowedDomains || 'college.edu, univ.ac.in, iit.ac.in');
+          setAllowedDomains(s.allowedDomains || 'college.edu');
           setSessionTimeout(s.sessionTimeout || 60);
-          setEmergencyLockdown(s.emergencyLockdown || false);
+          setEmergencyLockdown(Boolean(s.emergencyLockdown));
         }
-      } catch (err) {
-        console.error('Error fetching settings:', err);
-      }
-    };
-    fetchSettings();
+      })
+      .catch(() => {});
   }, []);
 
   const handleSave = async (e) => {
     e.preventDefault();
     setIsSaving(true);
+    setFeedback(null);
     try {
       await apiClient.post('/admin/settings', {
         sensitivity,
@@ -100,298 +72,214 @@ export function AdminSettingsPage() {
         sessionTimeout: Number(sessionTimeout),
         emergencyLockdown,
       });
-      setFeedback('Institutional threat parameters calibrated and verified across all intelligence nodes.');
-      setTimeout(() => setFeedback(''), 4000);
+      setFeedback({ type: 'success', text: 'Institutional security settings saved.' });
+      setTimeout(() => setFeedback(null), 4000);
     } catch (err) {
-      console.error('Error saving settings:', err);
-      setFeedback('Settings saved locally.');
-      setTimeout(() => setFeedback(''), 4000);
+      setFeedback({
+        type: 'error',
+        text: err.response?.data?.message || 'Unable to save settings — verify database connection.',
+      });
     } finally {
       setIsSaving(false);
     }
   };
 
-  const handleResetDefaults = () => {
-    setSensitivity('Medium');
-    setBurstWindowMinutes(10);
-    setBurstThresholdCount(5);
-    setAllowedDomains('college.edu, univ.ac.in, iit.ac.in');
-    setSessionTimeout(60);
-    setEmergencyLockdown(false);
-    setFeedback('Restored to default ISO-27001 institutional parameters.');
-    setTimeout(() => setFeedback(''), 3000);
+  const handleDeletePasskey = async (id) => {
+    try {
+      await apiClient.delete(`/auth/passkey/${id}`);
+      setPasskeys((prev) => prev.filter((p) => p.id !== id));
+      setFeedback({ type: 'success', text: 'Passkey removed.' });
+    } catch {
+      setFeedback({ type: 'error', text: 'Could not remove passkey.' });
+    }
   };
 
   return (
-    <AppShell role="admin" title="Threat Settings" breadcrumbs={['Threat Settings']}>
+    <AppShell role="admin" title="Settings" breadcrumbs={['Settings']}>
       <form onSubmit={handleSave} className="space-y-6 max-w-4xl">
-        {/* HEADER */}
-        <div className="pb-4 border-b border-[#DDD8CE] dark:border-[#30383A] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="pb-4 border-b border-[#E5DDD0] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] font-mono uppercase tracking-widest text-[#263B37] dark:text-[#7AA88E] font-bold">
-                POLICY &amp; THRESHOLD CALIBRATION
-              </span>
-              <span className="text-[#838780]">·</span>
-              <span className="text-xs font-mono text-[#555D59] dark:text-[#BBB9B0]">
-                ISO-27001 Academic Standard
-              </span>
-            </div>
-            <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-[#111318] dark:text-[#F0ECE5] mt-1">
-              Institutional Security Settings
+            <h1 className="font-editorial text-3xl font-medium text-[#353528]">
+              Security settings
             </h1>
-            <p className="text-xs sm:text-sm text-[#555D59] dark:text-[#BBB9B0]">
-              Ensemble calibration parameters, burst detection windows, academic domain whitelists, and emergency isolation.
+            <p className="text-sm text-[#716F5C] mt-1">
+              Configure institution-wide monitoring thresholds, allowed email domains, and biometric passkeys.
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleResetDefaults}
-              className="px-3 py-1.5 rounded-lg border border-[#DDD8CE] dark:border-[#30383A] bg-[#FFFFFF] dark:bg-[#232A30] text-xs font-medium text-[#555D59] dark:text-[#BBB9B0] hover:text-[#111318] dark:hover:text-[#F0ECE5]"
-            >
-              Reset Defaults
-            </button>
-            <button
-              type="submit"
-              disabled={isSaving}
-              className="px-4 py-1.5 rounded-lg bg-[#263B37] hover:bg-[#1D302C] text-white text-xs font-semibold shadow-xs disabled:opacity-50"
-            >
-              {isSaving ? 'Calibrating...' : 'Save Configuration'}
-            </button>
-          </div>
+          <button
+            type="submit"
+            disabled={isSaving}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#68744E] hover:bg-[#56603F] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+          >
+            <Save className="w-3.5 h-3.5" />
+            <span>{isSaving ? 'Saving...' : 'Save Configuration'}</span>
+          </button>
         </div>
 
-        {/* FEEDBACK BANNER */}
         {feedback && (
-          <div className="p-3.5 rounded-xl bg-[#E5F4EB] dark:bg-[#163023] border border-[#237A53]/30 text-xs font-medium text-[#237A53] dark:text-[#4ADE80] flex items-center justify-between animate-in fade-in-50">
-            <span>{feedback}</span>
-            <button type="button" onClick={() => setFeedback('')} className="font-mono text-xs">×</button>
+          <div
+            className={`p-3.5 rounded-xl border text-xs font-medium flex items-center gap-2 ${
+              feedback.type === 'success'
+                ? 'bg-[#E9EBDD] border-[#68744E]/25 text-[#445B3C]'
+                : 'bg-[#FAEBE6] border-[#C96A4B]/30 text-[#A84E32]'
+            }`}
+          >
+            {feedback.type === 'success' ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
+            <span>{feedback.text}</span>
           </div>
         )}
 
-        {/* SETTINGS SECTIONS (EFFERD SETTINGS-2 ARCHITECTURE) */}
-        <div className="space-y-6">
-          {/* 1. THREAT ENGINE SENSITIVITY */}
-          <div className="bg-[#FAF8F4] dark:bg-[#1B2026] border border-[#DDD8CE] dark:border-[#30383A] rounded-2xl p-6 shadow-2xs space-y-4">
-            <div className="flex items-center gap-2 pb-3 border-b border-[#DDD8CE] dark:border-[#30383A]">
-              <Cpu className="w-4 h-4 text-[#263B37] dark:text-[#7AA88E]" />
-              <h3 className="font-heading font-bold text-sm text-[#111318] dark:text-[#F0ECE5]">
-                Threat Engine &amp; Anomaly Thresholds
-              </h3>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
-              <div className="space-y-1.5">
-                <label className="block font-mono font-semibold uppercase tracking-wider text-[#555D59] dark:text-[#BBB9B0]">
-                  Ensemble Model Sensitivity
-                </label>
-                <select
-                  value={sensitivity}
-                  onChange={(e) => setSensitivity(e.target.value)}
-                  className="w-full bg-[#FFFFFF] dark:bg-[#232A30] border border-[#DDD8CE] dark:border-[#30383A] text-[#111318] dark:text-[#F0ECE5] rounded-xl px-3 py-2 focus:outline-none focus:ring-1 focus:ring-[#263B37]"
-                >
-                  <option value="Low">Low (Fewer alerts, high tolerance for burst views)</option>
-                  <option value="Medium">Medium (Recommended: Balanced academic threat tuning)</option>
-                  <option value="High">High (Strict exam lockdown: Immediate alert on atypical time)</option>
-                </select>
-                <p className="text-[11px] text-[#838780]">
-                  Calibrates the anomaly classification boundary for SHAP causal scoring.
-                </p>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="block font-mono font-semibold uppercase tracking-wider text-[#555D59] dark:text-[#BBB9B0]">
-                  Session Inactivity Timeout (Minutes)
-                </label>
-                <input
-                  type="number"
-                  min="15"
-                  max="480"
-                  value={sessionTimeout}
-                  onChange={(e) => setSessionTimeout(e.target.value)}
-                  className="w-full bg-[#FFFFFF] dark:bg-[#232A30] border border-[#DDD8CE] dark:border-[#30383A] text-[#111318] dark:text-[#F0ECE5] rounded-xl px-3 py-2 focus:outline-none focus:ring-1 focus:ring-[#263B37]"
-                />
-                <p className="text-[11px] text-[#838780]">
-                  Automatic token revocation when an administrator console remains unattended.
-                </p>
-              </div>
-            </div>
+        <div className="rounded-2xl border border-[#E5DDD0] bg-[#FFFCF6] p-6 space-y-4">
+          <div className="flex items-center gap-2 pb-3 border-b border-[#E5DDD0]">
+            <SlidersHorizontal className="w-4 h-4 text-[#68744E]" />
+            <h2 className="text-sm font-semibold text-[#353528]">Monitoring sensitivity</h2>
           </div>
 
-          {/* 2. BURST DETECTION */}
-          <div className="bg-[#FAF8F4] dark:bg-[#1B2026] border border-[#DDD8CE] dark:border-[#30383A] rounded-2xl p-6 shadow-2xs space-y-4">
-            <div className="flex items-center gap-2 pb-3 border-b border-[#DDD8CE] dark:border-[#30383A]">
-              <Clock className="w-4 h-4 text-[#C7A86B]" />
-              <h3 className="font-heading font-bold text-sm text-[#111318] dark:text-[#F0ECE5]">
-                Temporal Burst &amp; Scraping Detection
-              </h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
+            <div className="space-y-1.5">
+              <label className="block font-medium text-[#353528]">Alert sensitivity</label>
+              <select
+                value={sensitivity}
+                onChange={(e) => setSensitivity(e.target.value)}
+                className="w-full bg-[#FFFFFF] border border-[#E5DDD0] text-[#353528] rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#68744E]"
+              >
+                <option value="Low">Low (Fewer alerts during busy periods)</option>
+                <option value="Medium">Medium (Balanced campus protection)</option>
+                <option value="High">High (Strict exam-week monitoring)</option>
+              </select>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
-              <div className="space-y-1.5">
-                <label className="block font-mono font-semibold uppercase tracking-wider text-[#555D59] dark:text-[#BBB9B0]">
-                  Burst Window (Minutes)
-                </label>
-                <input
-                  type="number"
-                  min="1"
-                  max="60"
-                  value={burstWindowMinutes}
-                  onChange={(e) => setBurstWindowMinutes(e.target.value)}
-                  className="w-full bg-[#FFFFFF] dark:bg-[#232A30] border border-[#DDD8CE] dark:border-[#30383A] text-[#111318] dark:text-[#F0ECE5] rounded-xl px-3 py-2 focus:outline-none focus:ring-1 focus:ring-[#263B37]"
-                />
-                <p className="text-[11px] text-[#838780]">
-                  Time interval for tracking rapid sequential document opens.
-                </p>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="block font-mono font-semibold uppercase tracking-wider text-[#555D59] dark:text-[#BBB9B0]">
-                  Max Document Access Count
-                </label>
-                <input
-                  type="number"
-                  min="2"
-                  max="50"
-                  value={burstThresholdCount}
-                  onChange={(e) => setBurstThresholdCount(e.target.value)}
-                  className="w-full bg-[#FFFFFF] dark:bg-[#232A30] border border-[#DDD8CE] dark:border-[#30383A] text-[#111318] dark:text-[#F0ECE5] rounded-xl px-3 py-2 focus:outline-none focus:ring-1 focus:ring-[#263B37]"
-                />
-                <p className="text-[11px] text-[#838780]">
-                  Threshold triggering an automatic High Risk exam leak alert.
-                </p>
-              </div>
+            <div className="space-y-1.5">
+              <label className="block font-medium text-[#353528]">Session timeout (minutes)</label>
+              <input
+                type="number"
+                min="15"
+                max="480"
+                value={sessionTimeout}
+                onChange={(e) => setSessionTimeout(e.target.value)}
+                className="w-full bg-[#FFFFFF] border border-[#E5DDD0] text-[#353528] rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#68744E]"
+              />
             </div>
           </div>
+        </div>
 
-          {/* 3. WHITELIST & DOMAIN SECURITY */}
-          <div className="bg-[#FFFFFF] dark:bg-[#30382F] border border-[#DFE4D9] dark:border-[#454D42] rounded-2xl p-6 shadow-2xs space-y-4">
-            <div className="flex items-center gap-2 pb-3 border-b border-[#DFE4D9] dark:border-[#454D42]">
-              <Globe className="w-4 h-4 text-[#9CAF88]" />
-              <h3 className="font-serif text-lg font-bold text-[#242922] dark:text-[#F7F5EF]">
-                Allowed University Email Domains
-              </h3>
+        <div className="rounded-2xl border border-[#E5DDD0] bg-[#FFFCF6] p-6 space-y-4">
+          <div className="flex items-center gap-2 pb-3 border-b border-[#E5DDD0]">
+            <Clock className="w-4 h-4 text-[#68744E]" />
+            <h2 className="text-sm font-semibold text-[#353528]">Rapid download thresholds &amp; domains</h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 text-xs">
+            <div className="space-y-1.5">
+              <label className="block font-medium text-[#353528]">Time window (minutes)</label>
+              <input
+                type="number"
+                min="1"
+                max="60"
+                value={burstWindowMinutes}
+                onChange={(e) => setBurstWindowMinutes(e.target.value)}
+                className="w-full bg-[#FFFFFF] border border-[#E5DDD0] text-[#353528] rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#68744E]"
+              />
             </div>
 
-            <div className="space-y-1.5 text-xs">
-              <label className="block font-semibold uppercase tracking-wider text-[11px] text-[#536052] dark:text-[#D1D6CA]">
-                Comma-separated domains
-              </label>
+            <div className="space-y-1.5">
+              <label className="block font-medium text-[#353528]">Max downloads per window</label>
+              <input
+                type="number"
+                min="2"
+                max="50"
+                value={burstThresholdCount}
+                onChange={(e) => setBurstThresholdCount(e.target.value)}
+                className="w-full bg-[#FFFFFF] border border-[#E5DDD0] text-[#353528] rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#68744E]"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block font-medium text-[#353528]">Allowed email domains</label>
               <input
                 type="text"
                 value={allowedDomains}
                 onChange={(e) => setAllowedDomains(e.target.value)}
-                placeholder="college.edu, univ.ac.in, iit.ac.in"
-                className="w-full bg-[#FFFFFF] dark:bg-[#282F26] border border-[#DFE4D9] dark:border-[#454D42] text-[#242922] dark:text-[#F7F5EF] rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-1 focus:ring-[#9CAF88]"
-              />
-              <p className="text-[11px] text-[#838A7E]">
-                Only email addresses ending with these domains can register as certified faculty.
-              </p>
-            </div>
-          </div>
-
-          {/* 4. FIDO2 / WEBAUTHN BIOMETRIC PASSKEYS */}
-          <div className="bg-[#FFFFFF] dark:bg-[#30382F] border border-[#DFE4D9] dark:border-[#454D42] rounded-2xl p-6 shadow-2xs space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#DFE4D9] dark:border-[#454D42]">
-              <div className="flex items-center gap-2.5">
-                <Fingerprint className="w-5 h-5 text-[#9CAF88]" />
-                <div>
-                  <h3 className="font-serif text-lg font-bold text-[#242922] dark:text-[#F7F5EF]">
-                    Biometric Passkeys &amp; Phone Authentication
-                  </h3>
-                  <p className="text-xs text-[#536052] dark:text-[#D1D6CA]">
-                    Passwordless FIDO2 credentials linked to physical biometric sensors or phones.
-                  </p>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setShowPasskeyModal(true)}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#E85D3F] hover:bg-[#CF5037] text-white text-xs font-semibold shadow-2xs cursor-pointer transition-colors"
-              >
-                <Smartphone className="w-3.5 h-3.5" />
-                <span>Pair Phone Passkey</span>
-              </button>
-            </div>
-
-            {/* LIST OF REGISTERED PASSKEYS */}
-            <div className="space-y-2.5">
-              {passkeys.length > 0 ? (
-                passkeys.map((pk) => (
-                  <div
-                    key={pk.id}
-                    className="p-3.5 rounded-xl border border-[#DFE4D9] dark:border-[#454D42] bg-[#EEF1E9]/60 dark:bg-[#282F26] flex items-center justify-between"
-                  >
-                    <div className="flex items-center gap-3">
-                      <KeyRound className="w-4 h-4 text-[#9CAF88]" />
-                      <div>
-                        <div className="text-xs font-bold text-[#242922] dark:text-[#F7F5EF]">
-                          {pk.name}
-                        </div>
-                        <div className="text-[11px] text-[#838A7E] dark:text-[#8E9888]">
-                          {pk.device} · Last used: {pk.lastUsed || 'Recently'}
-                        </div>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => handleDeletePasskey(pk.id)}
-                      className="p-1.5 text-[#536052] hover:text-[#E85D3F] rounded-lg hover:bg-white dark:hover:bg-[#30382F] transition-colors cursor-pointer"
-                      title="Remove passkey"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                ))
-              ) : (
-                <div className="p-4 rounded-xl border border-dashed border-[#DFE4D9] dark:border-[#454D42] text-center text-xs text-[#838A7E]">
-                  No passkeys currently paired. Click "Pair Phone Passkey" to scan with your phone camera.
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* 5. DANGER ZONE: EMERGENCY SYSTEM LOCKDOWN */}
-          <div className="bg-[#FAF8F4] dark:bg-[#1B2026] border border-[#B3261E]/30 rounded-2xl p-6 shadow-2xs space-y-4">
-            <div className="flex items-center gap-2 pb-3 border-b border-[#B3261E]/20 text-[#B3261E] dark:text-[#F87171]">
-              <AlertOctagon className="w-4 h-4" />
-              <h3 className="font-heading font-bold text-sm">
-                Emergency System Lockdown
-              </h3>
-            </div>
-
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
-              <div className="space-y-1">
-                <span className="font-semibold text-[#111318] dark:text-[#F0ECE5] block">
-                  Freeze All Non-Administrative File Downloads
-                </span>
-                <p className="text-[#555D59] dark:text-[#BBB9B0] max-w-xl text-[11px] leading-relaxed">
-                  Activating emergency lockdown halts all document downloads across all departments immediately. Read-only audit access remains enabled for security personnel.
-                </p>
-              </div>
-
-              <ToggleSwitch
-                checked={emergencyLockdown}
-                onChange={setEmergencyLockdown}
+                placeholder="college.edu, univ.ac.in"
+                className="w-full bg-[#FFFFFF] border border-[#E5DDD0] text-[#353528] rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#68744E]"
               />
             </div>
           </div>
         </div>
+
+        <div className="rounded-2xl border border-[#E5DDD0] bg-[#FFFCF6] p-6 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#E5DDD0]">
+            <div>
+              <h2 className="text-sm font-semibold text-[#353528]">Biometric Passkeys &amp; Phone Sign-In</h2>
+              <p className="text-xs text-[#716F5C]">
+                Pair your phone or computer for passwordless administrator sign-in.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowPasskeyModal(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#68744E] hover:bg-[#56603F] text-white text-xs font-semibold cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Pair Phone Passkey</span>
+            </button>
+          </div>
+
+          {passkeys.length === 0 ? (
+            <p className="text-xs text-[#928A79]">No passkeys registered yet.</p>
+          ) : (
+            <div className="space-y-2">
+              {passkeys.map((pk) => (
+                <div
+                  key={pk.id}
+                  className="p-3.5 rounded-xl bg-[#F9F6EF] border border-[#E5DDD0] flex items-center justify-between"
+                >
+                  <div className="flex items-center gap-3">
+                    <Fingerprint className="w-4 h-4 text-[#68744E]" />
+                    <div>
+                      <div className="text-xs font-semibold text-[#353528]">{pk.name}</div>
+                      <div className="text-[11px] text-[#716F5C]">
+                        {pk.device} · Last used {pk.lastUsed}
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleDeletePasskey(pk.id)}
+                    className="p-1.5 rounded-lg text-[#928A79] hover:text-[#A84E32] hover:bg-[#FAEBE6] cursor-pointer"
+                    aria-label="Remove passkey"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="rounded-2xl border border-[#C96A4B]/35 bg-[#FAEBE6]/60 p-6 flex items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <Shield className="w-5 h-5 text-[#C96A4B] mt-0.5" />
+            <div>
+              <div className="text-sm font-semibold text-[#353528]">Emergency download freeze</div>
+              <p className="text-xs text-[#716F5C] mt-0.5">
+                Temporarily pause non-administrator downloads across all departments.
+              </p>
+            </div>
+          </div>
+          <ToggleSwitch checked={emergencyLockdown} onChange={setEmergencyLockdown} />
+        </div>
       </form>
 
-      {/* BIOMETRIC & PHONE PASSKEY ENROLLMENT MODAL */}
       <PasskeyModal
         isOpen={showPasskeyModal}
         onClose={() => setShowPasskeyModal(false)}
         mode="register"
+        userEmail={user?.email || ''}
         onSuccess={() => {
           fetchPasskeys();
-          setFeedback('New biometric passkey successfully registered.');
-          setTimeout(() => setFeedback(''), 4000);
+          setFeedback({ type: 'success', text: 'Passkey paired successfully.' });
         }}
       />
     </AppShell>

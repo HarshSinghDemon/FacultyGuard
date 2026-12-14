@@ -1,351 +1,518 @@
 ﻿/**
- * LAYER 1 — PRESENTATION ADMIN ALL USERS PAGE
- * Quiet Luxury × Academic Authority × Modern Enterprise SaaS
- * Full institutional faculty directory, invite modal, role assignment, and immediate account suspension.
+ * ADMINISTRATOR FACULTY & DEPARTMENTS MANAGEMENT — Theme C (Warm Editorial)
+ * Real Faculty directory (/users), Role & Account Lock management, Invite Faculty,
+ * and persistent Department CRUD (/api/departments) feeding the Signup department selector.
  */
 
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Users,
+  Building2,
   UserPlus,
-  CheckCircle2,
+  Lock,
+  Unlock,
+  Plus,
+  Trash2,
   X,
-  Search,
+  CheckCircle2,
+  AlertCircle,
 } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell.jsx';
-import { InputClearWithDissolve } from '../../components/transitions/index.jsx';
+import { SupabaseStatusBanner } from '../../components/common/SupabaseStatusBanner.jsx';
+import { InputClearWithDissolve, ShimmerText } from '../../components/transitions/index.jsx';
 import { apiClient } from '../../shared/api/client.js';
 
 export function AdminUsersPage() {
+  const [activeTab, setActiveTab] = useState('faculty'); // 'faculty' | 'departments'
   const [users, setUsers] = useState([]);
-  const [selectedDept, setSelectedDept] = useState('All');
-  const [searchTerm, setSearchTerm] = useState('');
-  const [showInviteModal, setShowInviteModal] = useState(false);
-  const [inviteEmail, setInviteEmail] = useState('');
-  const [inviteDept, setInviteDept] = useState('Physics');
-  const [inviteRole, setInviteRole] = useState('faculty');
-  const [feedback, setFeedback] = useState('');
-  const navigate = useNavigate();
+  const [departments, setDepartments] = useState([]);
+  const [supabaseStatus, setSupabaseStatus] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-  const loadUsers = async () => {
+  const [search, setSearch] = useState('');
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [inviteForm, setInviteForm] = useState({ name: '', email: '', department: '', role: 'faculty' });
+  const [deptForm, setDeptForm] = useState({ name: '', code: '', description: '' });
+  const [deptModalOpen, setDeptModalOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [feedback, setFeedback] = useState(null);
+
+  const loadAll = async () => {
+    setLoading(true);
     try {
-      const res = await apiClient.get('/users');
-      setUsers(res.data.users || []);
-    } catch (err) {
-      console.error('Error fetching users:', err);
+      const [usersRes, deptRes] = await Promise.all([
+        apiClient.get('/users').catch(() => ({ data: { users: [] } })),
+        apiClient.get('/departments').catch(() => ({ data: { departments: [] } })),
+      ]);
+      setUsers(usersRes.data?.users || []);
+      setDepartments(deptRes.data?.departments || []);
+      if (deptRes.data?.storageUnavailable && deptRes.data?.supabaseStatus) {
+        setSupabaseStatus(deptRes.data.supabaseStatus);
+      } else {
+        setSupabaseStatus(null);
+      }
+    } finally {
+      setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadUsers();
+    loadAll();
   }, []);
 
-  const departments = ['All', 'Physics', 'Chemistry', 'Mathematics', 'Biology', 'English', 'Computer Science'];
+  const filteredUsers = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return users;
+    return users.filter((u) => {
+      const hay = `${u.name || ''} ${u.email || ''} ${u.department || ''} ${u.role || ''}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }, [users, search]);
 
-  const filteredUsers = users.filter((u) => {
-    if (selectedDept !== 'All' && u.department !== selectedDept) return false;
-    if (searchTerm) {
-      const q = searchTerm.toLowerCase();
-      const matchName = u.name?.toLowerCase().includes(q);
-      const matchEmail = u.email?.toLowerCase().includes(q);
-      if (!matchName && !matchEmail) return false;
-    }
-    return true;
-  });
-
-  const handleToggleLock = async (userId, currentStatus) => {
-    const newStatus = currentStatus === 'suspended' ? 'active' : 'suspended';
+  const handleToggleLock = async (member) => {
+    const nextStatus = member.status === 'Locked' ? 'Active' : 'Locked';
+    setFeedback(null);
     try {
-      await apiClient.patch(`/users/${userId}/status`, { status: newStatus });
-      setUsers((prev) =>
-        prev.map((u) => (u.id === userId ? { ...u, status: newStatus } : u))
-      );
-      setFeedback(
-        newStatus === 'suspended'
-          ? 'Faculty account locked. Active security tokens invalidated.'
-          : 'Faculty account unlocked and institutional privileges restored.'
-      );
-      setTimeout(() => setFeedback(''), 4000);
+      await apiClient.patch(`/users/${member.id}/status`, { status: nextStatus });
+      setFeedback({
+        type: 'success',
+        text: `${member.name || member.email} account is now ${nextStatus === 'Locked' ? 'temporarily protected' : 'active'}.`,
+      });
+      await loadAll();
     } catch (err) {
-      console.error('Error updating status:', err);
+      setFeedback({ type: 'error', text: err.response?.data?.message || 'Unable to update account status.' });
     }
   };
 
-  const handleChangeRole = async (userId, newRole) => {
+  const handleRoleChange = async (member, nextRole) => {
+    setFeedback(null);
     try {
-      await apiClient.patch(`/users/${userId}/role`, { role: newRole });
-      setUsers((prev) =>
-        prev.map((u) => (u.id === userId ? { ...u, role: newRole } : u))
-      );
-      setFeedback(`Institutional clearance role updated to ${newRole}.`);
-      setTimeout(() => setFeedback(''), 3000);
+      await apiClient.patch(`/users/${member.id}/role`, { role: nextRole });
+      setFeedback({ type: 'success', text: `Updated role for ${member.name || member.email} to ${nextRole}.` });
+      await loadAll();
     } catch (err) {
-      console.error('Error changing role:', err);
+      setFeedback({ type: 'error', text: err.response?.data?.message || 'Unable to change role.' });
     }
   };
 
-  const handleSendInvite = async (e) => {
+  const handleInviteSubmit = async (e) => {
     e.preventDefault();
-    if (!inviteEmail) return;
-
+    setSubmitting(true);
+    setFeedback(null);
     try {
       await apiClient.post('/admin/invite', {
-        email: inviteEmail,
-        department: inviteDept,
-        role: inviteRole,
+        ...inviteForm,
+        department: inviteForm.department || departments[0]?.name || 'General',
       });
-      setShowInviteModal(false);
-      setInviteEmail('');
-      setFeedback(`Cryptographic credential invitation dispatched to ${inviteEmail}.`);
-      setTimeout(() => setFeedback(''), 5000);
-      loadUsers();
+      setInviteOpen(false);
+      setInviteForm({ name: '', email: '', department: '', role: 'faculty' });
+      setFeedback({ type: 'success', text: 'Invitation saved and onboarding prepared.' });
+      await loadAll();
     } catch (err) {
-      console.error('Error sending invite:', err);
+      setFeedback({ type: 'error', text: err.response?.data?.message || 'Failed to invite member.' });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleCreateDept = async (e) => {
+    e.preventDefault();
+    if (!deptForm.name.trim()) return;
+    setSubmitting(true);
+    setFeedback(null);
+    try {
+      await apiClient.post('/departments', deptForm);
+      setDeptModalOpen(false);
+      setDeptForm({ name: '', code: '', description: '' });
+      setFeedback({ type: 'success', text: 'Department added.' });
+      await loadAll();
+    } catch (err) {
+      setFeedback({ type: 'error', text: err.response?.data?.message || 'Unable to add department.' });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDeleteDept = async (dept) => {
+    setFeedback(null);
+    try {
+      await apiClient.delete(`/departments/${dept.id}`);
+      setFeedback({ type: 'success', text: `Removed ${dept.name}.` });
+      await loadAll();
+    } catch (err) {
+      setFeedback({ type: 'error', text: err.response?.data?.message || 'Could not remove department.' });
     }
   };
 
   return (
-    <AppShell role="admin" title="Faculty Directory" breadcrumbs={['Faculty Directory']}>
+    <AppShell role="admin" title="Faculty & Departments" breadcrumbs={['Faculty & Departments']}>
       <div className="space-y-6">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-[#E5DDD0]">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E8E4DA] dark:bg-[#1B2026] text-[#111318] dark:text-[#F0ECE5] text-[10px] font-bold uppercase tracking-wider mb-2 border border-[#DDD8CE] dark:border-[#30383A]">
-              <Users className="w-3.5 h-3.5 text-[#263B37] dark:text-[#7AA88E]" />
-              <span>Campus Directory</span>
-            </div>
-            <h1 className="font-heading font-bold text-3xl sm:text-4xl font-bold tracking-tight text-[#111318] dark:text-[#F0ECE5]">
-              Faculty members & permissions
+            <h1 className="font-editorial text-3xl sm:text-4xl font-medium text-[#353528]">
+              Faculty & departments
             </h1>
-            <p className="text-sm text-[#555D59] dark:text-[#BBB9B0] mt-1.5">
-              Manage verified college staff, clearance roles, department assignments, and session lockouts.
+            <p className="text-sm text-[#716F5C] mt-1">
+              Manage institutional accounts, roles, and active academic departments.
             </p>
           </div>
+          <div className="flex items-center gap-2">
+            {activeTab === 'faculty' ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setInviteForm({
+                    name: '',
+                    email: '',
+                    department: departments[0]?.name || '',
+                    role: 'faculty',
+                  });
+                  setInviteOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#68744E] hover:bg-[#56603F] text-white text-xs font-semibold cursor-pointer"
+              >
+                <UserPlus className="w-3.5 h-3.5" />
+                <span>Invite member</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setDeptForm({ name: '', code: '', description: '' });
+                  setDeptModalOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#68744E] hover:bg-[#56603F] text-white text-xs font-semibold cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add department</span>
+              </button>
+            )}
+          </div>
+        </div>
 
+        <SupabaseStatusBanner status={supabaseStatus} onRetry={loadAll} />
+
+        {feedback && (
+          <div
+            className={`p-3.5 rounded-xl border text-xs font-medium flex items-center gap-2 ${
+              feedback.type === 'success'
+                ? 'bg-[#E9EBDD] border-[#68744E]/25 text-[#445B3C]'
+                : 'bg-[#FAEBE6] border-[#C96A4B]/30 text-[#A84E32]'
+            }`}
+          >
+            {feedback.type === 'success' ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
+            <span>{feedback.text}</span>
+          </div>
+        )}
+
+        {/* TABS */}
+        <div className="flex items-center gap-2 border-b border-[#E5DDD0]">
           <button
             type="button"
-            onClick={() => setShowInviteModal(true)}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#263B37] hover:bg-[#1D302C] dark:bg-[#7AA88E] dark:text-[#111318] text-white text-xs font-semibold shadow-xs transition-all cursor-pointer"
+            onClick={() => setActiveTab('faculty')}
+            className={`inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
+              activeTab === 'faculty'
+                ? 'border-[#68744E] text-[#353528]'
+                : 'border-transparent text-[#716F5C] hover:text-[#353528]'
+            }`}
           >
-            <UserPlus className="w-4 h-4" />
-            <span>Invite new faculty</span>
+            <Users className="w-3.5 h-3.5" />
+            <span>Faculty directory ({users.length})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('departments')}
+            className={`inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
+              activeTab === 'departments'
+                ? 'border-[#68744E] text-[#353528]'
+                : 'border-transparent text-[#716F5C] hover:text-[#353528]'
+            }`}
+          >
+            <Building2 className="w-3.5 h-3.5" />
+            <span>Departments ({departments.length})</span>
           </button>
         </div>
 
-        {feedback && (
-          <div className="mb-6 p-4 rounded-2xl bg-[#E5F4EB] dark:bg-[#163023] border border-[#237A53]/30 text-xs font-semibold text-[#237A53] dark:text-[#4ADE80] flex items-center gap-2.5 animate-fadeIn">
-            <CheckCircle2 className="w-4 h-4 text-[#237A53] flex-shrink-0" />
-            <span>{feedback}</span>
-          </div>
-        )}
-
-        {/* Search & Department Filter Tabs */}
-        <div className="bg-[#FFFFFF] dark:bg-[#1B2026] p-4 rounded-2xl border border-[#DDD8CE] dark:border-[#30383A] shadow-xs mb-6 space-y-4">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div className="w-full sm:w-80">
+        {activeTab === 'faculty' ? (
+          <div className="space-y-4">
+            <div className="bg-[#FFFCF6] border border-[#E5DDD0] rounded-2xl p-4">
               <InputClearWithDissolve
-                placeholder="Search by faculty name or email..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                onClear={() => setSearch('')}
+                placeholder="Search faculty by name, email, or department..."
               />
             </div>
-            <div className="text-xs text-[#555D59] dark:text-[#BBB9B0]">
-              Showing <span className="font-semibold text-[#111318] dark:text-[#F0ECE5]">{filteredUsers.length}</span> verified personnel
+
+            <div className="bg-[#FFFCF6] border border-[#E5DDD0] rounded-2xl overflow-hidden">
+              {loading ? (
+                <div className="p-12 text-center text-xs">
+                  <ShimmerText text="Loading faculty directory..." />
+                </div>
+              ) : filteredUsers.length === 0 ? (
+                <div className="p-12 text-center text-xs text-[#716F5C]">
+                  No faculty accounts matched your search.
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="border-b border-[#E5DDD0] bg-[#F9F6EF] text-[11px] uppercase tracking-wider text-[#716F5C]">
+                        <th className="py-3 px-5 font-semibold">Member</th>
+                        <th className="py-3 px-4 font-semibold">Department</th>
+                        <th className="py-3 px-4 font-semibold">Role</th>
+                        <th className="py-3 px-4 font-semibold">Account status</th>
+                        <th className="py-3 px-5 font-semibold text-right">Controls</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E5DDD0] text-sm">
+                      {filteredUsers.map((m) => {
+                        const locked = m.status === 'Locked' || m.status === 'Suspended';
+                        return (
+                          <tr key={m.id} className="hover:bg-[#F9F6EF]/60">
+                            <td className="py-3.5 px-5">
+                              <div className="font-medium text-[#353528]">{m.name || 'Unnamed member'}</div>
+                              <div className="text-xs text-[#716F5C]">{m.email}</div>
+                            </td>
+                            <td className="py-3.5 px-4 text-xs text-[#535346]">
+                              {m.department || 'Unassigned'}
+                            </td>
+                            <td className="py-3.5 px-4">
+                              <select
+                                value={m.role || 'faculty'}
+                                onChange={(e) => handleRoleChange(m, e.target.value)}
+                                className="px-2.5 py-1 rounded-lg border border-[#E5DDD0] bg-[#FFFFFF] text-xs text-[#353528]"
+                              >
+                                <option value="faculty">Faculty</option>
+                                <option value="admin">Administrator</option>
+                              </select>
+                            </td>
+                            <td className="py-3.5 px-4">
+                              <span
+                                className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-medium ${
+                                  locked
+                                    ? 'bg-[#FAEBE6] text-[#A84E32] border border-[#C96A4B]/30'
+                                    : 'bg-[#E9EBDD] text-[#445B3C] border border-[#68744E]/25'
+                                }`}
+                              >
+                                {locked ? 'Temporarily protected' : 'Active'}
+                              </span>
+                            </td>
+                            <td className="py-3.5 px-5 text-right">
+                              <button
+                                type="button"
+                                onClick={() => handleToggleLock(m)}
+                                className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer ${
+                                  locked
+                                    ? 'bg-[#E9EBDD] text-[#445B3C] hover:bg-[#DCE0CE]'
+                                    : 'bg-[#FAEBE6] text-[#A84E32] hover:bg-[#F5DDD5]'
+                                }`}
+                              >
+                                {locked ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
+                                <span>{locked ? 'Restore' : 'Protect'}</span>
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           </div>
-
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 pt-1 border-t border-[#DDD8CE]/60 dark:border-[#30383A]">
-            {departments.map((dept) => (
-              <button
-                key={dept}
-                type="button"
-                onClick={() => setSelectedDept(dept)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all cursor-pointer ${
-                  selectedDept === dept
-                    ? 'bg-[#263B37] text-white dark:bg-[#7AA88E] dark:text-[#111318] shadow-xs'
-                    : 'bg-[#F0ECE5] dark:bg-[#1C2721] border border-[#DDD8CE] dark:border-[#30383A] text-[#555D59] dark:text-[#BBB9B0] hover:bg-[#E8E4DA]'
-                }`}
-              >
-                {dept}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Users Table */}
-        <div className="bg-[#FFFFFF] dark:bg-[#1B2026] rounded-2xl border border-[#DDD8CE] dark:border-[#30383A] shadow-xs overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-[#F0ECE5] dark:bg-[#1C2721] text-[#555D59] dark:text-[#BBB9B0] font-semibold border-b border-[#DDD8CE] dark:border-[#30383A] uppercase tracking-wider text-[10px]">
-                <tr>
-                  <th className="px-5 py-3.5">Faculty Member</th>
-                  <th className="px-5 py-3.5">Department</th>
-                  <th className="px-5 py-3.5">Assigned Role</th>
-                  <th className="px-5 py-3.5">Access State</th>
-                  <th className="px-5 py-3.5">Protected Files</th>
-                  <th className="px-5 py-3.5">Last Active</th>
-                  <th className="px-5 py-3.5 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#DDD8CE]/50 dark:divide-[#30383A]/60">
-                {filteredUsers.map((u) => (
-                  <tr key={u.id} className="hover:bg-[#F0ECE5] dark:hover:bg-[#111318]/50 transition-colors">
-                    <td className="px-5 py-4 whitespace-nowrap">
-                      <div className="font-semibold text-[#111318] dark:text-[#F0ECE5]">{u.name}</div>
-                      <div className="text-[0.7rem] text-[#555D59] dark:text-[#BBB9B0] font-mono">{u.email}</div>
-                    </td>
-                    <td className="px-5 py-4 text-[#555D59] dark:text-[#BBB9B0] whitespace-nowrap">
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#E8E4DA] dark:bg-[#232A30] text-[#263B37] dark:text-[#7AA88E] font-medium text-[11px]">
-                        {u.department}
-                      </span>
-                    </td>
-                    <td className="px-5 py-4 whitespace-nowrap">
-                      <select
-                        value={u.role}
-                        onChange={(e) => handleChangeRole(u.id, e.target.value)}
-                        className="px-2.5 py-1 rounded-lg border border-[#DDD8CE] dark:border-[#30383A] text-xs text-[#111318] dark:text-[#F0ECE5] bg-[#F0ECE5] dark:bg-[#1C2721] focus:outline-none focus:border-[#263B37] cursor-pointer"
-                      >
-                        <option value="faculty">Faculty Member</option>
-                        <option value="head_of_dept">Head of Dept</option>
-                        <option value="admin">Administrator</option>
-                      </select>
-                    </td>
-                    <td className="px-5 py-4 whitespace-nowrap">
-                      <span
-                        className={`px-2.5 py-0.5 rounded-full text-[0.7rem] font-semibold border ${
-                          u.status === 'suspended'
-                            ? 'bg-[#FCE9E7] text-[#B3261E] dark:bg-[#3A1A18] dark:text-[#F87171] border-[#B3261E]/30'
-                            : u.status === 'pending'
-                            ? 'bg-[#FFF3DD] text-[#A15C07] dark:bg-[#36250F] dark:text-[#FBBF24] border-[#A15C07]/30'
-                            : 'bg-[#E5F4EB] text-[#237A53] dark:bg-[#163023] dark:text-[#4ADE80] border-[#237A53]/30'
-                        }`}
-                      >
-                        {u.status === 'suspended' ? 'Suspended' : u.status === 'pending' ? 'Pending' : 'Active'}
-                      </span>
-                    </td>
-                    <td className="px-5 py-4 text-[#111318] dark:text-[#F0ECE5] font-semibold whitespace-nowrap">
-                      {u.docCount || 3} documents
-                    </td>
-                    <td className="px-5 py-4 text-[#555D59] dark:text-[#BBB9B0] whitespace-nowrap font-mono text-[11px]">
-                      {u.lastActive || 'Today, 10:42 am'}
-                    </td>
-                    <td className="px-5 py-4 text-right whitespace-nowrap space-x-2">
-                      <button
-                        type="button"
-                        onClick={() => navigate(`/admin/audit-log?user=${encodeURIComponent(u.name)}`)}
-                        className="px-3 py-1 rounded-lg border border-[#DDD8CE] dark:border-[#30383A] bg-[#F0ECE5] dark:bg-[#1C2721] hover:bg-[#E8E4DA] text-xs text-[#111318] dark:text-[#F0ECE5] font-medium transition-colors cursor-pointer"
-                      >
-                        Audit Trail
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleToggleLock(u.id, u.status)}
-                        className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                          u.status === 'suspended'
-                            ? 'bg-[#E8E4DA] text-[#263B37] hover:bg-[#DDD8CE] dark:bg-[#232A30] dark:text-[#7AA88E]'
-                            : 'bg-[#B3261E] hover:opacity-90 text-white'
-                        }`}
-                      >
-                        {u.status === 'suspended' ? 'Unlock Account' : 'Lock Account'}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* INVITE FACULTY MODAL */}
-        {showInviteModal && (
-          <div className="fixed inset-0 z-50 bg-[#111318]/60 dark:bg-[#000000]/75 backdrop-blur-xs flex items-center justify-center p-4">
-            <div className="bg-[#FFFFFF] dark:bg-[#1B2026] rounded-2xl max-w-md w-full p-6 border border-[#DDD8CE] dark:border-[#30383A] shadow-2xl space-y-5 animate-fadeIn">
-              <div className="flex items-center justify-between pb-3 border-b border-[#DDD8CE] dark:border-[#30383A]">
-                <div className="flex items-center gap-2">
-                  <UserPlus className="w-5 h-5 text-[#263B37] dark:text-[#7AA88E]" />
-                  <h3 className="font-heading font-bold text-lg font-bold text-[#111318] dark:text-[#F0ECE5]">
-                    Invite Faculty Member
-                  </h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowInviteModal(false)}
-                  className="text-[#838780] hover:text-[#111318] dark:hover:text-[#F0ECE5] cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
+        ) : (
+          <div className="bg-[#FFFCF6] border border-[#E5DDD0] rounded-2xl overflow-hidden">
+            {loading ? (
+              <div className="p-12 text-center text-xs">
+                <ShimmerText text="Loading institutional departments..." />
               </div>
-
-              <form onSubmit={handleSendInvite} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-semibold text-[#111318] dark:text-[#F0ECE5] mb-1">
-                    Institutional Email Address
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    value={inviteEmail}
-                    onChange={(e) => setInviteEmail(e.target.value)}
-                    placeholder="professor@college.edu"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#DDD8CE] dark:border-[#30383A] text-xs text-[#111318] dark:text-[#F0ECE5] bg-[#F0ECE5] dark:bg-[#1C2721] focus:outline-none focus:border-[#263B37]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-[#111318] dark:text-[#F0ECE5] mb-1">
-                    Department
-                  </label>
-                  <select
-                    value={inviteDept}
-                    onChange={(e) => setInviteDept(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#DDD8CE] dark:border-[#30383A] text-xs text-[#111318] dark:text-[#F0ECE5] bg-[#F0ECE5] dark:bg-[#1C2721] focus:outline-none focus:border-[#263B37] cursor-pointer"
-                  >
-                    {departments.filter(d => d !== 'All').map((d) => (
-                      <option key={d} value={d}>
-                        {d}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-[#111318] dark:text-[#F0ECE5] mb-1">
-                    Clearance Role
-                  </label>
-                  <select
-                    value={inviteRole}
-                    onChange={(e) => setInviteRole(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#DDD8CE] dark:border-[#30383A] text-xs text-[#111318] dark:text-[#F0ECE5] bg-[#F0ECE5] dark:bg-[#1C2721] focus:outline-none focus:border-[#263B37] cursor-pointer"
-                  >
-                    <option value="faculty">Faculty Member</option>
-                    <option value="head_of_dept">Head of Department (HoD)</option>
-                    <option value="admin">System Administrator</option>
-                  </select>
-                </div>
-
-                <div className="flex items-center justify-end gap-3 pt-3">
-                  <button
-                    type="button"
-                    onClick={() => setShowInviteModal(false)}
-                    className="px-4 py-2 rounded-full border border-[#DDD8CE] dark:border-[#30383A] text-xs font-medium text-[#555D59] dark:text-[#BBB9B0] hover:bg-[#F0ECE5] cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-5 py-2 rounded-full bg-[#263B37] hover:bg-[#1D302C] text-white dark:bg-[#7AA88E] dark:text-[#111318] text-xs font-semibold shadow-xs transition-colors cursor-pointer"
-                  >
-                    Dispatch Invitation
-                  </button>
-                </div>
-              </form>
-            </div>
+            ) : departments.length === 0 ? (
+              <div className="p-12 text-center space-y-2">
+                <div className="text-sm font-medium text-[#353528]">No departments loaded</div>
+                <p className="text-xs text-[#716F5C]">
+                  Once Supabase is configured and migrated, departments created here appear automatically in Signup and Profile settings.
+                </p>
+              </div>
+            ) : (
+              <div className="divide-y divide-[#E5DDD0]">
+                {departments.map((d) => (
+                  <div key={d.id} className="p-5 flex items-center justify-between gap-4 hover:bg-[#F9F6EF]/60">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-semibold text-[#353528]">{d.name}</span>
+                        {d.code && (
+                          <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-[#E9EBDD] text-[#445B3C]">
+                            {d.code}
+                          </span>
+                        )}
+                      </div>
+                      {d.description && (
+                        <p className="text-xs text-[#716F5C] mt-1">{d.description}</p>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteDept(d)}
+                      title="Remove department"
+                      className="p-2 rounded-lg text-[#928A79] hover:text-[#A84E32] hover:bg-[#FAEBE6] cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
       </div>
+
+      {/* INVITE MODAL */}
+      {inviteOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#353528]/35 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-2xl bg-[#FFFCF6] border border-[#E5DDD0] shadow-xl p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="font-editorial text-2xl font-medium text-[#353528]">Invite member</h3>
+              <button
+                type="button"
+                onClick={() => setInviteOpen(false)}
+                className="p-1 rounded-lg text-[#716F5C] hover:bg-[#F9F6EF] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleInviteSubmit} className="space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-[#353528] mb-1">Full name</label>
+                <input
+                  type="text"
+                  required
+                  value={inviteForm.name}
+                  onChange={(e) => setInviteForm((p) => ({ ...p, name: e.target.value }))}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5DDD0] bg-[#FFFFFF] text-sm text-[#353528]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#353528] mb-1">Academic email</label>
+                <input
+                  type="email"
+                  required
+                  value={inviteForm.email}
+                  onChange={(e) => setInviteForm((p) => ({ ...p, email: e.target.value }))}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5DDD0] bg-[#FFFFFF] text-sm text-[#353528]"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-[#353528] mb-1">Department</label>
+                  <input
+                    type="text"
+                    required
+                    value={inviteForm.department}
+                    onChange={(e) => setInviteForm((p) => ({ ...p, department: e.target.value }))}
+                    placeholder="Department name"
+                    className="w-full px-3 py-2 rounded-xl border border-[#E5DDD0] bg-[#FFFFFF] text-xs text-[#353528]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#353528] mb-1">Role</label>
+                  <select
+                    value={inviteForm.role}
+                    onChange={(e) => setInviteForm((p) => ({ ...p, role: e.target.value }))}
+                    className="w-full px-3 py-2 rounded-xl border border-[#E5DDD0] bg-[#FFFFFF] text-xs text-[#353528]"
+                  >
+                    <option value="faculty">Faculty</option>
+                    <option value="admin">Administrator</option>
+                  </select>
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setInviteOpen(false)}
+                  className="px-4 py-2 rounded-xl border border-[#E5DDD0] bg-[#FFFCF6] text-xs font-medium text-[#353528]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="px-4 py-2 rounded-xl bg-[#68744E] hover:bg-[#56603F] text-white text-xs font-semibold disabled:opacity-50"
+                >
+                  {submitting ? 'Inviting...' : 'Send invite'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ADD DEPARTMENT MODAL */}
+      {deptModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#353528]/35 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-2xl bg-[#FFFCF6] border border-[#E5DDD0] shadow-xl p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="font-editorial text-2xl font-medium text-[#353528]">Add department</h3>
+              <button
+                type="button"
+                onClick={() => setDeptModalOpen(false)}
+                className="p-1 rounded-lg text-[#716F5C] hover:bg-[#F9F6EF] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleCreateDept} className="space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-[#353528] mb-1">Department name</label>
+                <input
+                  type="text"
+                  required
+                  value={deptForm.name}
+                  onChange={(e) => setDeptForm((p) => ({ ...p, name: e.target.value }))}
+                  placeholder="e.g. Physics & Astronomy"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5DDD0] bg-[#FFFFFF] text-sm text-[#353528]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#353528] mb-1">Short code (optional)</label>
+                <input
+                  type="text"
+                  value={deptForm.code}
+                  onChange={(e) => setDeptForm((p) => ({ ...p, code: e.target.value }))}
+                  placeholder="e.g. PHYS"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5DDD0] bg-[#FFFFFF] text-sm font-mono text-[#353528]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#353528] mb-1">Description (optional)</label>
+                <input
+                  type="text"
+                  value={deptForm.description}
+                  onChange={(e) => setDeptForm((p) => ({ ...p, description: e.target.value }))}
+                  placeholder="Academic division description"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5DDD0] bg-[#FFFFFF] text-sm text-[#353528]"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setDeptModalOpen(false)}
+                  className="px-4 py-2 rounded-xl border border-[#E5DDD0] bg-[#FFFCF6] text-xs font-medium text-[#353528]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="px-4 py-2 rounded-xl bg-[#68744E] hover:bg-[#56603F] text-white text-xs font-semibold disabled:opacity-50"
+                >
+                  {submitting ? 'Saving...' : 'Save department'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </AppShell>
   );
 }
-
-export default AdminUsersPage;

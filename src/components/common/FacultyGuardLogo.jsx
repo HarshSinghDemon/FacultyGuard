@@ -1,32 +1,33 @@
 ﻿/**
- * LAYER 1 — PRESENTATION LOGO & BRAND ICON
- * Purpose: Reusable institutional Faculty Guard brand mark.
- * Priority 3 Palette: Sage (#9CAF88), Tomato Red (#E85D3F), Ink (#242922), Off-White (#F7F5EF).
- * Typography: Sora font-heading.
+ * FACULTY GUARD INSTITUTIONAL WORDMARK
+ * Theme C: Warm Editorial — Olive, Sand & Terracotta
  */
 
 import React from 'react';
 
 export function FacultyGuardLogo({
-  className = "w-4 h-4",
-  textClassName = "text-xl font-serif font-bold text-[#17251E] dark:text-[#F7F5EF] tracking-tight",
+  className = 'w-4 h-4',
+  textClassName = 'text-xl font-editorial font-medium text-[#353528] tracking-tight',
   subtitle = null,
-  showMark = false,
+  showMark = true,
 }) {
   return (
-    <div className="flex items-center gap-2 select-none">
+    <div className="flex items-center gap-2.5 select-none">
       {showMark && (
-        <div className={`grid grid-cols-2 gap-1 w-4 h-4 flex-shrink-0 ${className}`}>
-          <span className="w-1.5 h-1.5 rounded-full bg-[#9CAF88]"></span>
-          <span className="w-1.5 h-1.5 rounded-full bg-[#E85D3F]"></span>
-          <span className="w-1.5 h-1.5 rounded-full bg-[#536052] dark:bg-[#CBD2C5]"></span>
-          <span className="w-1.5 h-1.5 rounded-full bg-[#9CAF88]"></span>
+        <div
+          aria-hidden="true"
+          className={`grid grid-cols-2 gap-1 w-4 h-4 flex-shrink-0 ${className}`}
+        >
+          <span className="w-1.5 h-1.5 rounded-full bg-[#68744E]" />
+          <span className="w-1.5 h-1.5 rounded-full bg-[#C96A4B]" />
+          <span className="w-1.5 h-1.5 rounded-full bg-[#E8D2B5]" />
+          <span className="w-1.5 h-1.5 rounded-full bg-[#68744E]" />
         </div>
       )}
       <div className="leading-none">
         {textClassName && <span className={textClassName}>Faculty Guard</span>}
         {subtitle && (
-          <span className="block text-[9px] font-medium text-[#536052] dark:text-[#9BA799] tracking-widest uppercase mt-0.5 font-sans">
+          <span className="block text-[10px] font-medium text-[#716F5C] tracking-wide mt-0.5">
             {subtitle}
           </span>
         )}

@@ -1,412 +1,344 @@
 ﻿/**
- * LAYER 1 — PRESENTATION FACULTY FILE CONTROLS PAGE
- * Quiet Luxury × Academic Authority × Modern Enterprise SaaS
- * Fine-grained access policy configuration, anomaly thresholds, and bulk category propagation.
+ * FILE-FIRST PERMISSIONS MANAGEMENT — Theme C (Warm Editorial)
+ * Flow:
+ * 1. Display clean table of documents (filename, department, owner, current access status).
+ * 2. User clicks a document row to open a compact permission drawer.
+ * 3. Authorized owners/admins adjust who can open the file and save directly to Supabase.
  */
 
 import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
-  SlidersHorizontal,
+  FileText,
   Lock,
   Users,
+  Globe,
   UserCheck,
-  Save,
-  RotateCcw,
+  X,
+  Plus,
   CheckCircle2,
-  Clock,
-  HardDrive,
-  DownloadCloud,
-  FileText
+  AlertCircle,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell.jsx';
-import { CategoryBadge } from '../../components/common/RiskBadge.jsx';
+import { SupabaseStatusBanner } from '../../components/common/SupabaseStatusBanner.jsx';
+import { ShimmerText } from '../../components/transitions/index.jsx';
 import { apiClient } from '../../shared/api/client.js';
 
 export function FacultyFileControlsPage() {
+  const [searchParams] = useSearchParams();
+  const initialDocId = searchParams.get('doc');
+
   const [documents, setDocuments] = useState([]);
-  const [feedbackMessage, setFeedbackMessage] = useState('');
-  const [savingDocId, setSavingDocId] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [supabaseStatus, setSupabaseStatus] = useState(null);
+
+  const [selectedDoc, setSelectedDoc] = useState(null);
+  const [accessLevel, setAccessLevel] = useState('Only me');
+  const [chosenPeople, setChosenPeople] = useState([]);
+  const [newPersonEmail, setNewPersonEmail] = useState('');
+  const [maxDownloadsPerDay, setMaxDownloadsPerDay] = useState(5);
+  const [saving, setSaving] = useState(false);
+  const [feedback, setFeedback] = useState(null);
+
+  const loadDocuments = async () => {
+    setLoading(true);
+    try {
+      const res = await apiClient.get('/documents');
+      const list = res.data?.documents || [];
+      setDocuments(list);
+      if (res.data?.storageUnavailable && res.data?.supabaseStatus) {
+        setSupabaseStatus(res.data.supabaseStatus);
+      } else {
+        setSupabaseStatus(null);
+      }
+      if (initialDocId) {
+        const found = list.find((d) => d.id === initialDocId);
+        if (found) openDrawer(found);
+      }
+    } catch {
+      setFeedback({ type: 'error', text: 'Unable to load files.' });
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const fetchDocs = async () => {
-      try {
-        const res = await apiClient.get('/documents');
-        const list = (res.data.documents || []).map((doc) => ({
-          ...doc,
-          accessLevel: doc.accessLevel || 'Only me',
-          chosenPeople: doc.chosenPeople || ['Dr. Meera Nair (Chemistry)', 'Dr. Imran Sheikh (Maths)'],
-          thresholds: {
-            maxDownloads: doc.thresholds?.maxDownloadsPerDay || 5,
-            maxSizeMB: doc.thresholds?.maxSizeMB || 20,
-            startTime: '08:00',
-            endTime: '20:00',
-          },
-        }));
-        setDocuments(list);
-      } catch (err) {
-        console.error('Error loading documents:', err);
-      }
-    };
-    fetchDocs();
+    loadDocuments();
   }, []);
 
-  const handleAccessChange = (id, newAccess) => {
-    setDocuments((prev) =>
-      prev.map((d) => (d.id === id ? { ...d, accessLevel: newAccess } : d))
-    );
+  const openDrawer = (doc) => {
+    setSelectedDoc(doc);
+    setAccessLevel(doc.accessLevel || 'Only me');
+    setChosenPeople(Array.isArray(doc.chosenPeople) ? doc.chosenPeople : []);
+    setMaxDownloadsPerDay(doc.thresholds?.maxDownloadsPerDay || 5);
   };
 
-  const handleThresholdChange = (id, field, value) => {
-    setDocuments((prev) =>
-      prev.map((d) =>
-        d.id === id
-          ? {
-              ...d,
-              thresholds: { ...d.thresholds, [field]: value },
-            }
-          : d
-      )
-    );
+  const handleAddPerson = () => {
+    const clean = newPersonEmail.trim().toLowerCase();
+    if (!clean || !clean.includes('@') || chosenPeople.includes(clean)) return;
+    setChosenPeople((prev) => [...prev, clean]);
+    setNewPersonEmail('');
   };
 
-  const handleSaveDoc = async (doc) => {
-    setSavingDocId(doc.id);
+  const handleSavePermissions = async () => {
+    if (!selectedDoc) return;
+    setSaving(true);
+    setFeedback(null);
     try {
-      await apiClient.post(`/faculty/documents/${doc.id}/controls`, {
-        accessLevel: doc.accessLevel,
+      const res = await apiClient.post(`/faculty/documents/${selectedDoc.id}/controls`, {
+        accessLevel,
+        chosenPeople,
         thresholds: {
-          maxDownloadsPerDay: Number(doc.thresholds.maxDownloads),
-          maxSizeMB: Number(doc.thresholds.maxSizeMB),
-          allowedHours: `${doc.thresholds.startTime} - ${doc.thresholds.endTime}`,
+          ...(selectedDoc.thresholds || {}),
+          maxDownloadsPerDay: Number(maxDownloadsPerDay) || 5,
         },
-        chosenPeople: doc.chosenPeople,
       });
-
-      setFeedbackMessage(`Cryptographic security policy updated and signed for ${doc.title}.`);
-      setTimeout(() => setFeedbackMessage(''), 4000);
+      if (res.data?.document) {
+        setDocuments((prev) =>
+          prev.map((d) => (d.id === selectedDoc.id ? res.data.document : d))
+        );
+        setSelectedDoc(res.data.document);
+      }
+      setFeedback({ type: 'success', text: `Permissions updated for "${selectedDoc.title}".` });
+      setTimeout(() => setFeedback(null), 4000);
     } catch (err) {
-      console.error('Error saving controls:', err);
+      setFeedback({
+        type: 'error',
+        text: err.response?.data?.message || 'Unable to update permissions.',
+      });
     } finally {
-      setSavingDocId(null);
+      setSaving(false);
     }
   };
 
-  const handleResetDoc = (id) => {
-    setDocuments((prev) =>
-      prev.map((d) =>
-        d.id === id
-          ? {
-              ...d,
-              accessLevel: 'Only me',
-              thresholds: {
-                maxDownloads: 5,
-                maxSizeMB: 20,
-                startTime: '08:00',
-                endTime: '20:00',
-              },
-            }
-          : d
-      )
-    );
-    setFeedbackMessage('Restored to default institutional baseline parameters.');
-    setTimeout(() => setFeedbackMessage(''), 3000);
-  };
-
-  const handleBulkApply = async (category) => {
-    try {
-      await apiClient.post('/faculty/documents/bulk-controls', {
-        category,
-        accessLevel: category === 'Exam paper' ? 'Only me' : 'My department',
-        thresholds: {
-          maxDownloadsPerDay: category === 'Exam paper' ? 3 : 10,
-          maxSizeMB: 25,
-        },
-      });
-      setFeedbackMessage(`Bulk policy synchronized across all ${category} files.`);
-      setTimeout(() => setFeedbackMessage(''), 4000);
-    } catch (err) {
-      console.error('Bulk update error:', err);
-    }
-  };
+  const permissionOptions = [
+    { key: 'Only me', label: 'Only me', desc: 'Private to you and institutional admins.', icon: Lock },
+    { key: 'My department', label: 'My department', desc: 'Staff in your department can open this file.', icon: Users },
+    { key: 'Chosen people', label: 'Chosen people', desc: 'Only the email addresses listed below.', icon: UserCheck },
+    { key: 'Institution', label: 'Entire institution', desc: 'All verified staff across departments.', icon: Globe },
+  ];
 
   return (
-    <AppShell role="faculty" title="File Permissions" breadcrumbs={['File Permissions']}>
+    <AppShell role="faculty" title="Permissions" breadcrumbs={['Permissions']}>
       <div className="space-y-6">
-        <div className="mb-8">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E8E4DA] dark:bg-[#1B2026] text-[#111318] dark:text-[#F0ECE5] text-[10px] font-bold uppercase tracking-wider mb-2 border border-[#DDD8CE] dark:border-[#30383A]">
-            <SlidersHorizontal className="w-3.5 h-3.5 text-[#263B37] dark:text-[#7AA88E]" />
-            <span>Vault Security Tuning</span>
-          </div>
-          <h1 className="font-heading font-bold text-3xl sm:text-4xl font-bold tracking-tight text-[#111318] dark:text-[#F0ECE5]">
-            File controls & security policies
+        <div className="pb-4 border-b border-[#E5DDD0]">
+          <h1 className="font-editorial text-3xl font-medium text-[#353528]">
+            File permissions
           </h1>
-          <p className="text-sm text-[#555D59] dark:text-[#BBB9B0] mt-1.5">
-            Configure access clearances, download ceilings, allowed viewing hours, and anomaly thresholds.
+          <p className="text-sm text-[#716F5C] mt-1">
+            Select a document below to review or adjust who can open it.
           </p>
         </div>
 
-        {feedbackMessage && (
-          <div className="mb-6 p-4 rounded-2xl bg-[#E5F4EB] dark:bg-[#163023] border border-[#237A53]/30 text-xs font-semibold text-[#237A53] dark:text-[#4ADE80] flex items-center gap-2.5 animate-fadeIn">
-            <CheckCircle2 className="w-4 h-4 text-[#237A53] flex-shrink-0" />
-            <span>{feedbackMessage}</span>
+        <SupabaseStatusBanner status={supabaseStatus} onRetry={loadDocuments} />
+
+        {feedback && (
+          <div
+            className={`p-3.5 rounded-xl border text-xs font-medium flex items-center gap-2 ${
+              feedback.type === 'success'
+                ? 'bg-[#E9EBDD] border-[#68744E]/25 text-[#445B3C]'
+                : 'bg-[#FAEBE6] border-[#C96A4B]/30 text-[#A84E32]'
+            }`}
+          >
+            {feedback.type === 'success' ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
+            <span>{feedback.text}</span>
           </div>
         )}
 
-        {/* Document Policy Cards */}
-        <div className="space-y-6 mb-10">
-          {documents.map((doc) => (
-            <div
-              key={doc.id}
-              className="bg-[#FFFFFF] dark:bg-[#1B2026] rounded-2xl border border-[#DDD8CE] dark:border-[#30383A] shadow-xs p-6 space-y-6 t-lift"
-            >
-              {/* Header */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-[#DDD8CE] dark:border-[#30383A] gap-2">
-                <div className="flex items-center gap-3">
-                  <div className="p-2.5 rounded-xl bg-[#E8E4DA] dark:bg-[#232A30] text-[#263B37] dark:text-[#7AA88E]">
-                    <FileText className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="font-heading font-bold text-base font-bold text-[#111318] dark:text-[#F0ECE5]">
-                      {doc.title}
-                    </h3>
-                    <div className="text-xs text-[#555D59] dark:text-[#BBB9B0] mt-0.5">
-                      Uploaded {doc.uploadDate} • Size {doc.fileSize}
-                    </div>
-                  </div>
+        {/* CLEAN FILE-FIRST TABLE */}
+        <div className="bg-[#FFFCF6] border border-[#E5DDD0] rounded-2xl overflow-hidden">
+          {loading ? (
+            <div className="p-10 text-center text-xs">
+              <ShimmerText text="Loading documents..." />
+            </div>
+          ) : documents.length === 0 ? (
+            <div className="p-10 text-center text-xs text-[#716F5C]">
+              No documents available to manage.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-[#F9F6EF] text-[#716F5C] border-b border-[#E5DDD0]">
+                  <tr>
+                    <th className="px-5 py-3 font-medium">Document</th>
+                    <th className="px-5 py-3 font-medium">Department</th>
+                    <th className="px-5 py-3 font-medium">Owner</th>
+                    <th className="px-5 py-3 font-medium">Current access</th>
+                    <th className="px-5 py-3 font-medium text-right">Manage</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E5DDD0]">
+                  {documents.map((doc) => (
+                    <tr
+                      key={doc.id}
+                      onClick={() => openDrawer(doc)}
+                      className={`hover:bg-[#F9F6EF] transition-colors cursor-pointer ${
+                        selectedDoc?.id === doc.id ? 'bg-[#E9EBDD]/50' : ''
+                      }`}
+                    >
+                      <td className="px-5 py-3.5">
+                        <div className="flex items-center gap-3">
+                          <FileText className="w-4 h-4 text-[#68744E]" />
+                          <span className="text-sm font-medium text-[#353528]">{doc.title}</span>
+                        </div>
+                      </td>
+                      <td className="px-5 py-3.5 text-[#716F5C]">{doc.department}</td>
+                      <td className="px-5 py-3.5 text-[#716F5C]">{doc.ownerName}</td>
+                      <td className="px-5 py-3.5">
+                        <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#E9EBDD] text-[#445B3C] font-medium">
+                          {doc.accessLevel}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3.5 text-right">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openDrawer(doc);
+                          }}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5DDD0] bg-[#FFFFFF] hover:bg-[#E9EBDD] text-xs font-medium text-[#353528] cursor-pointer"
+                        >
+                          <SlidersHorizontal className="w-3.5 h-3.5 text-[#68744E]" />
+                          <span>Edit access</span>
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* COMPACT PERMISSION DRAWER (ONLY OPEN AFTER SELECTING A FILE) */}
+      {selectedDoc && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-[#353528]/35 backdrop-blur-xs">
+          <div className="w-full max-w-md bg-[#FFFCF6] border-l border-[#E5DDD0] h-full flex flex-col justify-between shadow-2xl">
+            <div className="p-6 border-b border-[#E5DDD0] flex items-start justify-between bg-[#F9F6EF]">
+              <div className="min-w-0 pr-3">
+                <div className="text-xs text-[#716F5C]">{selectedDoc.department}</div>
+                <h2 className="font-editorial text-xl font-medium text-[#353528] truncate mt-0.5">
+                  {selectedDoc.title}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedDoc(null)}
+                className="p-1.5 rounded-lg text-[#716F5C] hover:bg-[#E9EBDD] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-5 overflow-y-auto flex-1">
+              <div className="space-y-2">
+                <div className="text-xs font-semibold text-[#353528]">Who can open this file</div>
+                <div className="space-y-2">
+                  {permissionOptions.map((opt) => {
+                    const Icon = opt.icon;
+                    const active = accessLevel === opt.key;
+                    return (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        onClick={() => setAccessLevel(opt.key)}
+                        className={`w-full text-left p-3.5 rounded-xl border flex items-start gap-3 transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-[#E9EBDD] border-[#68744E] text-[#353528]'
+                            : 'bg-[#FFFFFF] border-[#E5DDD0] text-[#716F5C] hover:bg-[#F9F6EF]'
+                        }`}
+                      >
+                        <Icon className={`w-4 h-4 mt-0.5 flex-shrink-0 ${active ? 'text-[#68744E]' : 'text-[#928A79]'}`} />
+                        <div>
+                          <div className="text-xs font-semibold text-[#353528]">{opt.label}</div>
+                          <div className="text-[11px] text-[#716F5C] mt-0.5">{opt.desc}</div>
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
-                <CategoryBadge category={doc.category} />
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                {/* Permissions Column */}
-                <div className="space-y-3">
-                  <label className="block text-xs font-semibold text-[#111318] dark:text-[#F0ECE5] uppercase tracking-wider">
-                    Current Access Permission
-                  </label>
-
-                  <div className="space-y-2">
-                    {[
-                      {
-                        key: 'Only me',
-                        label: 'Only me',
-                        desc: 'Strict isolation. Nobody else in the college can decrypt or download.',
-                        icon: Lock,
-                      },
-                      {
-                        key: 'My department',
-                        label: 'My department',
-                        desc: 'Physics faculty members can view with forensic audit logging.',
-                        icon: Users,
-                      },
-                      {
-                        key: 'Chosen people',
-                        label: 'Chosen people',
-                        desc: 'Explicit whitelist of vetted academic collaborators.',
-                        icon: UserCheck,
-                      },
-                    ].map((perm) => {
-                      const Icon = perm.icon;
-                      const isSelected = doc.accessLevel === perm.key;
-                      return (
-                        <div
-                          key={perm.key}
-                          onClick={() => handleAccessChange(doc.id, perm.key)}
-                          className={`p-3.5 rounded-xl border cursor-pointer transition-all flex items-start gap-3 ${
-                            isSelected
-                              ? 'border-[#263B37] dark:border-[#7AA88E] bg-[#E8E4DA] dark:bg-[#232A30] text-[#111318] dark:text-[#F0ECE5]'
-                              : 'border-[#DDD8CE] dark:border-[#30383A] bg-[#F0ECE5] dark:bg-[#1C2721] hover:bg-[#E8E4DA]/40 text-[#555D59] dark:text-[#BBB9B0]'
-                          }`}
-                        >
-                          <input
-                            type="radio"
-                            name={`perm-${doc.id}`}
-                            checked={isSelected}
-                            onChange={() => handleAccessChange(doc.id, perm.key)}
-                            className="mt-1 text-[#263B37] focus:ring-[#263B37] cursor-pointer"
-                          />
-                          <div className="flex-1">
-                            <div className="text-xs font-bold flex items-center gap-1.5 text-[#111318] dark:text-[#F0ECE5]">
-                              <Icon className="w-3.5 h-3.5 text-[#263B37] dark:text-[#7AA88E]" />
-                              <span>{perm.label}</span>
-                            </div>
-                            <div className="text-[0.72rem] text-[#555D59] dark:text-[#BBB9B0] mt-0.5">
-                              {perm.desc}
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
+              {accessLevel === 'Chosen people' && (
+                <div className="p-4 rounded-xl bg-[#F9F6EF] border border-[#E5DDD0] space-y-3">
+                  <div className="text-xs font-medium text-[#353528]">Authorized email addresses</div>
+                  <div className="flex gap-2">
+                    <input
+                      type="email"
+                      value={newPersonEmail}
+                      onChange={(e) => setNewPersonEmail(e.target.value)}
+                      placeholder="colleague@college.edu"
+                      className="flex-1 px-3 py-1.5 rounded-lg border border-[#E5DDD0] bg-[#FFFFFF] text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddPerson}
+                      className="px-3 py-1.5 rounded-lg bg-[#68744E] text-white text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add</span>
+                    </button>
                   </div>
 
-                  {doc.accessLevel === 'Chosen people' && (
-                    <div className="p-3.5 bg-[#F4F7F2] dark:bg-[#121C16] rounded-xl border border-[#D8E2D3] dark:border-[#2C4234] text-xs space-y-1.5">
-                      <div className="text-[0.7rem] font-semibold text-[#52635A] dark:text-[#A3B899]">
-                        Authorized Collaborators:
-                      </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {doc.chosenPeople.map((person, i) => (
-                          <span
-                            key={i}
-                            className="px-2.5 py-0.5 rounded-full bg-white dark:bg-[#1E2E24] border border-[#D8E2D3] dark:border-[#2C4234] text-[0.7rem] text-[#1C2B22] dark:text-[#F4F7F2]"
+                  {chosenPeople.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {chosenPeople.map((email) => (
+                        <span
+                          key={email}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FFFFFF] border border-[#E5DDD0] text-[11px] text-[#353528]"
+                        >
+                          <span>{email}</span>
+                          <button
+                            type="button"
+                            onClick={() => setChosenPeople((prev) => prev.filter((e) => e !== email))}
+                            className="text-[#928A79] hover:text-[#A84E32] cursor-pointer"
                           >
-                            {person}
-                          </span>
-                        ))}
-                      </div>
+                            <X className="w-3 h-3" />
+                          </button>
+                        </span>
+                      ))}
                     </div>
                   )}
                 </div>
+              )}
 
-                {/* Threshold Controls Column */}
-                <div className="space-y-4">
-                  <label className="block text-xs font-semibold text-[#1C2B22] dark:text-[#F4F7F2] uppercase tracking-wider">
-                    Threshold & Anomaly Triggers
-                  </label>
-
-                  <div className="space-y-3.5">
-                    <div>
-                      <label className="flex items-center justify-between text-xs text-[#1C2B22] dark:text-[#F4F7F2] mb-1.5">
-                        <span className="flex items-center gap-1.5">
-                          <DownloadCloud className="w-3.5 h-3.5 text-[#1F4D3A] dark:text-[#D5E6D8]" />
-                          Alert me when downloads exceed:
-                        </span>
-                        <span className="font-mono font-semibold text-[#1F4D3A] dark:text-[#D5E6D8]">{doc.thresholds.maxDownloads} / day</span>
-                      </label>
-                      <input
-                        type="number"
-                        min="1"
-                        max="50"
-                        value={doc.thresholds.maxDownloads}
-                        onChange={(e) =>
-                          handleThresholdChange(doc.id, 'maxDownloads', e.target.value)
-                        }
-                        className="w-full px-3.5 py-2 rounded-xl border border-[#D8E2D3] dark:border-[#2C4234] text-xs text-[#1C2B22] dark:text-[#F4F7F2] bg-[#F4F7F2] dark:bg-[#121C16] focus:outline-none focus:border-[#1F4D3A]"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="flex items-center justify-between text-xs text-[#1C2B22] dark:text-[#F4F7F2] mb-1.5">
-                        <span className="flex items-center gap-1.5">
-                          <HardDrive className="w-3.5 h-3.5 text-[#1F4D3A] dark:text-[#D5E6D8]" />
-                          Alert me when file size accessed exceeds:
-                        </span>
-                        <span className="font-mono font-semibold text-[#1F4D3A] dark:text-[#D5E6D8]">{doc.thresholds.maxSizeMB} MB</span>
-                      </label>
-                      <input
-                        type="number"
-                        min="1"
-                        max="500"
-                        value={doc.thresholds.maxSizeMB}
-                        onChange={(e) =>
-                          handleThresholdChange(doc.id, 'maxSizeMB', e.target.value)
-                        }
-                        className="w-full px-3.5 py-2 rounded-xl border border-[#D8E2D3] dark:border-[#2C4234] text-xs text-[#1C2B22] dark:text-[#F4F7F2] bg-[#F4F7F2] dark:bg-[#121C16] focus:outline-none focus:border-[#1F4D3A]"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="flex items-center justify-between text-xs text-[#1C2B22] dark:text-[#F4F7F2] mb-1.5">
-                        <span className="flex items-center gap-1.5">
-                          <Clock className="w-3.5 h-3.5 text-[#1F4D3A] dark:text-[#D5E6D8]" />
-                          Permitted viewing window:
-                        </span>
-                      </label>
-                      <div className="grid grid-cols-2 gap-2">
-                        <div>
-                          <span className="text-[0.65rem] text-[#52635A] dark:text-[#A3B899]">Start time</span>
-                          <input
-                            type="time"
-                            value={doc.thresholds.startTime}
-                            onChange={(e) =>
-                              handleThresholdChange(doc.id, 'startTime', e.target.value)
-                            }
-                            className="w-full px-2.5 py-1.5 rounded-xl border border-[#D8E2D3] dark:border-[#2C4234] text-xs text-[#1C2B22] dark:text-[#F4F7F2] bg-[#F4F7F2] dark:bg-[#121C16] focus:outline-none focus:border-[#1F4D3A]"
-                          />
-                        </div>
-                        <div>
-                          <span className="text-[0.65rem] text-[#52635A] dark:text-[#A3B899]">End time</span>
-                          <input
-                            type="time"
-                            value={doc.thresholds.endTime}
-                            onChange={(e) =>
-                              handleThresholdChange(doc.id, 'endTime', e.target.value)
-                            }
-                            className="w-full px-2.5 py-1.5 rounded-xl border border-[#D8E2D3] dark:border-[#2C4234] text-xs text-[#1C2B22] dark:text-[#F4F7F2] bg-[#F4F7F2] dark:bg-[#121C16] focus:outline-none focus:border-[#1F4D3A]"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Card Footer Actions */}
-              <div className="pt-4 border-t border-[#D8E2D3] dark:border-[#2C4234] flex items-center justify-end gap-3">
-                <button
-                  type="button"
-                  onClick={() => handleResetDoc(doc.id)}
-                  className="px-4 py-2 rounded-full border border-[#D8E2D3] dark:border-[#2C4234] hover:bg-[#F4F7F2] dark:hover:bg-[#121C16] text-xs font-semibold text-[#52635A] dark:text-[#A3B899] flex items-center gap-1.5 cursor-pointer transition-colors"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Reset to default</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleSaveDoc(doc)}
-                  disabled={savingDocId === doc.id}
-                  className="px-5 py-2 rounded-full bg-[#1F4D3A] hover:bg-[#163A2B] dark:bg-[#D5E6D8] dark:text-[#143528] text-white text-xs font-semibold shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-60 transition-all"
-                >
-                  <Save className="w-3.5 h-3.5" />
-                  <span>{savingDocId === doc.id ? 'Signing...' : 'Save policy'}</span>
-                </button>
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-[#353528]">
+                  Daily download limit per user
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  max="100"
+                  value={maxDownloadsPerDay}
+                  onChange={(e) => setMaxDownloadsPerDay(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-[#E5DDD0] bg-[#FFFFFF] text-xs text-[#353528]"
+                />
               </div>
             </div>
-          ))}
+
+            <div className="p-5 border-t border-[#E5DDD0] bg-[#F9F6EF] flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setSelectedDoc(null)}
+                className="px-4 py-2 rounded-xl border border-[#E5DDD0] text-xs text-[#716F5C] cursor-pointer"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={handleSavePermissions}
+                disabled={saving}
+                className="px-5 py-2 rounded-xl bg-[#68744E] hover:bg-[#56603F] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+              >
+                {saving ? 'Saving...' : 'Save Permissions'}
+              </button>
+            </div>
+          </div>
         </div>
-
-        {/* Bulk Actions Section */}
-        <section className="bg-white dark:bg-[#1E2E24] rounded-2xl border border-[#D8E2D3] dark:border-[#2C4234] shadow-xs p-6 space-y-4">
-          <div>
-            <h3
-              className="font-heading font-bold text-lg font-bold text-[#1C2B22] dark:text-[#F4F7F2]"
-              style={{ fontFamily: '"Playfair Display", Georgia, serif' }}
-            >
-              Bulk policy propagation
-            </h3>
-            <p className="text-xs text-[#52635A] dark:text-[#A3B899]">
-              Propagate uniform access rules and strict alerting policies across all documents of a classification.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-            <button
-              type="button"
-              onClick={() => handleBulkApply('Exam paper')}
-              className="p-5 rounded-2xl border border-[#D8E2D3] dark:border-[#2C4234] hover:border-[#1F4D3A] dark:hover:border-[#D5E6D8] bg-[#F4F7F2] dark:bg-[#121C16] hover:bg-[#E8EFE5]/40 text-left transition-all cursor-pointer space-y-1.5"
-            >
-              <div className="font-semibold text-xs text-[#1C2B22] dark:text-[#F4F7F2]">
-                Apply strict controls to all exam papers
-              </div>
-              <div className="text-[0.72rem] text-[#52635A] dark:text-[#A3B899]">
-                Enforces "Only me" vault isolation, 3 downloads/day ceiling, and priority anomaly alerts.
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleBulkApply('Research')}
-              className="p-5 rounded-2xl border border-[#D8E2D3] dark:border-[#2C4234] hover:border-[#1F4D3A] dark:hover:border-[#D5E6D8] bg-[#F4F7F2] dark:bg-[#121C16] hover:bg-[#E8EFE5]/40 text-left transition-all cursor-pointer space-y-1.5"
-            >
-              <div className="font-semibold text-xs text-[#1C2B22] dark:text-[#F4F7F2]">
-                Apply collaborative controls to all research
-              </div>
-              <div className="text-[0.72rem] text-[#52635A] dark:text-[#A3B899]">
-                Configures "My department" access with 10 downloads/day baseline threshold.
-              </div>
-            </button>
-          </div>
-        </section>
-      </div>
+      )}
     </AppShell>
   );
 }

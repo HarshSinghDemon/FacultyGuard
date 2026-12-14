@@ -1,9 +1,5 @@
 /**
  * LAYER 1 — FIREBASE CLIENT SDK INITIALIZATION (REACT FRONTEND)
- * Purpose: Client-side Firebase Authentication configuration for in-browser authentication.
- * Security Note:
- * - Uses only public client identifiers provided via VITE_FIREBASE_* environment variables.
- * - NEVER contains or imports server-side private keys or service account credentials.
  */
 
 import { initializeApp, getApps, getApp } from 'firebase/app';
@@ -12,6 +8,9 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   sendEmailVerification,
+  sendPasswordResetEmail,
+  confirmPasswordReset,
+  verifyPasswordResetCode,
   signOut,
   updateProfile,
   applyActionCode,
@@ -32,7 +31,6 @@ const firebaseConfig = {
   appId: import.meta.env.VITE_FIREBASE_APP_ID,
 };
 
-// Initialize Firebase client app (singleton pattern preventing duplicate app initialization)
 let app = null;
 let auth = null;
 
@@ -45,15 +43,20 @@ try {
   console.warn('[Firebase-Client] Initialization warning:', err.message);
 }
 
-/**
- * Generates action code settings for email verification continuation
- * @param {string} [email]
- */
 export function getVerificationActionCodeSettings(email = '') {
   const origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000';
   const appUrl = (import.meta.env.VITE_APP_URL || origin).replace(/\/$/, '');
   return {
     url: `${appUrl}/verify-email${email ? `?email=${encodeURIComponent(email.trim().toLowerCase())}` : ''}`,
+    handleCodeInApp: true,
+  };
+}
+
+export function getPasswordResetActionCodeSettings(email = '') {
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000';
+  const appUrl = (import.meta.env.VITE_APP_URL || origin).replace(/\/$/, '');
+  return {
+    url: `${appUrl}/reset-password${email ? `?email=${encodeURIComponent(email.trim().toLowerCase())}` : ''}`,
     handleCodeInApp: true,
   };
 }
@@ -65,6 +68,9 @@ export {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   sendEmailVerification,
+  sendPasswordResetEmail,
+  confirmPasswordReset,
+  verifyPasswordResetCode,
   signOut,
   updateProfile,
   applyActionCode,
