@@ -1,13 +1,13 @@
 ﻿/**
  * FACULTY GUARD BUTTON COMPONENT
- * Theme C: Olive primary (#68744E), Sand/Ivory secondary (#FFFCF6), Terracotta restrained accent (#C96A4B).
+ * Workspace & Theme-aware via CSS semantic variables (--ws-accent, --ws-surface, --ws-border, etc.).
  */
 
 import React from 'react';
 
 export function Button({
   children,
-  variant = 'primary', // 'primary' | 'secondary' | 'accent' | 'outline' | 'dangerOutline' | 'ghost' | 'disabled'
+  variant = 'primary', // 'primary' | 'secondary' | 'accent' | 'executive' | 'sand' | 'outline' | 'dangerOutline' | 'ghost' | 'disabled'
   size = 'default',   // 'small' | 'default' | 'large'
   disabled = false,
   className = '',
@@ -23,21 +23,23 @@ export function Button({
 
   const variantStyles = {
     primary:
-      'bg-[#68744E] text-white hover:bg-[#56603F] border border-transparent shadow-2xs',
+      'bg-[var(--ws-accent)] text-[var(--ws-accent-fg)] hover:bg-[var(--ws-accent-hover)] border border-transparent shadow-2xs',
     secondary:
-      'bg-[#FFFCF6] text-[#353528] border border-[#E5DDD0] hover:bg-[#F9F6EF] hover:border-[#D4C8B6] shadow-2xs',
+      'bg-[var(--ws-surface)] text-[var(--ws-text)] border border-[var(--ws-border)] hover:bg-[var(--ws-surface-alt)] hover:border-[var(--ws-border-strong)] shadow-2xs',
     accent:
       'bg-[#C96A4B] text-white hover:bg-[#B45A3D] border border-transparent shadow-2xs',
+    executive:
+      'bg-[#252D22] text-[#F6F1E8] hover:bg-[#313B2D] border border-[#384333] shadow-2xs',
     sand:
-      'bg-[#E8D2B5] text-[#353528] hover:bg-[#DEC29E] border border-[#D9C09E] shadow-2xs',
+      'bg-[#E8D2B5] text-[#2C2D22] hover:bg-[#DEC29E] border border-[#D4B892] shadow-2xs',
     outline:
-      'bg-transparent text-[#68744E] border border-[#68744E]/40 hover:bg-[#E9EBDD] hover:border-[#68744E]',
+      'bg-transparent text-[var(--ws-accent)] border border-[var(--ws-accent)]/40 hover:bg-[var(--ws-accent-soft)] hover:border-[var(--ws-accent)]',
     dangerOutline:
-      'bg-transparent text-[#A84E32] border border-[#C96A4B]/40 hover:bg-[#FAEBE6]',
+      'bg-transparent text-[var(--status-alert-text)] border border-[var(--status-alert-border)] hover:bg-[var(--status-alert-bg)]',
     ghost:
-      'bg-transparent text-[#716F5C] hover:text-[#353528] hover:bg-[#E9EBDD]/60',
+      'bg-transparent text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] hover:bg-[var(--ws-surface-subtle)]',
     disabled:
-      'bg-[#E5DDD0]/60 text-[#928A79] border border-transparent cursor-not-allowed shadow-none',
+      'bg-[var(--ws-disabled-bg)] text-[var(--ws-disabled-fg)] border border-transparent cursor-not-allowed shadow-none',
   };
 
   const effectiveVariant = disabled ? 'disabled' : variant;
@@ -47,7 +49,7 @@ export function Button({
       type={type}
       disabled={disabled}
       onClick={onClick}
-      className={`inline-flex items-center justify-center gap-2 whitespace-nowrap transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-[#68744E]/25 cursor-pointer disabled:cursor-not-allowed ${sizeStyles[size] || sizeStyles.default} ${variantStyles[effectiveVariant] || variantStyles.primary} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 whitespace-nowrap transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ws-accent)]/35 cursor-pointer disabled:cursor-not-allowed ${sizeStyles[size] || sizeStyles.default} ${variantStyles[effectiveVariant] || variantStyles.primary} ${className}`}
       {...props}
     >
       {children}

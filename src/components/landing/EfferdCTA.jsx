@@ -12,18 +12,18 @@ export function EfferdCTA() {
 
   return (
     <section className="relative w-full max-w-4xl mx-auto px-4 sm:px-6 my-10 sm:my-16">
-      <div className="relative border border-[#D4C8B6] rounded-3xl bg-[#E9EBDD] px-6 py-10 sm:px-12 sm:py-14 text-center shadow-2xs">
+      <div className="relative border border-[var(--ws-border-strong)] rounded-3xl bg-[var(--ws-surface-subtle)] px-6 py-10 sm:px-12 sm:py-14 text-center shadow-2xs">
         <DecorIcon position="top-left" />
         <DecorIcon position="top-right" />
         <DecorIcon position="bottom-left" />
         <DecorIcon position="bottom-right" />
 
         <div className="max-w-lg mx-auto space-y-5">
-          <h2 className="font-editorial text-3xl sm:text-4xl font-medium tracking-tight text-[#353528] leading-snug">
+          <h2 className="font-editorial text-3xl sm:text-4xl font-medium tracking-tight text-[var(--ws-text)] leading-snug">
             Bring clarity to academic security.
           </h2>
 
-          <p className="text-sm text-[#716F5C] leading-relaxed">
+          <p className="text-sm text-[var(--ws-text-secondary)] leading-relaxed">
             Create your verified institutional account to store, organize, and monitor academic documents safely.
           </p>
 

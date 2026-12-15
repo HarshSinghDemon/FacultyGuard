@@ -13,3 +13,11 @@ firebase-service-account.json
 *serviceAccount*.json
 serviceAccountKey.json
 *.pem
+
+# Exported database snapshots (may contain user emails/telemetry)
+exports/
+.env
+.env.*
+!.env.example
+node_modules/
+dist/

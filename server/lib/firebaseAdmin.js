@@ -288,7 +288,43 @@ export async function verifyFirebaseIdToken(idToken) {
   if (!auth) {
     throw new Error('Firebase Admin SDK is not initialized on the server.');
   }
-  return await auth.verifyIdToken(idToken);
+  return await auth.verifyIdToken(idToken, true);
+}
+
+/**
+ * Revokes all Firebase refresh tokens and optionally disables/enables the Firebase account.
+ * Used during administrator/HOD account suspension or forced session sign-out.
+ * @param {{ uid?: string|null, email?: string|null }} target
+ * @param {{ disableAccount?: boolean|null }} options
+ */
+export async function revokeFirebaseUserSessions(target = {}, options = {}) {
+  const auth = initFirebase();
+  if (!auth) {
+    return { ok: true, simulated: true };
+  }
+
+  let uid = target?.uid || null;
+  if (!uid && target?.email) {
+    try {
+      const fbUser = await auth.getUserByEmail(target.email.trim().toLowerCase());
+      uid = fbUser?.uid || null;
+    } catch (err) {
+      if (err.code === 'auth/user-not-found') {
+        return { ok: true, userNotFound: true };
+      }
+      throw err;
+    }
+  }
+
+  if (!uid) {
+    return { ok: true, userNotFound: true };
+  }
+
+  await auth.revokeRefreshTokens(uid);
+  if (typeof options.disableAccount === 'boolean') {
+    await auth.updateUser(uid, { disabled: options.disableAccount });
+  }
+  return { ok: true, uid };
 }
 
 /**

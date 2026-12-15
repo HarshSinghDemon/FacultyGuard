@@ -6,6 +6,7 @@ import React, { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate, Link } from 'react-router-dom';
 import { CheckCircle2, AlertCircle, Mail, ArrowRight, Loader2 } from 'lucide-react';
 import { FacultyGuardLogo } from '../components/common/FacultyGuardLogo.jsx';
+import { ThemeToggle } from '../components/common/ThemeToggle.jsx';
 import { DecorIcon } from '../components/common/DecorIcon.jsx';
 import {
   auth,
@@ -126,10 +127,14 @@ export function VerifyEmailPage() {
           email: targetEmail,
           idToken: token,
         });
-        if (checkRes.data?.emailVerified && checkRes.data?.user) {
+        if (checkRes.data?.emailVerified) {
           setStatus('success');
-          setVerifiedUser(checkRes.data.user);
-          if (checkRes.data.accessToken) setAuth(checkRes.data.user, checkRes.data.accessToken);
+          if (checkRes.data?.user) {
+            setVerifiedUser(checkRes.data.user);
+          }
+          if (checkRes.data?.user && checkRes.data?.accessToken) {
+            setAuth(checkRes.data.user, checkRes.data.accessToken);
+          }
           return;
         }
       }
@@ -168,21 +173,27 @@ export function VerifyEmailPage() {
   };
 
   const handleProceed = () => {
-    navigate(verifiedUser?.role === 'admin' ? '/admin/dashboard' : '/faculty/dashboard', {
+    if (!verifiedUser) {
+      navigate('/login', { replace: true });
+      return;
+    }
+    const isAdminSide = verifiedUser.role === 'admin' || verifiedUser.role === 'head_of_dept';
+    navigate(isAdminSide ? '/admin/dashboard' : '/faculty/dashboard', {
       replace: true,
     });
   };
 
   return (
-    <div className="min-h-screen bg-[#F6F1E8] text-[#353528] flex flex-col justify-between p-4 sm:p-6">
+    <div className="min-h-screen bg-[var(--ws-bg)] text-[var(--ws-text)] flex flex-col justify-between p-4 sm:p-6 transition-colors duration-200">
       <div className="max-w-md w-full mx-auto flex items-center justify-between pt-2">
         <Link to="/">
           <FacultyGuardLogo />
         </Link>
+        <ThemeToggle variant="icon" />
       </div>
 
       <div className="max-w-md w-full mx-auto my-8">
-        <div className="relative border border-[#E5DDD0] rounded-3xl bg-[#FFFCF6] p-7 sm:p-9 shadow-xs text-center">
+        <div className="relative border border-[var(--ws-border)] rounded-3xl bg-[var(--ws-surface)] p-7 sm:p-9 shadow-xs text-center">
           <DecorIcon position="top-left" />
           <DecorIcon position="top-right" />
           <DecorIcon position="bottom-left" />

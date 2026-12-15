@@ -1,7 +1,8 @@
 ﻿/**
- * ADMINISTRATOR WEEKLY AUDIT REPORT — Theme C (Warm Editorial)
- * Real institutional weekly summary from /api/reports/weekly, plain-English overview
- * with expandable administrator technical breakdown, honest comparison baseline, PDF print & email dispatch.
+ * ADMIN / HOD INSTITUTIONAL REPORTS & ANALYTICS (PHASE 7)
+ * Repaired end-to-end with real /api/reports/analytics + /api/reports/weekly queries,
+ * date range, department scope filter, report category tabs, mobile-friendly charts,
+ * storage/permission/approval breakdown, error retry state, CSV export & PDF print.
  */
 
 import React, { useEffect, useState } from 'react';
@@ -10,124 +11,230 @@ import {
   Mail,
   CheckCircle2,
   AlertCircle,
-  ChevronDown,
-  ChevronUp,
   FileText,
+  Printer,
+  RefreshCw,
+  BarChart3,
+  HardDrive,
 } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell.jsx';
 import { SupabaseStatusBanner } from '../../components/common/SupabaseStatusBanner.jsx';
 import { ShimmerText } from '../../components/transitions/index.jsx';
+import { Button } from '../../components/common/Button.jsx';
+import { Select } from '../../components/common/FormFields.jsx';
+import { DataTable } from '../../components/common/DataTable.jsx';
+import { EmptyState } from '../../components/common/FeedbackStates.jsx';
+import { useAuthStore } from '../../shared/store/authStore.js';
 import { apiClient } from '../../shared/api/client.js';
 
+function formatBytes(bytes = 0) {
+  if (!bytes || bytes <= 0) return '0 B';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+}
+
 export function AdminReportsPage() {
-  const [weekOffset, setWeekOffset] = useState(0);
-  const [report, setReport] = useState(null);
+  const { user } = useAuthStore();
+  const isFullAdmin = user?.role === 'admin';
+
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+  const [deptFilter, setDeptFilter] = useState('ALL');
+  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [departments, setDepartments] = useState([]);
+
+  const [analytics, setAnalytics] = useState(null);
   const [supabaseStatus, setSupabaseStatus] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [isSending, setIsSending] = useState(false);
-  const [showTechnical, setShowTechnical] = useState(false);
+  const [exportingCsv, setExportingCsv] = useState(false);
   const [feedback, setFeedback] = useState(null);
 
-  const loadReport = async () => {
+  const loadReports = async () => {
     setLoading(true);
+    setLoadError('');
     try {
-      const res = await apiClient.get(`/reports/weekly?weekOffset=${weekOffset}`);
-      if (res.data?.report) setReport(res.data.report);
-      if (res.data?.storageUnavailable && res.data?.supabaseStatus) {
-        setSupabaseStatus(res.data.supabaseStatus);
-      } else {
-        setSupabaseStatus(null);
-      }
-    } catch {
-      setFeedback({ type: 'error', text: 'Unable to load institutional weekly report.' });
+      const params = new URLSearchParams();
+      if (dateFrom) params.set('dateFrom', dateFrom);
+      if (dateTo) params.set('dateTo', dateTo);
+      if (isFullAdmin && deptFilter !== 'ALL') params.set('department', deptFilter);
+      params.set('category', categoryFilter);
+
+      const [analyticsRes, deptsRes] = await Promise.all([
+        apiClient.get(`/reports/analytics?${params.toString()}`),
+        apiClient.get('/departments').catch(() => ({ data: { departments: [] } })),
+      ]);
+
+      setAnalytics(analyticsRes.data?.analytics || null);
+      setSupabaseStatus(analyticsRes.data?.storageUnavailable ? analyticsRes.data.supabaseStatus : null);
+      setDepartments(deptsRes.data?.departments || []);
+    } catch (err) {
+      setLoadError(err.response?.data?.message || 'Unable to load reports from database.');
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadReport();
-  }, [weekOffset]);
+    loadReports();
+  }, [dateFrom, dateTo, deptFilter, categoryFilter]);
 
-  const handleSendReport = async () => {
+  const handleExportCsv = async () => {
+    setExportingCsv(true);
+    setFeedback(null);
+    try {
+      const params = new URLSearchParams();
+      if (dateFrom) params.set('dateFrom', dateFrom);
+      if (dateTo) params.set('dateTo', dateTo);
+      if (isFullAdmin && deptFilter !== 'ALL') params.set('department', deptFilter);
+      const res = await apiClient.get(`/reports/analytics/export?${params.toString()}`, {
+        responseType: 'blob',
+      });
+      const url = URL.createObjectURL(new Blob([res.data], { type: 'text/csv;charset=utf-8;' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `faculty-guard-report-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      setFeedback({ type: 'success', text: 'Report CSV exported cleanly.' });
+    } catch {
+      setFeedback({ type: 'error', text: 'Failed to download CSV export.' });
+    } finally {
+      setExportingCsv(false);
+    }
+  };
+
+  const handleSendEmailReport = async () => {
     setIsSending(true);
     setFeedback(null);
     try {
       const res = await apiClient.post('/reports/weekly/send');
-      setFeedback({
-        type: 'success',
-        text: res.data?.message || 'Institutional weekly report dispatched.',
-      });
+      setFeedback({ type: 'success', text: res.data?.message || 'Weekly report dispatched.' });
     } catch (err) {
-      setFeedback({
-        type: 'error',
-        text: err.response?.data?.message || 'Email provider is not configured.',
-      });
+      setFeedback({ type: 'error', text: err.response?.data?.message || 'Email provider is not configured.' });
     } finally {
       setIsSending(false);
     }
   };
 
-  const dayShort = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  const dailyCounts = report?.dailyCounts || [0, 0, 0, 0, 0, 0, 0];
-  const dailyHighRisk = report?.dailyHighRisk || [false, false, false, false, false, false, false];
-  const maxDayCount = Math.max(...dailyCounts, 1);
+  const summary = analytics?.summary || {};
+  const dailySeries = analytics?.dailySeries || [];
+  const maxDayTotal = Math.max(...dailySeries.map((d) => d.total), 1);
 
   return (
-    <AppShell role="admin" title="Weekly Report" breadcrumbs={['Weekly Report']}>
+    <AppShell role="admin" title="Reports & Analytics" breadcrumbs={['Reports']}>
       <div className="space-y-6">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-[#E5DDD0]">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-[var(--ws-border)]">
           <div>
-            <h1 className="font-editorial text-3xl sm:text-4xl font-medium text-[#353528]">
-              Weekly audit report
+            <h1 className="font-editorial text-3xl sm:text-4xl font-medium text-[var(--ws-text)]">
+              Reports &amp; analytics
             </h1>
-            <p className="text-sm text-[#716F5C] mt-1">
-              Institutional security digest for{' '}
-              <span className="font-medium text-[#353528]">{report?.weekRange || 'Current week'}</span>
+            <p className="text-sm text-[var(--ws-text-secondary)] mt-1">
+              Scope:{' '}
+              <span className="font-medium text-[var(--ws-text)]">
+                {analytics?.scope || (isFullAdmin ? 'Institution-wide' : `Department (${user?.department})`)}
+              </span>{' '}
+              · Live metrics from PostgreSQL records
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 print:hidden">
-            <select
-              value={weekOffset}
-              onChange={(e) => setWeekOffset(Number(e.target.value))}
-              className="px-3.5 py-2 rounded-xl border border-[#E5DDD0] bg-[#FFFCF6] text-xs font-medium text-[#353528]"
-            >
-              <option value={0}>This week</option>
-              <option value={1}>Last week</option>
-              <option value={2}>2 weeks ago</option>
-              <option value={3}>3 weeks ago</option>
-            </select>
-
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#E5DDD0] bg-[#FFFCF6] hover:bg-[#F9F6EF] text-xs font-medium text-[#353528] cursor-pointer"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>Download PDF</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleSendReport}
-              disabled={isSending}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#68744E] hover:bg-[#56603F] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
-            >
-              <Mail className="w-3.5 h-3.5" />
-              <span>{isSending ? 'Sending...' : 'Email report'}</span>
-            </button>
+          <div className="flex flex-wrap items-center gap-2 print:hidden">
+            <Button variant="secondary" size="small" disabled={exportingCsv} onClick={handleExportCsv}>
+              <Download className="w-3.5 h-3.5 mr-1.5" />
+              {exportingCsv ? 'Exporting...' : 'Export CSV'}
+            </Button>
+            <Button variant="secondary" size="small" onClick={() => window.print()}>
+              <Printer className="w-3.5 h-3.5 mr-1.5" />
+              Print / PDF
+            </Button>
+            <Button variant="executive" size="small" disabled={isSending} onClick={handleSendEmailReport}>
+              <Mail className="w-3.5 h-3.5 mr-1.5" />
+              {isSending ? 'Sending...' : 'Email Digest'}
+            </Button>
           </div>
         </div>
 
-        <SupabaseStatusBanner status={supabaseStatus} onRetry={loadReport} />
+        <SupabaseStatusBanner status={supabaseStatus} onRetry={loadReports} />
+
+        {/* REPORT FILTERS */}
+        <div className="bg-[var(--ws-surface)] border border-[var(--ws-border)] rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 print:hidden">
+          <div className="lg:col-span-3">
+            <Select
+              aria-label="Report category"
+              label="Category"
+              value={categoryFilter}
+              onChange={(e) => setCategoryFilter(e.target.value)}
+            >
+              <option value="all">All report categories</option>
+              <option value="activity">Activity &amp; Uploads</option>
+              <option value="access">Downloads &amp; Previews</option>
+              <option value="permissions">Permissions &amp; Approvals</option>
+              <option value="storage">Storage Usage</option>
+              <option value="security">Users &amp; Security Events</option>
+            </Select>
+          </div>
+          {isFullAdmin && (
+            <div className="lg:col-span-3">
+              <Select
+                aria-label="Filter department"
+                label="Department"
+                value={deptFilter}
+                onChange={(e) => setDeptFilter(e.target.value)}
+              >
+                <option value="ALL">All Departments</option>
+                {departments.map((d) => (
+                  <option key={d.id} value={d.name}>{d.name}</option>
+                ))}
+              </Select>
+            </div>
+          )}
+          <div className={isFullAdmin ? 'lg:col-span-3' : 'lg:col-span-4'}>
+            <label className="block text-xs font-medium text-[var(--ws-text)] mb-1">From date</label>
+            <input
+              type="date"
+              value={dateFrom}
+              onChange={(e) => setDateFrom(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-[var(--ws-border)] bg-[var(--ws-surface)] text-xs text-[var(--ws-text)]"
+            />
+          </div>
+          <div className={isFullAdmin ? 'lg:col-span-3' : 'lg:col-span-5'}>
+            <label className="block text-xs font-medium text-[var(--ws-text)] mb-1">To date</label>
+            <div className="flex items-center gap-2">
+              <input
+                type="date"
+                value={dateTo}
+                onChange={(e) => setDateTo(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-[var(--ws-border)] bg-[var(--ws-surface)] text-xs text-[var(--ws-text)]"
+              />
+              {(dateFrom || dateTo || deptFilter !== 'ALL' || categoryFilter !== 'all') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDateFrom('');
+                    setDateTo('');
+                    setDeptFilter('ALL');
+                    setCategoryFilter('all');
+                  }}
+                  className="text-xs font-medium text-[var(--ws-accent)] hover:underline whitespace-nowrap cursor-pointer"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
 
         {feedback && (
           <div
-            className={`p-3.5 rounded-xl border text-xs font-medium flex items-center gap-2 ${
+            className={`p-3.5 rounded-xl border text-xs font-medium flex items-center gap-2 print:hidden ${
               feedback.type === 'success'
-                ? 'bg-[#E9EBDD] border-[#68744E]/25 text-[#445B3C]'
-                : 'bg-[#FAEBE6] border-[#C96A4B]/30 text-[#A84E32]'
+                ? 'bg-[var(--status-safe-bg)] border-[var(--status-safe-border)] text-[var(--status-safe-text)]'
+                : 'bg-[var(--status-alert-bg)] border-[var(--status-alert-border)] text-[var(--status-alert-text)]'
             }`}
           >
             {feedback.type === 'success' ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
@@ -135,151 +242,205 @@ export function AdminReportsPage() {
           </div>
         )}
 
-        {loading ? (
-          <div className="p-12 text-center bg-[#FFFCF6] border border-[#E5DDD0] rounded-2xl text-xs">
-            <ShimmerText text="Compiling institutional weekly summary..." />
+        {loadError ? (
+          <div className="p-8 rounded-2xl border border-[var(--status-alert-border)] bg-[var(--status-alert-bg)] text-center space-y-3">
+            <p className="text-sm font-medium text-[var(--status-alert-text)]">{loadError}</p>
+            <Button variant="secondary" size="small" onClick={loadReports}>
+              <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
+              Retry loading report
+            </Button>
           </div>
+        ) : loading ? (
+          <div className="p-12 text-center bg-[var(--ws-surface)] border border-[var(--ws-border)] rounded-2xl text-xs">
+            <ShimmerText text="Aggregating verified institutional telemetry..." />
+          </div>
+        ) : !analytics ? (
+          <EmptyState
+            icon={BarChart3}
+            title="No report data available"
+            description="Activity summaries will appear once database events exist in your authorized scope."
+          />
         ) : (
-          <>
-            <div className="rounded-2xl border border-[#E5DDD0] bg-[#F9F6EF] p-5 space-y-1">
-              <div className="text-sm font-semibold text-[#353528]">{report?.plainSummary}</div>
-              <p className="text-xs text-[#716F5C]">
-                Recommended next step: {report?.recommendedNextStep}
-              </p>
-            </div>
-
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="space-y-6">
+            {/* SUMMARY KPI GRID */}
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
               {[
-                { label: 'Total file opens', metric: report?.metrics?.totalAccesses },
-                { label: 'Active faculty & staff', metric: report?.metrics?.uniqueVisitors },
-                { label: 'Items needing attention', metric: report?.metrics?.highRiskEvents, alert: true },
-                { label: 'Documents opened', metric: report?.metrics?.documentsTouched },
-              ].map((card, idx) => (
-                <div key={idx} className="bg-[#FFFCF6] border border-[#E5DDD0] rounded-2xl p-5 space-y-2">
-                  <div className="text-xs text-[#716F5C]">{card.label}</div>
-                  <div
-                    className={`font-editorial text-4xl font-medium ${
-                      card.alert && (card.metric?.value || 0) > 0 ? 'text-[#C96A4B]' : 'text-[#353528]'
-                    }`}
-                  >
-                    {card.metric?.value ?? 0}
+                { label: 'Total Events', value: summary.totalEvents ?? 0, sub: 'In selected window' },
+                { label: 'Uploads', value: summary.uploadsCount ?? 0, sub: 'Stored files added' },
+                { label: 'Downloads', value: summary.downloadsCount ?? 0, sub: 'Signed downloads' },
+                { label: 'Previews', value: summary.viewsCount ?? 0, sub: 'Inline reads' },
+                { label: 'Perm Changes', value: summary.permissionChangesCount ?? 0, sub: `${summary.activePermissionsCount ?? 0} active grants` },
+                { label: 'Storage Used', value: formatBytes(summary.storageBytes), sub: `${summary.storageFilesCount ?? 0} files` },
+              ].map((kpi) => (
+                <div key={kpi.label} className="bg-[var(--ws-surface)] border border-[var(--ws-border)] rounded-2xl p-4 space-y-1">
+                  <div className="text-[11px] text-[var(--ws-text-secondary)]">{kpi.label}</div>
+                  <div className="font-editorial text-2xl sm:text-3xl font-medium text-[var(--ws-text)] tabular-nums">
+                    {kpi.value}
                   </div>
-                  <div className="text-[11px] text-[#928A79]">
-                    {card.metric?.comparisonLabel || 'No prior week baseline'}
-                  </div>
+                  <div className="text-[11px] text-[var(--ws-text-muted)]">{kpi.sub}</div>
                 </div>
               ))}
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              <div className="lg:col-span-7 bg-[#FFFCF6] border border-[#E5DDD0] rounded-2xl p-6 space-y-4">
-                <h2 className="font-editorial text-xl font-medium text-[#353528]">
-                  Most accessed documents
-                </h2>
-                {!report?.topDocuments || report.topDocuments.length === 0 ? (
-                  <p className="text-xs text-[#716F5C] py-6">
-                    No document openings were recorded during this week.
-                  </p>
-                ) : (
-                  <div className="divide-y divide-[#E5DDD0]">
-                    {report.topDocuments.map((doc) => (
-                      <div key={doc.id} className="py-3 flex items-center justify-between gap-4">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <FileText className="w-4 h-4 text-[#68744E] flex-shrink-0" />
-                          <span className="text-sm text-[#353528] truncate">{doc.title}</span>
-                        </div>
-                        <span className="text-xs font-medium text-[#716F5C] flex-shrink-0">
-                          {doc.accesses} {doc.accesses === 1 ? 'open' : 'opens'}
-                        </span>
-                      </div>
-                    ))}
+            {/* DAILY ACTIVITY CHART + TOP FILES */}
+            {(categoryFilter === 'all' || categoryFilter === 'activity' || categoryFilter === 'access' || categoryFilter === 'storage') && (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div className="lg:col-span-6 bg-[var(--ws-surface)] border border-[var(--ws-border)] rounded-2xl p-6 space-y-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <h2 className="font-editorial text-xl font-medium text-[var(--ws-text)]">Daily activity timeline</h2>
+                      <p className="text-xs text-[var(--ws-text-secondary)]">Recorded uploads, downloads &amp; previews</p>
+                    </div>
                   </div>
-                )}
-              </div>
-
-              <div className="lg:col-span-5 bg-[#FFFCF6] border border-[#E5DDD0] rounded-2xl p-6 flex flex-col justify-between space-y-4">
-                <div>
-                  <h2 className="font-editorial text-xl font-medium text-[#353528]">
-                    Activity by day
-                  </h2>
-                  <p className="text-xs text-[#716F5C] mt-0.5">
-                    Terracotta bars indicate days with flagged activity.
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-7 gap-3 items-end h-44 pt-4">
-                  {dayShort.map((day, i) => {
-                    const count = dailyCounts[i] || 0;
-                    const heightPercent = count === 0 ? 8 : Math.max(16, Math.round((count / maxDayCount) * 100));
-                    const hasRisk = Boolean(dailyHighRisk[i]);
-                    return (
-                      <div key={day} className="flex flex-col items-center gap-2 h-full justify-end">
-                        <span className="text-[10px] font-mono text-[#928A79]">
-                          {count > 0 ? count : ''}
-                        </span>
-                        <div className="w-full flex items-end justify-center h-28">
-                          <div
-                            style={{ height: `${heightPercent}%` }}
-                            className={`w-full max-w-[30px] rounded-t-md ${
-                              hasRisk ? 'bg-[#C96A4B]' : count > 0 ? 'bg-[#68744E]' : 'bg-[#E9EBDD]'
-                            }`}
-                          />
-                        </div>
-                        <span className="text-[11px] font-medium text-[#716F5C]">{day}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
-            {/* EXPANDABLE ADMIN TECHNICAL DETAILS */}
-            <div className="bg-[#FFFCF6] border border-[#E5DDD0] rounded-2xl overflow-hidden print:hidden">
-              <button
-                type="button"
-                onClick={() => setShowTechnical((p) => !p)}
-                className="w-full px-6 py-4 flex items-center justify-between text-left hover:bg-[#F9F6EF]/60 cursor-pointer"
-              >
-                <div>
-                  <div className="text-sm font-semibold text-[#353528]">
-                    Administrator technical breakdown
-                  </div>
-                  <div className="text-xs text-[#716F5C]">
-                    Inspect risk scoring weights and raw flagged indicators for this week.
-                  </div>
-                </div>
-                {showTechnical ? (
-                  <ChevronUp className="w-4 h-4 text-[#716F5C]" />
-                ) : (
-                  <ChevronDown className="w-4 h-4 text-[#716F5C]" />
-                )}
-              </button>
-
-              {showTechnical && (
-                <div className="px-6 pb-6 pt-2 border-t border-[#E5DDD0] space-y-3">
-                  {!report?.notices || report.notices.length === 0 ? (
-                    <p className="text-xs text-[#716F5C]">
-                      No flagged technical anomaly traces recorded in this period.
-                    </p>
+                  {dailySeries.length === 0 ? (
+                    <EmptyState
+                      icon={BarChart3}
+                      title="No activity in selected dates"
+                      description="Adjust the date filters or perform file operations to view daily trends."
+                    />
                   ) : (
-                    report.notices.map((n, i) => (
-                      <div
-                        key={i}
-                        className="p-4 rounded-xl bg-[#F9F6EF] border border-[#E5DDD0] space-y-1 text-xs"
-                      >
-                        <div className="font-semibold text-[#353528]">{n.headline || n.summary}</div>
-                        <div className="font-mono text-[11px] text-[#716F5C]">
-                          {n.technicalExplanation || 'No raw telemetry payload stored for this item.'}
-                        </div>
+                    <div className="overflow-x-auto pb-1">
+                      <div className="min-w-[320px] grid gap-2 items-end h-44 pt-4" style={{ gridTemplateColumns: `repeat(${dailySeries.length}, minmax(26px, 1fr))` }}>
+                        {dailySeries.map((day) => {
+                          const pct = Math.max(8, Math.round((day.total / maxDayTotal) * 100));
+                          return (
+                            <div key={day.date} className="flex flex-col items-center gap-1.5 h-full justify-end">
+                              <span className="text-[10px] font-mono text-[var(--ws-text-secondary)] tabular-nums">{day.total}</span>
+                              <div
+                                className="w-full max-w-[32px] rounded-t-md bg-[var(--ws-accent)]/85 transition-all"
+                                style={{ height: `${pct}%` }}
+                                title={`${day.date}: ${day.uploads} upload(s), ${day.downloads} download(s), ${day.views} preview(s)`}
+                              />
+                              <span className="text-[10px] font-mono text-[var(--ws-text-muted)]">{day.date.slice(5)}</span>
+                            </div>
+                          );
+                        })}
                       </div>
-                    ))
+                    </div>
                   )}
                 </div>
-              )}
-            </div>
-          </>
+
+                <div className="lg:col-span-6 bg-[var(--ws-surface)] border border-[var(--ws-border)] rounded-2xl p-6 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h2 className="font-editorial text-xl font-medium text-[var(--ws-text)]">Most active documents</h2>
+                    <span className="text-xs text-[var(--ws-text-muted)]">{analytics.topDocuments.length} files</span>
+                  </div>
+                  {analytics.topDocuments.length === 0 ? (
+                    <EmptyState
+                      icon={FileText}
+                      title="No documents found"
+                      description="No documents match your active filter scope."
+                    />
+                  ) : (
+                    <div className="divide-y divide-[var(--ws-border)]">
+                      {analytics.topDocuments.slice(0, 6).map((doc) => (
+                        <div key={doc.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
+                          <div className="flex items-start gap-2.5 min-w-0">
+                            <FileText className="w-4 h-4 text-[var(--ws-accent)] flex-shrink-0 mt-0.5" />
+                            <div className="min-w-0">
+                              <div className="font-medium text-[var(--ws-text)] [overflow-wrap:anywhere]" title={doc.title}>
+                                {doc.title}
+                              </div>
+                              <div className="text-[11px] text-[var(--ws-text-muted)]">
+                                {doc.department} · {formatBytes(doc.fileSizeBytes)}
+                              </div>
+                            </div>
+                          </div>
+                          <span className="font-mono text-[var(--ws-text-secondary)] flex-shrink-0">
+                            {doc.periodEvents + doc.openCount} opens
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* DEPARTMENT BREAKDOWN */}
+            {(categoryFilter === 'all' || categoryFilter === 'storage' || categoryFilter === 'activity') && (
+              <div className="space-y-3">
+                <h2 className="font-editorial text-xl font-medium text-[var(--ws-text)]">Department activity &amp; storage breakdown</h2>
+                <DataTable
+                  rows={analytics.departmentBreakdown}
+                  columns={[
+                    { key: 'department', label: 'Department', render: (d) => <span className="font-medium">{d.department}</span> },
+                    { key: 'usersCount', label: 'Members' },
+                    { key: 'filesCount', label: 'Files' },
+                    { key: 'storageBytes', label: 'Storage', render: (d) => <span className="font-mono text-xs">{formatBytes(d.storageBytes)}</span> },
+                    { key: 'uploadsCount', label: 'Uploads' },
+                    { key: 'downloadsCount', label: 'Downloads' },
+                    { key: 'totalEvents', label: 'Total Events' },
+                  ]}
+                  emptyState={
+                    <EmptyState icon={HardDrive} title="No department telemetry" description="Department rows will appear when academic units contain records." />
+                  }
+                />
+              </div>
+            )}
+
+            {/* APPROVALS & USER ACTIVITY */}
+            {(categoryFilter === 'all' || categoryFilter === 'permissions' || categoryFilter === 'security') && (
+              <div className="space-y-6">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+                  <div className="bg-[var(--ws-surface)] border border-[var(--ws-border)] rounded-2xl p-4">
+                    <div className="text-[11px] text-[var(--ws-text-secondary)]">Active Accounts</div>
+                    <div className="font-editorial text-2xl font-medium text-[var(--ws-text)] mt-1">
+                      {summary.activeUsersCount ?? 0} / {summary.totalUsersCount ?? 0}
+                    </div>
+                  </div>
+                  <div className="bg-[var(--ws-surface)] border border-[var(--ws-border)] rounded-2xl p-4">
+                    <div className="text-[11px] text-[var(--ws-text-secondary)]">Open Security Alerts</div>
+                    <div className="font-editorial text-2xl font-medium text-[var(--status-alert-text)] mt-1">
+                      {summary.openAlertsCount ?? 0}
+                    </div>
+                  </div>
+                  <div className="bg-[var(--ws-surface)] border border-[var(--ws-border)] rounded-2xl p-4">
+                    <div className="text-[11px] text-[var(--ws-text-secondary)]">Approvals Pending</div>
+                    <div className="font-editorial text-2xl font-medium text-[var(--ws-text)] mt-1">
+                      {summary.approvalsStats?.pending ?? 0}
+                    </div>
+                  </div>
+                  <div className="bg-[var(--ws-surface)] border border-[var(--ws-border)] rounded-2xl p-4">
+                    <div className="text-[11px] text-[var(--ws-text-secondary)]">Approved / Rejected</div>
+                    <div className="font-editorial text-2xl font-medium text-[var(--ws-text)] mt-1">
+                      {summary.approvalsStats?.approved ?? 0} / {summary.approvalsStats?.rejected ?? 0}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  <h2 className="font-editorial text-xl font-medium text-[var(--ws-text)]">Faculty &amp; user activity summary</h2>
+                  <DataTable
+                    rows={analytics.userActivity}
+                    columns={[
+                      {
+                        key: 'name',
+                        label: 'User',
+                        render: (u) => (
+                          <div className="min-w-0">
+                            <div className="font-medium text-[var(--ws-text)]">{u.name}</div>
+                            <div className="text-[11px] text-[var(--ws-text-muted)]">{u.department} · {u.role}</div>
+                          </div>
+                        ),
+                      },
+                      { key: 'actionsCount', label: 'Total Actions' },
+                      { key: 'uploadsCount', label: 'Uploads' },
+                      { key: 'downloadsCount', label: 'Downloads' },
+                      { key: 'lastActivity', label: 'Last Activity' },
+                    ]}
+                    emptyState={
+                      <EmptyState icon={BarChart3} title="No user activity" description="User telemetry appears once faculty sign in or manage files." />
+                    }
+                  />
+                </div>
+              </div>
+            )}
+          </div>
         )}
       </div>
     </AppShell>
   );
 }
+
+export default AdminReportsPage;

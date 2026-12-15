@@ -40,7 +40,7 @@ export const PasswordInput = forwardRef(function PasswordInput(
       {showIcon && (
         <Lock
           aria-hidden="true"
-          className="w-4 h-4 text-[#928A79] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none z-10"
+          className="w-4 h-4 text-[var(--ws-text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none z-10"
         />
       )}
 
@@ -61,14 +61,14 @@ export const PasswordInput = forwardRef(function PasswordInput(
         autoCapitalize="none"
         autoCorrect="off"
         className={cn(
-          'w-full py-2.5 rounded-xl border text-sm transition-all outline-none',
-          'bg-[#FFFFFF] text-[#353528] placeholder:text-[#928A79]',
+          'w-full py-2.5 rounded-xl border text-sm transition-colors outline-none',
+          'bg-[var(--ws-surface)] text-[var(--ws-text)] placeholder:text-[var(--ws-text-muted)]',
           showIcon ? 'pl-10' : 'pl-3.5',
           'pr-11',
           hasError
             ? 'border-[#C96A4B] ring-2 ring-[#C96A4B]/20 focus:border-[#C96A4B]'
-            : 'border-[#E5DDD0] focus:border-[#68744E] focus:ring-2 focus:ring-[#68744E]/15',
-          disabled && 'opacity-60 cursor-not-allowed bg-[#F9F6EF]',
+            : 'border-[var(--ws-border)] focus:border-[var(--ws-accent)] focus:ring-2 focus:ring-[var(--ws-accent)]/20',
+          disabled && 'opacity-60 cursor-not-allowed bg-[var(--ws-disabled-bg)] text-[var(--ws-disabled-fg)]',
           inputClassName
         )}
         style={{ pointerEvents: disabled ? 'none' : 'auto' }}
@@ -84,8 +84,8 @@ export const PasswordInput = forwardRef(function PasswordInput(
         title={showPassword ? 'Hide password' : 'Show password'}
         className={cn(
           'absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg',
-          'text-[#716F5C] hover:text-[#353528] hover:bg-[#E9EBDD] transition-colors cursor-pointer',
-          'focus:outline-none focus:ring-1 focus:ring-[#68744E]',
+          'text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] hover:bg-[var(--ws-surface-subtle)] transition-colors cursor-pointer',
+          'focus:outline-none focus:ring-1 focus:ring-[var(--ws-accent)]',
           disabled && 'cursor-not-allowed opacity-50'
         )}
       >

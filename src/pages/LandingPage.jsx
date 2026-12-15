@@ -19,7 +19,7 @@ function TextWaveFallback() {
   return (
     <div
       aria-hidden="true"
-      className="w-full h-[120px] sm:h-[144px] border-y border-[#DDE2D7] bg-[#F7F5EF] my-4 sm:my-8 flex items-center justify-center text-xs font-medium tracking-widest text-[#536052]"
+      className="w-full h-[120px] sm:h-[144px] border-y border-[var(--ws-border)] bg-[var(--ws-bg)] my-4 sm:my-8 flex items-center justify-center text-xs font-medium tracking-widest text-[var(--ws-text-secondary)]"
     >
       ACADEMIC DOCUMENT SECURITY
     </div>
@@ -29,14 +29,14 @@ function TextWaveFallback() {
 function GalleryFallback() {
   return (
     <section className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
-      <div className="h-[420px] rounded-3xl border border-[#DDE2D7] bg-[#FFFFFF]" />
+      <div className="h-[420px] rounded-3xl border border-[var(--ws-border)] bg-[var(--ws-surface)]" />
     </section>
   );
 }
 
 export function LandingPage() {
   return (
-    <div className="relative min-h-screen bg-[#F7F5EF] text-[#242922] flex flex-col justify-between overflow-x-hidden selection:bg-[#E9EDE4] selection:text-[#242922]">
+    <div className="relative min-h-screen bg-[var(--ws-bg)] text-[var(--ws-text)] transition-colors duration-200 flex flex-col justify-between overflow-x-hidden selection:bg-[var(--ws-accent-soft)] selection:text-[var(--ws-text)]">
       <EfferdHeader />
 
       <main className="relative z-10 w-full">

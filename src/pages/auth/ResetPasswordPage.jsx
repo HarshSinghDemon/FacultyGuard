@@ -6,6 +6,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Check, AlertCircle, Loader2, ArrowRight } from 'lucide-react';
 import { FacultyGuardLogo } from '../../components/common/FacultyGuardLogo.jsx';
+import { ThemeToggle } from '../../components/common/ThemeToggle.jsx';
 import { PasswordInput } from '../../components/common/PasswordInput.jsx';
 import { DecorIcon } from '../../components/common/DecorIcon.jsx';
 import {
@@ -89,15 +90,16 @@ export function ResetPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F6F1E8] text-[#353528] flex flex-col justify-between p-4 sm:p-6">
+    <div className="min-h-screen bg-[var(--ws-bg)] text-[var(--ws-text)] flex flex-col justify-between p-4 sm:p-6 transition-colors duration-200">
       <div className="max-w-5xl mx-auto w-full flex items-center justify-between pt-2">
         <Link to="/">
           <FacultyGuardLogo />
         </Link>
+        <ThemeToggle variant="icon" />
       </div>
 
       <div className="max-w-md w-full mx-auto my-8">
-        <div className="relative border border-[#E5DDD0] rounded-3xl bg-[#FFFCF6] p-7 sm:p-9 shadow-xs">
+        <div className="relative border border-[var(--ws-border)] rounded-3xl bg-[var(--ws-surface)] p-7 sm:p-9 shadow-xs">
           <DecorIcon position="top-left" />
           <DecorIcon position="top-right" />
           <DecorIcon position="bottom-left" />

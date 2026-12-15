@@ -23,9 +23,14 @@ export function ProtectedRoute({ children, requiredRole, allowedRole }) {
     return <Navigate to={`/verify-email?email=${encodeURIComponent(user.email)}`} replace />;
   }
 
-  if (role && user.role !== role) {
-    const fallbackTarget = user.role === 'admin' ? '/admin/dashboard' : '/faculty/dashboard';
-    return <Navigate to={fallbackTarget} replace />;
+  const isAdminFamily = (r) => r === 'admin' || r === 'head_of_dept';
+
+  if (role) {
+    const authorized = role === 'admin' ? isAdminFamily(user.role) : user.role === role;
+    if (!authorized) {
+      const fallbackTarget = isAdminFamily(user.role) ? '/admin/dashboard' : '/faculty/dashboard';
+      return <Navigate to={fallbackTarget} replace />;
+    }
   }
 
   return children;
@@ -40,7 +45,8 @@ export function PublicOnlyRoute({ children }) {
     user.emailVerified !== false &&
     user.status !== 'pending_verification'
   ) {
-    const target = user.role === 'admin' ? '/admin/dashboard' : '/faculty/dashboard';
+    const isAdminFamily = user.role === 'admin' || user.role === 'head_of_dept';
+    const target = isAdminFamily ? '/admin/dashboard' : '/faculty/dashboard';
     return <Navigate to={target} replace />;
   }
 

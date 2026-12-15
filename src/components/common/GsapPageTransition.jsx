@@ -13,27 +13,30 @@ export function GsapPageTransition({ children }) {
   const location = useLocation();
 
   useEffect(() => {
+    const node = containerRef.current;
+    if (!node) return;
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReducedMotion || !containerRef.current) return;
+    if (prefersReducedMotion) {
+      gsap.set(node, { opacity: 1, clearProps: 'transform,opacity' });
+      return;
+    }
 
-    // Reset initial state
-    gsap.set(containerRef.current, {
-      opacity: 0,
-      y: 6,
-    });
-
-    // Create snappy 200ms entrance timeline
     const tl = gsap.timeline();
-    tl.to(containerRef.current, {
-      opacity: 1,
-      y: 0,
-      duration: 0.22,
-      ease: 'power2.out',
-      clearProps: 'transform'
-    });
+    tl.fromTo(
+      node,
+      { opacity: 0.92, y: 4 },
+      {
+        opacity: 1,
+        y: 0,
+        duration: 0.18,
+        ease: 'power2.out',
+        clearProps: 'transform,opacity',
+      }
+    );
 
     return () => {
       tl.kill();
+      gsap.set(node, { opacity: 1, clearProps: 'transform,opacity' });
     };
   }, [location.pathname]);
 

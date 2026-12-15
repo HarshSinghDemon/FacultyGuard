@@ -69,9 +69,17 @@ export function FacultyTextWave({ className = '' }: { className?: string }) {
     };
 
     const drawFrame = (timeSec: number) => {
+      const isDark = document.documentElement.classList.contains('dark');
+      const bgHex = isDark ? '#1C211B' : '#F7F5EF';
+      const bgRgb = isDark ? '28, 33, 27' : '247, 245, 239';
+      const primaryColor = isDark ? '#F3EFE6' : '#242922';
+      const secondaryColor = isDark ? '#AEB5A4' : '#536052';
+      const dotPrimary = isDark ? '#E08669' : '#E85D3F';
+      const dotSecondary = isDark ? '#8A9C6A' : '#9CAF88';
+
       ctx.save();
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.fillStyle = '#F7F5EF';
+      ctx.fillStyle = bgHex;
       ctx.fillRect(0, 0, width, height);
 
       for (let r = 0; r < ROWS.length; r++) {
@@ -116,7 +124,7 @@ export function FacultyTextWave({ className = '' }: { className?: string }) {
                 Math.max(0.25, 1 - Math.abs(centerX - width * 0.5) / (width * 0.65))
               );
               ctx.globalAlpha = row.baseAlpha * edgeFade;
-              ctx.fillStyle = isPrimaryRow ? '#242922' : '#536052';
+              ctx.fillStyle = isPrimaryRow ? primaryColor : secondaryColor;
 
               // Subtle letter-by-letter wave only on visible center row for genuine wave contour
               if (isPrimaryRow && !prefersReducedMotion) {
@@ -138,13 +146,13 @@ export function FacultyTextWave({ className = '' }: { className?: string }) {
 
             cursorX += phraseW + gapAfterWord;
 
-            // Separator dot (Tomato #E85D3F on center row, Sage #9CAF88 on supporting rows)
+            // Separator dot (Tomato on center row, Sage on supporting rows)
             if (cursorX > -20 && cursorX < width + 20) {
               const dotWaveY = prefersReducedMotion
                 ? 0
                 : Math.sin(cursorX * row.wavelength + timeSec * 1.15 + row.phaseOffset) * row.amplitude;
               ctx.globalAlpha = isPrimaryRow ? 0.9 : 0.65;
-              ctx.fillStyle = isPrimaryRow ? '#E85D3F' : '#9CAF88';
+              ctx.fillStyle = isPrimaryRow ? dotPrimary : dotSecondary;
               ctx.beginPath();
               ctx.arc(cursorX, baseY + dotWaveY, dotRadius, 0, Math.PI * 2);
               ctx.fill();
@@ -158,15 +166,15 @@ export function FacultyTextWave({ className = '' }: { className?: string }) {
       // Soft horizontal edge fade so phrases dissolve seamlessly at left/right margins
       const fadeWidth = Math.min(96, width * 0.14);
       const leftGrad = ctx.createLinearGradient(0, 0, fadeWidth, 0);
-      leftGrad.addColorStop(0, 'rgba(247, 245, 239, 1)');
-      leftGrad.addColorStop(1, 'rgba(247, 245, 239, 0)');
+      leftGrad.addColorStop(0, `rgba(${bgRgb}, 1)`);
+      leftGrad.addColorStop(1, `rgba(${bgRgb}, 0)`);
       ctx.globalAlpha = 1;
       ctx.fillStyle = leftGrad;
       ctx.fillRect(0, 0, fadeWidth, height);
 
       const rightGrad = ctx.createLinearGradient(width - fadeWidth, 0, width, 0);
-      rightGrad.addColorStop(0, 'rgba(247, 245, 239, 0)');
-      rightGrad.addColorStop(1, 'rgba(247, 245, 239, 1)');
+      rightGrad.addColorStop(0, `rgba(${bgRgb}, 0)`);
+      rightGrad.addColorStop(1, `rgba(${bgRgb}, 1)`);
       ctx.fillStyle = rightGrad;
       ctx.fillRect(width - fadeWidth, 0, fadeWidth, height);
 
@@ -229,10 +237,16 @@ export function FacultyTextWave({ className = '' }: { className?: string }) {
     };
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
+    const themeObserver = new MutationObserver(() => {
+      drawFrame(elapsedSec);
+    });
+    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+
     return () => {
       stopLoop();
       resizeObserver.disconnect();
       intersectionObserver.disconnect();
+      themeObserver.disconnect();
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, []);
@@ -240,7 +254,7 @@ export function FacultyTextWave({ className = '' }: { className?: string }) {
   return (
     <section
       aria-label="Institutional Security Principles"
-      className={`relative w-full border-y border-[#DDE2D7] bg-[#F7F5EF] my-4 sm:my-8 overflow-hidden select-none ${className}`}
+      className={`relative w-full border-y border-[var(--ws-border)] bg-[var(--ws-bg)] my-4 sm:my-8 overflow-hidden select-none transition-colors duration-200 ${className}`}
     >
       {/* Screen-reader readable HTML alternative */}
       <ul className="sr-only">

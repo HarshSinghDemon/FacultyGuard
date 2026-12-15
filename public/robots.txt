@@ -1,0 +1,17 @@
+User-agent: *
+Allow: /
+Allow: /login
+Allow: /admin/login
+Allow: /signup
+Allow: /privacy-policy
+Allow: /terms-and-conditions
+Disallow: /admin/
+Disallow: /faculty/
+Disallow: /api/
+Disallow: /verify-email
+Disallow: /reset-password
+Disallow: /activate
+Disallow: /auth/
+Disallow: /components
+
+Sitemap: /sitemap.xml

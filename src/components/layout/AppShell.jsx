@@ -1,7 +1,9 @@
 /**
- * @efferd/app-shell-2 — Unified Warm Editorial App Shell (Theme C)
- * Single light-first palette: #F6F1E8 canvas, #F9F6EF sidebar, #FFFCF6 cards, #68744E olive, #353528 charcoal.
- * Features clickable profile trigger in header opening DropdownMenuMorph (My Profile, Account Settings, Security, Sign Out).
+ * Unified Faculty Guard Application Shell
+ * Distinct dual workspace identities:
+ * - Admin / HOD (.admin-workspace): Dark-olive executive navigation, grouped oversight hierarchy, copper/terracotta accents.
+ * - Faculty (.faculty-workspace): Warm-ivory canvas, pale-sage personal sidebar, compact everyday navigation.
+ * Supports both Light (default) and Dark modes via CSS variables (--ws-*).
  */
 
 import React, { useState, useEffect } from 'react';
@@ -19,6 +21,12 @@ import {
   Settings,
   LogOut,
   FolderOpen,
+  Building2,
+  KeyRound,
+  CheckSquare,
+  Megaphone,
+  LifeBuoy,
+  Share2,
   ChevronLeft,
   ChevronRight,
   Menu,
@@ -27,11 +35,15 @@ import {
   ChevronDown,
   User,
   Shield,
+  Mail,
 } from 'lucide-react';
 import { FacultyGuardLogo } from '../common/FacultyGuardLogo.jsx';
 import { GlobalSearchModal } from '../common/GlobalSearchModal.jsx';
+import { ThemeToggle } from '../common/ThemeToggle.jsx';
+import { Avatar, Breadcrumbs } from '../common/FeedbackStates.jsx';
 import { IconSwap, DropdownMenuMorph } from '../transitions/index.jsx';
 import { useAuthStore } from '../../shared/store/authStore.js';
+import { apiClient } from '../../shared/api/client.js';
 import { cn } from '../../lib/utils.js';
 
 export function AppShell({
@@ -55,10 +67,26 @@ export function AppShell({
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [searchModalOpen, setSearchModalOpen] = useState(false);
+  const [approvalRequired, setApprovalRequired] = useState(false);
 
   useEffect(() => {
     setMobileDrawerOpen(false);
     setUserMenuOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    let active = true;
+    apiClient
+      .get('/settings/public')
+      .then((res) => {
+        if (active && res.data?.policy) {
+          setApprovalRequired(Boolean(res.data.policy.approvalRequired));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
   }, [location.pathname]);
 
   useEffect(() => {
@@ -72,65 +100,119 @@ export function AppShell({
     setSidebarCollapsed(next);
     try {
       localStorage.setItem('fg_sidebar_collapsed', String(next));
-    } catch {}
+    } catch {
+      // Ignore storage failures
+    }
   };
+
+  const isAdminWorkspace = role === 'admin';
+  const isHod = user?.role === 'head_of_dept';
 
   const handleLogout = async () => {
     setUserMenuOpen(false);
     await clearAuth();
-    navigate(role === 'admin' ? '/admin/login' : '/login', { replace: true });
+    navigate(isAdminWorkspace ? '/admin/login' : '/login', { replace: true });
   };
 
   const facultyNavItems = [
     { label: 'Overview', to: '/faculty/dashboard', icon: LayoutDashboard },
     { label: 'My Documents', to: '/faculty/documents', icon: FileText },
+    { label: 'Shared With Me', to: '/faculty/shared', icon: Share2 },
+    ...(approvalRequired
+      ? [{ label: 'Submissions', to: '/faculty/submissions', icon: CheckSquare }]
+      : []),
     { label: 'Permissions', to: '/faculty/file-controls', icon: SlidersHorizontal },
-    { label: 'Activity', to: '/faculty/access-history', icon: History },
-    { label: 'Weekly Report', to: '/faculty/reports', icon: BarChart3 },
-    { label: 'Security Notices', to: '/faculty/notices', icon: Bell },
+    { label: 'My Activity', to: '/faculty/access-history', icon: History },
+    { label: 'My Reports', to: '/faculty/reports', icon: BarChart3 },
+    { label: 'Notices', to: '/faculty/notices', icon: Bell },
+    { label: 'Help & Support', to: '/faculty/support', icon: LifeBuoy },
   ];
 
-  const adminNavItems = [
-    { label: 'Overview', to: '/admin/dashboard', icon: LayoutDashboard },
-    { label: 'Alerts', to: '/admin/alerts', icon: ShieldAlert },
-    { label: 'Documents', to: '/admin/documents', icon: FolderOpen },
-    { label: 'Faculty & Depts', to: '/admin/users', icon: Users },
-    { label: 'Audit Log', to: '/admin/audit-log', icon: ClipboardList },
-    { label: 'Weekly Report', to: '/admin/reports', icon: BarChart3 },
-    { label: 'Settings', to: '/admin/settings', icon: Settings },
+  const adminNavGroups = [
+    {
+      heading: 'Governance',
+      items: [
+        { label: 'Overview', to: '/admin/dashboard', icon: LayoutDashboard },
+        { label: 'Faculty & Users', to: '/admin/users', icon: Users },
+        { label: 'Departments', to: '/admin/departments', icon: Building2 },
+        { label: 'Documents', to: '/admin/documents', icon: FolderOpen },
+        ...(approvalRequired
+          ? [{ label: 'Approvals', to: '/admin/approvals', icon: CheckSquare }]
+          : []),
+      ],
+    },
+    {
+      heading: 'Security & Audit',
+      items: [
+        { label: 'File Permissions', to: '/admin/permissions', icon: KeyRound },
+        { label: 'Security Alerts', to: '/admin/alerts', icon: ShieldAlert },
+        { label: 'Audit Log', to: '/admin/audit-log', icon: ClipboardList },
+      ],
+    },
+    {
+      heading: 'Operations',
+      items: [
+        { label: 'Reports', to: '/admin/reports', icon: BarChart3 },
+        { label: 'Weekly Email Reports', to: '/admin/weekly-reports', icon: Mail },
+        { label: 'Announcements', to: '/admin/announcements', icon: Megaphone },
+        { label: 'Settings', to: '/admin/settings', icon: Settings },
+        { label: 'Support', to: '/admin/support', icon: LifeBuoy },
+      ],
+    },
   ];
 
-  const navLinks = role === 'admin' ? adminNavItems : facultyNavItems;
-  const currentDept = user?.department || (role === 'admin' ? 'Administration' : 'Department');
-  const initials =
-    user?.avatar ||
-    (user?.name
-      ? user.name
-          .split(' ')
-          .filter(Boolean)
-          .map((n) => n[0])
-          .join('')
-          .slice(0, 2)
-          .toUpperCase()
-      : role === 'admin'
-      ? 'AD'
-      : 'FG');
+  const currentDept = user?.department || (isAdminWorkspace ? 'Administration' : 'Department');
+  const scopeLabel = isAdminWorkspace
+    ? isHod
+      ? `HOD · ${currentDept}`
+      : 'Institutional Admin'
+    : currentDept;
 
-  const profileRoute = role === 'admin' ? '/admin/profile' : '/faculty/profile';
-  const settingsRoute = role === 'admin' ? '/admin/settings' : '/faculty/settings';
+  const homeRoute = isAdminWorkspace ? '/admin/dashboard' : '/faculty/dashboard';
+  const profileRoute = isAdminWorkspace ? '/admin/profile' : '/faculty/profile';
+  const settingsRoute = isAdminWorkspace ? '/admin/settings' : '/faculty/settings';
   const securityRoute = `${settingsRoute}?tab=security`;
+
+  const breadcrumbItems =
+    breadcrumbs.length > 0 ? breadcrumbs : title ? [title] : [];
+
+  const renderNavItem = (item, isMobile) => {
+    const Icon = item.icon;
+    return (
+      <NavLink
+        key={item.to}
+        to={item.to}
+        title={sidebarCollapsed && !isMobile ? item.label : undefined}
+        className={({ isActive }) =>
+          cn(
+            'flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition-colors cursor-pointer',
+            isActive
+              ? 'bg-[var(--ws-sidebar-active-bg)] text-[var(--ws-sidebar-active-text)] shadow-2xs'
+              : 'text-[var(--ws-sidebar-muted)] hover:text-[var(--ws-sidebar-text)] hover:bg-[var(--ws-sidebar-hover)]',
+            sidebarCollapsed && !isMobile && 'justify-center px-2'
+          )
+        }
+      >
+        <Icon className="w-4 h-4 flex-shrink-0" />
+        {(!sidebarCollapsed || isMobile) && <span className="truncate">{item.label}</span>}
+      </NavLink>
+    );
+  };
 
   const SidebarContent = ({ isMobile = false }) => (
     <div className="flex flex-col h-full justify-between">
-      <div>
-        <div className="flex items-center justify-between">
-          <Link to={role === 'admin' ? '/admin/dashboard' : '/faculty/dashboard'} className="overflow-hidden">
+      <div className="min-h-0 flex-1 overflow-y-auto pr-0.5">
+        <div className="flex items-center justify-between gap-2">
+          <Link to={homeRoute} className="overflow-hidden">
             <FacultyGuardLogo
+              tone={isAdminWorkspace ? 'dark' : 'auto'}
               subtitle={
                 sidebarCollapsed && !isMobile
                   ? undefined
-                  : role === 'admin'
-                  ? 'Administration'
+                  : isAdminWorkspace
+                  ? isHod
+                    ? `${currentDept} HOD`
+                    : 'Institutional Control'
                   : currentDept
               }
             />
@@ -139,7 +221,7 @@ export function AppShell({
             <button
               type="button"
               onClick={() => setMobileDrawerOpen(false)}
-              className="p-1.5 rounded-lg text-[#716F5C] hover:text-[#353528] cursor-pointer"
+              className="p-1.5 rounded-lg text-[var(--ws-sidebar-muted)] hover:text-[var(--ws-sidebar-text)] hover:bg-[var(--ws-sidebar-hover)] cursor-pointer"
               aria-label="Close navigation"
             >
               <X className="w-5 h-5" />
@@ -147,41 +229,46 @@ export function AppShell({
           )}
         </div>
 
-        <nav aria-label="Workspace navigation" className="mt-6 space-y-1">
-          {navLinks.map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                title={sidebarCollapsed && !isMobile ? item.label : undefined}
-                className={({ isActive }) =>
-                  cn(
-                    'flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition-colors cursor-pointer',
-                    isActive
-                      ? 'bg-[#68744E] text-white shadow-2xs'
-                      : 'text-[#716F5C] hover:text-[#353528] hover:bg-[#E9EBDD]/70',
-                    sidebarCollapsed && !isMobile && 'justify-center px-2'
-                  )
-                }
-              >
-                <Icon className="w-4 h-4 flex-shrink-0" />
-                {(!sidebarCollapsed || isMobile) && <span className="truncate">{item.label}</span>}
-              </NavLink>
-            );
-          })}
-        </nav>
+        {(!sidebarCollapsed || isMobile) && (
+          <div className="mt-5 px-3 py-2 rounded-xl border border-[var(--ws-sidebar-border)] bg-[var(--ws-sidebar-hover)]">
+            <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--ws-sidebar-muted)]">
+              {isAdminWorkspace ? 'Command Scope' : 'Academic Workspace'}
+            </div>
+            <div className="text-xs font-medium text-[var(--ws-sidebar-text)] truncate mt-0.5">
+              {scopeLabel}
+            </div>
+          </div>
+        )}
+
+        {isAdminWorkspace ? (
+          <nav aria-label="Administrative navigation" className="mt-5 space-y-4">
+            {adminNavGroups.map((group) => (
+              <div key={group.heading} className="space-y-1">
+                {(!sidebarCollapsed || isMobile) && (
+                  <div className="px-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--ws-sidebar-muted)] opacity-75">
+                    {group.heading}
+                  </div>
+                )}
+                {group.items.map((item) => renderNavItem(item, isMobile))}
+              </div>
+            ))}
+          </nav>
+        ) : (
+          <nav aria-label="Faculty navigation" className="mt-5 space-y-1">
+            {facultyNavItems.map((item) => renderNavItem(item, isMobile))}
+          </nav>
+        )}
       </div>
 
-      <div className="pt-4 border-t border-[#E5DDD0] space-y-2">
+      <div className="pt-4 mt-4 border-t border-[var(--ws-sidebar-border)] space-y-1.5">
         <NavLink
           to={settingsRoute}
           className={({ isActive }) =>
             cn(
               'flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium transition-colors',
               isActive
-                ? 'bg-[#E9EBDD] text-[#353528] font-semibold'
-                : 'text-[#716F5C] hover:text-[#353528] hover:bg-[#E9EBDD]/50',
+                ? 'bg-[var(--ws-sidebar-active-bg)] text-[var(--ws-sidebar-active-text)] font-semibold'
+                : 'text-[var(--ws-sidebar-muted)] hover:text-[var(--ws-sidebar-text)] hover:bg-[var(--ws-sidebar-hover)]',
               sidebarCollapsed && !isMobile && 'justify-center px-2'
             )
           }
@@ -194,7 +281,10 @@ export function AppShell({
           type="button"
           onClick={handleLogout}
           className={cn(
-            'w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-[#A84E32] hover:bg-[#FAEBE6] transition-colors cursor-pointer',
+            'w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer',
+            isAdminWorkspace
+              ? 'text-[#E8B19D] hover:bg-[#C96A4B]/20 hover:text-[#FFF8F4]'
+              : 'text-[var(--status-alert-text)] hover:bg-[var(--status-alert-bg)]',
             sidebarCollapsed && !isMobile && 'justify-center px-2'
           )}
           title="Sign out"
@@ -207,11 +297,17 @@ export function AppShell({
   );
 
   return (
-    <div className="min-h-screen bg-[#F6F1E8] text-[#353528] flex flex-row">
+    <div
+      data-workspace={role}
+      className={cn(
+        'min-h-screen flex flex-row bg-[var(--ws-bg)] text-[var(--ws-text)] transition-colors duration-200',
+        isAdminWorkspace ? 'admin-workspace' : 'faculty-workspace'
+      )}
+    >
       {/* DESKTOP SIDEBAR */}
       <aside
         className={cn(
-          'hidden lg:flex flex-col bg-[#F9F6EF] border-r border-[#E5DDD0] h-screen sticky top-0 p-5 transition-all duration-200 z-30 select-none',
+          'hidden lg:flex flex-col bg-[var(--ws-sidebar)] border-r border-[var(--ws-sidebar-border)] text-[var(--ws-sidebar-text)] h-screen sticky top-0 p-5 transition-all duration-200 z-30 select-none',
           sidebarCollapsed ? 'w-20' : 'w-64'
         )}
       >
@@ -220,7 +316,7 @@ export function AppShell({
         <button
           type="button"
           onClick={toggleSidebar}
-          className="absolute -right-3 top-7 w-6 h-6 rounded-full bg-[#FFFCF6] border border-[#E5DDD0] text-[#716F5C] hover:text-[#353528] shadow-xs flex items-center justify-center cursor-pointer"
+          className="absolute -right-3 top-7 w-6 h-6 rounded-full bg-[var(--ws-surface)] border border-[var(--ws-border)] text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] shadow-xs flex items-center justify-center cursor-pointer"
           title={sidebarCollapsed ? 'Expand navigation' : 'Collapse navigation'}
           aria-label={sidebarCollapsed ? 'Expand navigation' : 'Collapse navigation'}
         >
@@ -232,10 +328,10 @@ export function AppShell({
       {mobileDrawerOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div
-            className="fixed inset-0 bg-[#353528]/35 backdrop-blur-xs"
+            className="fixed inset-0 bg-[#1B1D16]/45 backdrop-blur-xs"
             onClick={() => setMobileDrawerOpen(false)}
           />
-          <div className="fixed inset-y-0 left-0 w-72 bg-[#F9F6EF] border-r border-[#E5DDD0] p-6 shadow-xl z-10">
+          <div className="fixed inset-y-0 left-0 w-72 bg-[var(--ws-sidebar)] border-r border-[var(--ws-sidebar-border)] text-[var(--ws-sidebar-text)] p-6 shadow-xl z-10">
             <SidebarContent isMobile />
           </div>
         </div>
@@ -243,12 +339,12 @@ export function AppShell({
 
       {/* MAIN SHELL CONTENT */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-20 h-16 bg-[#F6F1E8]/90 backdrop-blur-md border-b border-[#E5DDD0] px-4 sm:px-8 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-20 h-16 bg-[var(--ws-header-bg)] backdrop-blur-md border-b border-[var(--ws-border)] px-4 sm:px-8 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileDrawerOpen(true)}
-              className="lg:hidden p-2 rounded-lg text-[#716F5C] hover:bg-[#E9EBDD]/60 cursor-pointer"
+              className="lg:hidden p-2 rounded-lg text-[var(--ws-text-secondary)] hover:bg-[var(--ws-surface-subtle)] cursor-pointer"
               aria-label="Open menu"
             >
               <IconSwap
@@ -258,42 +354,29 @@ export function AppShell({
               />
             </button>
 
-            <div className="flex items-center gap-2 text-xs text-[#716F5C] truncate">
-              <span className="font-medium text-[#353528]">
-                {role === 'admin' ? 'Administration' : currentDept}
-              </span>
-              {breadcrumbs.length > 0 ? (
-                breadcrumbs.map((crumb, idx) => (
-                  <React.Fragment key={idx}>
-                    <span className="text-[#928A79]">/</span>
-                    <span className={idx === breadcrumbs.length - 1 ? 'text-[#353528] font-medium' : ''}>
-                      {crumb}
-                    </span>
-                  </React.Fragment>
-                ))
-              ) : title ? (
-                <>
-                  <span className="text-[#928A79]">/</span>
-                  <span className="text-[#353528] font-medium">{title}</span>
-                </>
-              ) : null}
-            </div>
+            <Breadcrumbs
+              rootLabel={scopeLabel}
+              rootTo={homeRoute}
+              items={breadcrumbItems}
+            />
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2 sm:gap-2.5">
             {action}
 
             <button
               type="button"
               onClick={() => setSearchModalOpen(true)}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#FFFCF6] border border-[#E5DDD0] text-xs text-[#716F5C] hover:border-[#68744E] hover:text-[#353528] transition-colors cursor-pointer"
+              className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[var(--ws-surface)] border border-[var(--ws-border)] text-xs text-[var(--ws-text-secondary)] hover:border-[var(--ws-accent)] hover:text-[var(--ws-text)] transition-colors cursor-pointer"
             >
-              <Search className="w-3.5 h-3.5 text-[#928A79]" />
+              <Search className="w-3.5 h-3.5 text-[var(--ws-text-muted)]" />
               <span className="hidden sm:inline">Search</span>
-              <kbd className="hidden md:inline-block px-1.5 py-0.5 text-[10px] font-mono bg-[#F9F6EF] border border-[#E5DDD0] rounded text-[#928A79]">
+              <kbd className="hidden md:inline-block px-1.5 py-0.5 text-[10px] font-mono bg-[var(--ws-surface-alt)] border border-[var(--ws-border)] rounded text-[var(--ws-text-muted)]">
                 Ctrl K
               </kbd>
             </button>
+
+            <ThemeToggle variant="icon" />
 
             {/* Clickable User Profile Menu */}
             <div className="relative">
@@ -302,17 +385,15 @@ export function AppShell({
                 onClick={() => setUserMenuOpen((prev) => !prev)}
                 aria-expanded={userMenuOpen}
                 aria-haspopup="menu"
-                className="flex items-center gap-2.5 pl-1.5 pr-2.5 py-1 rounded-full bg-[#FFFCF6] border border-[#E5DDD0] hover:border-[#68744E] transition-colors cursor-pointer"
+                className="flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-full bg-[var(--ws-surface)] border border-[var(--ws-border)] hover:border-[var(--ws-accent)] transition-colors cursor-pointer"
               >
-                <div className="w-7 h-7 rounded-full bg-[#E9EBDD] text-[#445B3C] text-xs font-semibold flex items-center justify-center">
-                  {initials}
-                </div>
+                <Avatar name={user?.name || (isAdminWorkspace ? 'Admin' : 'Faculty')} src={user?.avatarUrl} size="sm" />
                 <div className="hidden sm:block text-left leading-tight">
-                  <div className="text-xs font-medium text-[#353528] max-w-[130px] truncate">
+                  <div className="text-xs font-medium text-[var(--ws-text)] max-w-[130px] truncate">
                     {user?.name || 'Account'}
                   </div>
                 </div>
-                <ChevronDown className="w-3.5 h-3.5 text-[#928A79]" />
+                <ChevronDown className="w-3.5 h-3.5 text-[var(--ws-text-muted)]" />
               </button>
 
               <DropdownMenuMorph
@@ -320,13 +401,13 @@ export function AppShell({
                 onClose={() => setUserMenuOpen(false)}
                 className="right-0 mt-2 w-60"
               >
-                <div className="px-3 py-2.5 border-b border-[#E5DDD0]">
-                  <div className="text-xs font-semibold text-[#353528] truncate">
+                <div className="px-3 py-2.5 border-b border-[var(--ws-border)]">
+                  <div className="text-xs font-semibold text-[var(--ws-text)] truncate">
                     {user?.name || 'Faculty Member'}
                   </div>
-                  <div className="text-[11px] text-[#716F5C] truncate">{user?.email}</div>
-                  <div className="mt-1 inline-block px-2 py-0.5 rounded-full bg-[#E9EBDD] text-[#445B3C] text-[10px] font-medium">
-                    {currentDept}
+                  <div className="text-[11px] text-[var(--ws-text-secondary)] truncate">{user?.email}</div>
+                  <div className="mt-1.5 inline-block px-2 py-0.5 rounded-full bg-[var(--ws-accent-soft)] text-[var(--status-safe-text)] text-[10px] font-medium">
+                    {scopeLabel}
                   </div>
                 </div>
 
@@ -334,34 +415,34 @@ export function AppShell({
                   <Link
                     to={profileRoute}
                     onClick={() => setUserMenuOpen(false)}
-                    className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs text-[#353528] hover:bg-[#F9F6EF]"
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs text-[var(--ws-text)] hover:bg-[var(--ws-surface-alt)]"
                   >
-                    <User className="w-3.5 h-3.5 text-[#68744E]" />
+                    <User className="w-3.5 h-3.5 text-[var(--ws-accent)]" />
                     <span>My Profile</span>
                   </Link>
                   <Link
                     to={settingsRoute}
                     onClick={() => setUserMenuOpen(false)}
-                    className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs text-[#353528] hover:bg-[#F9F6EF]"
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs text-[var(--ws-text)] hover:bg-[var(--ws-surface-alt)]"
                   >
-                    <Settings className="w-3.5 h-3.5 text-[#68744E]" />
+                    <Settings className="w-3.5 h-3.5 text-[var(--ws-accent)]" />
                     <span>Account Settings</span>
                   </Link>
                   <Link
                     to={securityRoute}
                     onClick={() => setUserMenuOpen(false)}
-                    className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs text-[#353528] hover:bg-[#F9F6EF]"
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs text-[var(--ws-text)] hover:bg-[var(--ws-surface-alt)]"
                   >
-                    <Shield className="w-3.5 h-3.5 text-[#68744E]" />
+                    <Shield className="w-3.5 h-3.5 text-[var(--ws-accent)]" />
                     <span>Security</span>
                   </Link>
                 </div>
 
-                <div className="pt-1 border-t border-[#E5DDD0]">
+                <div className="pt-1 border-t border-[var(--ws-border)]">
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-[#A84E32] hover:bg-[#FAEBE6] cursor-pointer"
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-[var(--status-alert-text)] hover:bg-[var(--status-alert-bg)] cursor-pointer"
                   >
                     <LogOut className="w-3.5 h-3.5" />
                     <span>Sign Out</span>

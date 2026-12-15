@@ -1,9 +1,11 @@
 /**
  * LAYER 1 — REST API CLIENT (AXIOS + INTERCEPTORS)
+ * Sends verified Bearer tokens only (no unverified identity headers).
  */
 
 import axios from 'axios';
 import { useAuthStore } from '../store/authStore.js';
+import { auth } from '../firebase/config.js';
 
 export const apiClient = axios.create({
   baseURL: '/api',
@@ -15,12 +17,9 @@ export const apiClient = axios.create({
 
 apiClient.interceptors.request.use(
   (config) => {
-    const { accessToken, user } = useAuthStore.getState();
+    const { accessToken } = useAuthStore.getState();
     if (accessToken && !config.headers.Authorization) {
       config.headers.Authorization = `Bearer ${accessToken}`;
-    }
-    if (user?.email && !config.headers['x-user-email']) {
-      config.headers['x-user-email'] = user.email;
     }
     return config;
   },
@@ -42,7 +41,7 @@ apiClient.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
-    const { isAuthenticated, user } = useAuthStore.getState();
+    const { isAuthenticated, user, accessToken } = useAuthStore.getState();
 
     if (
       error.response?.status === 401 &&
@@ -68,16 +67,29 @@ apiClient.interceptors.response.use(
       isRefreshing = true;
 
       try {
+        let bearerForRefresh = accessToken;
+        if (auth?.currentUser) {
+          try {
+            bearerForRefresh = await auth.currentUser.getIdToken(true);
+          } catch {
+            // Fall back to existing signed session token
+          }
+        }
+
         const { data } = await axios.post(
           '/api/auth/refresh',
           {},
           {
             withCredentials: true,
-            headers: user?.email ? { 'x-user-email': user.email } : {},
+            headers: bearerForRefresh ? { Authorization: `Bearer ${bearerForRefresh}` } : {},
           }
         );
         const newToken = data.accessToken;
-        useAuthStore.getState().refreshToken(newToken);
+        if (data.user) {
+          useAuthStore.getState().setAuth(data.user, newToken);
+        } else {
+          useAuthStore.getState().refreshToken(newToken);
+        }
         processQueue(null, newToken);
         originalRequest.headers.Authorization = `Bearer ${newToken}`;
         return apiClient(originalRequest);

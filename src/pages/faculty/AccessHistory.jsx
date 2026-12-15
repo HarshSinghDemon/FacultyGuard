@@ -76,18 +76,18 @@ export function FacultyAccessHistoryPage() {
   return (
     <AppShell role="faculty" title="Activity" breadcrumbs={['Activity']}>
       <div className="space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E5DDD0]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[var(--ws-border)]">
           <div>
-            <h1 className="font-editorial text-3xl font-medium text-[#353528]">Document activity</h1>
-            <p className="text-sm text-[#716F5C] mt-1">
-              See when your files were opened, downloaded, or updated.
+            <h1 className="font-editorial text-3xl font-medium text-[var(--ws-text)]">My activity</h1>
+            <p className="text-sm text-[var(--ws-text-secondary)] mt-1">
+              Personal history of your file uploads, opens, downloads, and permission updates.
             </p>
           </div>
           <button
             type="button"
             onClick={handleExportCSV}
             disabled={filteredLogs.length === 0}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[#E5DDD0] bg-[#FFFCF6] hover:bg-[#F9F6EF] text-xs font-medium text-[#353528] cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[var(--ws-border)] bg-[var(--ws-surface)] hover:bg-[var(--ws-surface-alt)] text-xs font-medium text-[var(--ws-text)] cursor-pointer disabled:opacity-50"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Export CSV</span>
@@ -96,44 +96,45 @@ export function FacultyAccessHistoryPage() {
 
         <SupabaseStatusBanner status={supabaseStatus} onRetry={loadLogs} />
 
-        <div className="bg-[#FFFCF6] border border-[#E5DDD0] rounded-2xl p-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+        <div className="bg-[var(--ws-surface)] border border-[var(--ws-border)] rounded-2xl p-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
           <div className="flex-1">
             <InputClearWithDissolve
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by document or person"
+              placeholder="Search by document or activity"
+              inputClassName="bg-[var(--ws-surface)] text-[var(--ws-text)] border-[var(--ws-border)]"
             />
           </div>
           <select
             value={actionFilter}
             onChange={(e) => setActionFilter(e.target.value)}
-            className="px-3 py-2 rounded-lg border border-[#E5DDD0] bg-[#FFFFFF] text-xs text-[#353528]"
+            className="px-3 py-2 rounded-lg border border-[var(--ws-border)] bg-[var(--ws-surface)] text-xs text-[var(--ws-text)]"
           >
             <option value="All">All actions</option>
-            <option value="Opened">Opened</option>
-            <option value="Downloaded">Downloaded</option>
+            <option value="Preview">Previewed</option>
+            <option value="Download">Downloaded</option>
             <option value="Uploaded">Uploaded</option>
             <option value="Updated">Updated</option>
           </select>
         </div>
 
-        <div className="bg-[#FFFCF6] border border-[#E5DDD0] rounded-2xl overflow-hidden">
+        <div className="bg-[var(--ws-surface)] border border-[var(--ws-border)] rounded-2xl overflow-hidden">
           {loading ? (
             <div className="p-10 text-center text-xs">
               <ShimmerText text="Loading activity history..." />
             </div>
           ) : filteredLogs.length === 0 ? (
             <div className="p-10 text-center space-y-2">
-              <Clock className="w-7 h-7 mx-auto text-[#928A79]" />
-              <div className="text-sm font-medium text-[#353528]">No activity recorded yet</div>
-              <p className="text-xs text-[#716F5C]">
-                File opens, downloads, and permission updates will appear here.
+              <Clock className="w-7 h-7 mx-auto text-[var(--ws-text-muted)]" />
+              <div className="text-sm font-medium text-[var(--ws-text)]">No personal activity recorded yet</div>
+              <p className="text-xs text-[var(--ws-text-secondary)]">
+                Your uploads, file opens, and sharing updates will appear here.
               </p>
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#F9F6EF] text-[#716F5C] border-b border-[#E5DDD0]">
+                <thead className="bg-[var(--ws-surface-alt)] text-[var(--ws-text-secondary)] border-b border-[var(--ws-border)]">
                   <tr>
                     <th className="px-5 py-3 font-medium">When</th>
                     <th className="px-5 py-3 font-medium">Person</th>
@@ -142,13 +143,15 @@ export function FacultyAccessHistoryPage() {
                     <th className="px-5 py-3 font-medium">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E5DDD0]">
+                <tbody className="divide-y divide-[var(--ws-border)]">
                   {filteredLogs.map((log) => (
-                    <tr key={log.id} className="hover:bg-[#F9F6EF]/70">
-                      <td className="px-5 py-3.5 text-[#716F5C] whitespace-nowrap">{log.time}</td>
-                      <td className="px-5 py-3.5 font-medium text-[#353528]">{log.user}</td>
-                      <td className="px-5 py-3.5 text-[#353528]">{log.action}</td>
-                      <td className="px-5 py-3.5 text-[#716F5C]">{log.item}</td>
+                    <tr key={log.id} className="hover:bg-[var(--ws-surface-alt)]/70">
+                      <td className="px-5 py-3.5 text-[var(--ws-text-secondary)] whitespace-nowrap">{log.time}</td>
+                      <td className="px-5 py-3.5 font-medium text-[var(--ws-text)]">{log.user}</td>
+                      <td className="px-5 py-3.5 text-[var(--ws-text)]">{log.action}</td>
+                      <td className="px-5 py-3.5 text-[var(--ws-text-secondary)] max-w-[260px] [overflow-wrap:anywhere]" title={log.item}>
+                        {log.item}
+                      </td>
                       <td className="px-5 py-3.5">
                         <RiskPill level={log.riskLevel === 'High risk' ? 'Needs attention' : log.riskLevel || 'Normal'} />
                       </td>

@@ -14,6 +14,40 @@ const anonKey = (process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON
 const supabaseKey = serviceRoleKey || anonKey;
 
 let supabaseClient = null;
+let cachedHealth = { expiresAt: 0, value: null };
+let bucketVerifiedUntil = 0;
+
+/**
+ * Lightweight timeout + idempotent GET transient retry wrapper for Supabase HTTP requests.
+ */
+async function resilientSupabaseFetch(input, init = {}) {
+  const method = (init.method || 'GET').toUpperCase();
+  const maxAttempts = method === 'GET' || method === 'HEAD' ? 2 : 1;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    try {
+      const response = await fetch(input, {
+        ...init,
+        signal: init.signal || controller.signal,
+      });
+      clearTimeout(timeout);
+      if (attempt < maxAttempts && [502, 503, 504].includes(response.status)) {
+        await new Promise((r) => setTimeout(r, 150 * attempt));
+        continue;
+      }
+      return response;
+    } catch (err) {
+      clearTimeout(timeout);
+      if (attempt < maxAttempts) {
+        await new Promise((r) => setTimeout(r, 150 * attempt));
+        continue;
+      }
+      throw err;
+    }
+  }
+}
 
 if (supabaseUrl && supabaseKey) {
   try {
@@ -24,6 +58,9 @@ if (supabaseUrl && supabaseKey) {
       },
       db: {
         schema: 'public',
+      },
+      global: {
+        fetch: resilientSupabaseFetch,
       },
     });
     console.log(
@@ -41,11 +78,18 @@ if (supabaseUrl && supabaseKey) {
 export { supabaseClient };
 export const isSupabaseServiceConfigured = Boolean(supabaseClient && serviceRoleKey);
 
+export function invalidateSupabaseHealthCache() {
+  cachedHealth = { expiresAt: 0, value: null };
+}
+
 /**
  * Ensures the private academic-documents Storage bucket exists when Supabase is active.
  */
-export async function ensurePrivateDocumentsBucket() {
+export async function ensurePrivateDocumentsBucket(force = false) {
   if (!supabaseClient) return { ok: false, reason: 'Supabase client not configured.' };
+  if (!force && Date.now() < bucketVerifiedUntil) {
+    return { ok: true, cached: true };
+  }
   try {
     const { data: buckets, error: listErr } = await supabaseClient.storage.listBuckets();
     if (listErr) {
@@ -57,6 +101,7 @@ export async function ensurePrivateDocumentsBucket() {
       if (existing.public) {
         await supabaseClient.storage.updateBucket(DOCUMENTS_BUCKET, { public: false });
       }
+      bucketVerifiedUntil = Date.now() + 60 * 1000;
       return { ok: true, bucket: existing };
     }
 
@@ -67,6 +112,7 @@ export async function ensurePrivateDocumentsBucket() {
     if (createErr) {
       return { ok: false, reason: createErr.message };
     }
+    bucketVerifiedUntil = Date.now() + 60 * 1000;
     return { ok: true, bucket: created };
   } catch (err) {
     return { ok: false, reason: err.message };
@@ -75,8 +121,14 @@ export async function ensurePrivateDocumentsBucket() {
 
 /**
  * Diagnostics probe: Checks URL, keys, Postgres tables, and private Storage bucket.
+ * Short 20s TTL cache when healthy eliminates 3 extra HTTP round trips per API request.
  */
-export async function testSupabaseConnection() {
+export async function testSupabaseConnection(options = {}) {
+  const force = typeof options === 'boolean' ? options : Boolean(options?.force);
+  if (!force && cachedHealth.value && Date.now() < cachedHealth.expiresAt) {
+    return cachedHealth.value;
+  }
+
   const timestamp = new Date().toISOString();
 
   if (!supabaseUrl || !supabaseKey) {
@@ -117,17 +169,15 @@ export async function testSupabaseConnection() {
 
   try {
     const startTime = Date.now();
-    // Use GET queries (not head: true) so PostgREST returns full PGRST205 JSON errors when tables are missing
-    const { error: docsErr, status: httpStatus } = await supabaseClient
-      .from('documents')
-      .select('id')
-      .limit(1);
+    // Run table + bucket probes in parallel (eliminates serial RTT chain)
+    const [docsProbe, deptsProbe, bucketCheck] = await Promise.all([
+      supabaseClient.from('documents').select('id').limit(1),
+      supabaseClient.from('departments').select('id').limit(1),
+      ensurePrivateDocumentsBucket(force),
+    ]);
 
-    const { error: deptsErr } = await supabaseClient
-      .from('departments')
-      .select('id')
-      .limit(1);
-
+    const { error: docsErr, status: httpStatus } = docsProbe;
+    const { error: deptsErr } = deptsProbe;
     const error = docsErr || deptsErr;
 
     const latencyMs = Date.now() - startTime;
@@ -226,10 +276,7 @@ export async function testSupabaseConnection() {
       };
     }
 
-    // Verify private storage bucket
-    const bucketCheck = await ensurePrivateDocumentsBucket();
-
-    return {
+    const activePayload = {
       configured: true,
       active: true,
       schemaReady: true,
@@ -243,6 +290,11 @@ export async function testSupabaseConnection() {
         : `Supabase database is active, but Storage bucket check returned: ${bucketCheck.reason}`,
       timestamp,
     };
+    cachedHealth = {
+      expiresAt: Date.now() + 20 * 1000,
+      value: activePayload,
+    };
+    return activePayload;
   } catch (err) {
     const isNetworkError =
       err.code === 'ENOTFOUND' ||

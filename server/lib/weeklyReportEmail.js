@@ -1,16 +1,20 @@
 /**
- * LAYER 2 — WEEKLY REPORT HTML EMAIL TEMPLATE
- * Purpose: Generates an academic editorial email newsletter matching Faculty Guard design standards.
- * Why: Delivered automatically every Monday to notify faculty of security and access patterns.
+ * LAYER 2 — ROLE-SPECIFIC WEEKLY REPORT HTML & TEXT EMAIL TEMPLATES
+ * Warm Editorial Faculty Guard Palette:
+ * - Warm ivory: #F6F1E8
+ * - Sage/olive: #68744E
+ * - Sand:       #E8D2B5
+ * - Terracotta: #C96A4B
+ * - Dark text:  #353528
+ *
+ * Security rules:
+ * - Never includes private raw IP addresses.
+ * - Never attaches document binaries.
+ * - Links directly to authenticated dashboards using APP_BASE_URL.
  */
 
-/**
- * Escapes unsafe HTML characters to prevent XSS in email clients.
- * @param {string} str - Raw input text
- * @returns {string} Sanitized string
- */
 function escapeHtml(str) {
-  if (!str) return '';
+  if (str === null || str === undefined) return '';
   return String(str)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -19,285 +23,430 @@ function escapeHtml(str) {
     .replace(/'/g, '&#039;');
 }
 
-/**
- * Builds the 7-day distribution bar chart as inline HTML/CSS blocks.
- * @param {number[]} dailyCounts - Access counts for Monday through Sunday
- * @returns {string} HTML bar chart markup
- */
-function buildEmailBarChart(dailyCounts = [0, 0, 0, 0, 0, 0, 0]) {
+function buildBarChart(dailyCounts = [0, 0, 0, 0, 0, 0, 0], dailyHighRisk = []) {
   const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   const maxVal = Math.max(...dailyCounts, 1);
 
-  const barsHtml = dailyCounts.map((count, index) => {
-    // Determine proportional height percentage (minimum 8% for visibility)
-    const heightPercent = Math.max(Math.round((count / maxVal) * 100), 8);
-    // Mark as high-risk crimson if the day had elevated accesses (> 2)
-    const isHighRisk = count > 3;
-    const barColor = isHighRisk ? '#C12E45' : '#E5E7EB';
-
-    return `
-      <td align="center" valign="bottom" style="width: 14.28%; padding: 0 4px;">
-        <div style="font-size: 11px; font-weight: 600; color: #6B7280; margin-bottom: 6px;">${count}</div>
-        <div style="background-color: ${barColor}; height: ${heightPercent}px; border-radius: 4px 4px 0 0; width: 100%; min-height: 8px;"></div>
-        <div style="font-size: 11px; color: #6B7280; font-weight: 500; margin-top: 8px;">${days[index]}</div>
-      </td>
-    `;
-  }).join('');
+  const barsHtml = dailyCounts
+    .map((count, index) => {
+      const heightPx = Math.max(Math.round((Number(count || 0) / maxVal) * 76), 8);
+      const flagged = Boolean(dailyHighRisk[index]);
+      const barColor = flagged ? '#C96A4B' : '#68744E';
+      return `
+        <td align="center" valign="bottom" style="width: 14.28%; padding: 0 4px;">
+          <div style="font-size: 11px; font-weight: 600; color: #716F5C; margin-bottom: 5px;">${Number(count || 0)}</div>
+          <div style="background-color: ${barColor}; height: ${heightPx}px; border-radius: 5px 5px 0 0; width: 100%; min-height: 8px;"></div>
+          <div style="font-size: 11px; color: #716F5C; font-weight: 600; margin-top: 6px;">${days[index]}</div>
+        </td>
+      `;
+    })
+    .join('');
 
   return `
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top: 16px; margin-bottom: 8px;">
-      <tr style="height: 120px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top: 12px; margin-bottom: 4px;">
+      <tr style="height: 108px;">
         ${barsHtml}
       </tr>
     </table>
   `;
 }
 
+function buildMetricTile(label, value, note, highlightAlert = false) {
+  return `
+    <td width="50%" valign="top" class="mobile-stack" style="padding: 6px;">
+      <div style="background-color: #F6F1E8; border: 1px solid #E5DDD0; border-radius: 12px; padding: 15px 16px;">
+        <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: #716F5C;">${escapeHtml(label)}</div>
+        <div style="font-family: Georgia, Cambria, serif; font-size: 28px; font-weight: 600; color: ${highlightAlert ? '#C96A4B' : '#353528'}; margin: 4px 0 2px 0;">${escapeHtml(String(value))}</div>
+        <div style="font-size: 11px; color: #716F5C;">${escapeHtml(note || '')}</div>
+      </div>
+    </td>
+  `;
+}
+
+function buildSectionTable(title, headers, rowsHtml, emptyText) {
+  return `
+    <tr>
+      <td style="padding: 0 28px 22px 28px;">
+        <h2 style="font-family: Georgia, Cambria, serif; font-size: 17px; font-weight: 600; color: #353528; margin: 0 0 10px 0;">
+          ${escapeHtml(title)}
+        </h2>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse; font-size: 13px; background-color: #FFFFFF; border: 1px solid #E5DDD0; border-radius: 10px;">
+          <thead>
+            <tr style="border-bottom: 1px solid #E5DDD0; background-color: #F9F6EF;">
+              ${headers
+                .map(
+                  (h, idx) =>
+                    `<th align="${idx === headers.length - 1 ? 'right' : 'left'}" style="padding: 9px 12px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: #716F5C; font-weight: 700;">${escapeHtml(h)}</th>`
+                )
+                .join('')}
+            </tr>
+          </thead>
+          <tbody>
+            ${
+              rowsHtml ||
+              `<tr><td colspan="${headers.length}" style="padding: 14px 12px; text-align: center; color: #928A79; font-size: 12px;">${escapeHtml(emptyText)}</td></tr>`
+            }
+          </tbody>
+        </table>
+      </td>
+    </tr>
+  `;
+}
+
+function renderRoleSpecificBody(role, payload) {
+  if (role === 'admin') {
+    const metricsRow1 = `
+      <tr>
+        ${buildMetricTile('Institutional events', payload.totals.totalActivities, 'Across all departments')}
+        ${buildMetricTile('Uploads / Downloads', `${payload.totals.uploads} / ${payload.totals.downloads}`, 'Period file movements')}
+      </tr>
+      <tr>
+        ${buildMetricTile('Permission updates', payload.totals.permissionChanges, 'Access grant & lock changes')}
+        ${buildMetricTile('Open security alerts', payload.totals.alertsCount, `${payload.totals.newUsersCount} new accounts · ${payload.storageLabel}`, payload.totals.alertsCount > 0)}
+      </tr>
+    `;
+
+    const deptRows = (payload.departmentSummary || [])
+      .map(
+        (d) => `
+        <tr style="border-bottom: 1px solid #EFEAE0;">
+          <td style="padding: 9px 12px; color: #353528; font-weight: 600;">${escapeHtml(d.department)}</td>
+          <td style="padding: 9px 12px; color: #716F5C;">${d.uploads} up · ${d.downloads} down</td>
+          <td align="right" style="padding: 9px 12px; color: #353528; font-family: monospace; font-weight: 600;">${d.events}</td>
+        </tr>`
+      )
+      .join('');
+
+    const facultyRows = (payload.facultySummary || [])
+      .map(
+        (f) => `
+        <tr style="border-bottom: 1px solid #EFEAE0;">
+          <td style="padding: 9px 12px; color: #353528; font-weight: 600;">${escapeHtml(f.name)}</td>
+          <td style="padding: 9px 12px; color: #716F5C;">${escapeHtml(f.department)}</td>
+          <td align="right" style="padding: 9px 12px; color: #353528; font-family: monospace;">${f.events}</td>
+        </tr>`
+      )
+      .join('');
+
+    const alertRows = (payload.alerts || [])
+      .map(
+        (a) => `
+        <tr style="border-bottom: 1px solid #EFEAE0;">
+          <td style="padding: 9px 12px; color: #353528; font-weight: 600;">${escapeHtml(a.title)}</td>
+          <td style="padding: 9px 12px; color: #716F5C;">${escapeHtml(a.department)}</td>
+          <td align="right" style="padding: 9px 12px; color: #C96A4B; font-weight: 600;">${escapeHtml(a.status)}</td>
+        </tr>`
+      )
+      .join('');
+
+    return {
+      badge: 'Institutional Admin Digest',
+      tiles: metricsRow1,
+      sections: [
+        buildSectionTable(
+          'Department activity summary',
+          ['Department', 'Uploads & downloads', 'Events'],
+          deptRows,
+          'No departmental file activity recorded for this week.'
+        ),
+        buildSectionTable(
+          'Most active faculty & staff',
+          ['Member', 'Department', 'Events'],
+          facultyRows,
+          'No faculty activity recorded for this week.'
+        ),
+        buildSectionTable(
+          'Institutional alerts & governance',
+          ['Alert summary', 'Department', 'Status'],
+          alertRows,
+          'No open alerts recorded for this period.'
+        ),
+        payload.approvalsEnabled
+          ? `<tr><td style="padding: 0 28px 18px 28px;"><div style="background-color: #E8D2B5; border-radius: 10px; padding: 12px 14px; font-size: 12px; color: #353528;"><strong>Approval workflow active:</strong> ${payload.totals.pendingApprovals} submission(s) awaiting review.</div></td></tr>`
+          : '',
+      ].join(''),
+    };
+  }
+
+  if (role === 'head_of_dept') {
+    const metricsRows = `
+      <tr>
+        ${buildMetricTile('Department events', payload.totals.totalActivities, `Scoped to ${payload.scopeLabel}`)}
+        ${buildMetricTile('Uploads / Downloads', `${payload.totals.uploads} / ${payload.totals.downloads}`, 'Department documents')}
+      </tr>
+      <tr>
+        ${buildMetricTile('Permission changes', payload.totals.permissionChanges, 'Department access updates')}
+        ${buildMetricTile('Pending reviews', payload.totals.pendingApprovals, payload.approvalsEnabled ? 'Approval queue items' : 'Approval workflow off', payload.totals.pendingApprovals > 0)}
+      </tr>
+    `;
+
+    const docRows = (payload.departmentDocuments || [])
+      .map(
+        (d) => `
+        <tr style="border-bottom: 1px solid #EFEAE0;">
+          <td style="padding: 9px 12px; color: #353528; font-weight: 600;">${escapeHtml(d.title)}</td>
+          <td style="padding: 9px 12px; color: #716F5C;">${escapeHtml(d.ownerName)}</td>
+          <td align="right" style="padding: 9px 12px; color: #353528; font-family: monospace;">${d.events}</td>
+        </tr>`
+      )
+      .join('');
+
+    const facultyRows = (payload.facultySummary || [])
+      .map(
+        (f) => `
+        <tr style="border-bottom: 1px solid #EFEAE0;">
+          <td style="padding: 9px 12px; color: #353528; font-weight: 600;">${escapeHtml(f.name)}</td>
+          <td style="padding: 9px 12px; color: #716F5C;">${f.uploads} up · ${f.downloads} down</td>
+          <td align="right" style="padding: 9px 12px; color: #353528; font-family: monospace;">${f.events}</td>
+        </tr>`
+      )
+      .join('');
+
+    return {
+      badge: `Department Head · ${payload.scopeLabel}`,
+      tiles: metricsRows,
+      sections: [
+        buildSectionTable(
+          `${payload.scopeLabel} document activity`,
+          ['Document', 'Owner', 'Events'],
+          docRows,
+          'No department document accesses recorded this week.'
+        ),
+        buildSectionTable(
+          `${payload.scopeLabel} faculty activity`,
+          ['Faculty member', 'Uploads & downloads', 'Total events'],
+          facultyRows,
+          'No faculty activity in your assigned department this week.'
+        ),
+      ].join(''),
+    };
+  }
+
+  // Default: Personal Faculty workspace digest
+  const metricsRows = `
+    <tr>
+      ${buildMetricTile('Your document events', payload.totals.totalActivities, 'Personal activity & file opens')}
+      ${buildMetricTile('Uploads / Downloads', `${payload.totals.uploads} / ${payload.totals.downloads}`, 'Your vault movements')}
+    </tr>
+    <tr>
+      ${buildMetricTile('Shared with you', payload.totals.sharedWithMeCount, 'Authorized department & shared files')}
+      ${buildMetricTile('Pending tasks & notices', payload.totals.pendingApprovals + payload.totals.noticesCount, `${payload.totals.noticesCount} notice(s) · ${payload.totals.pendingApprovals} review(s)`, payload.totals.pendingApprovals > 0)}
+    </tr>
+  `;
+
+  const sharedRows = (payload.sharedFiles || [])
+    .map(
+      (f) => `
+      <tr style="border-bottom: 1px solid #EFEAE0;">
+        <td style="padding: 9px 12px; color: #353528; font-weight: 600;">${escapeHtml(f.title)}</td>
+        <td style="padding: 9px 12px; color: #716F5C;">${escapeHtml(f.department)}</td>
+        <td align="right" style="padding: 9px 12px; color: #68744E; font-weight: 600;">${escapeHtml(f.access)}</td>
+      </tr>`
+    )
+    .join('');
+
+  const noticeRows = (payload.notices || [])
+    .map(
+      (n) => `
+      <tr style="border-bottom: 1px solid #EFEAE0;">
+        <td style="padding: 9px 12px; color: #353528; font-weight: 600;">${escapeHtml(n.title)}</td>
+        <td style="padding: 9px 12px; color: #716F5C;">${escapeHtml(n.priority)}</td>
+        <td align="right" style="padding: 9px 12px; color: #716F5C;">${escapeHtml(n.date)}</td>
+      </tr>`
+    )
+    .join('');
+
+  return {
+    badge: payload.isTest ? 'Test Report Verification' : 'Personal Faculty Digest',
+    tiles: metricsRows,
+    sections: [
+      buildSectionTable(
+        'Relevant shared files',
+        ['Document', 'Department', 'Access'],
+        sharedRows,
+        'No newly shared files recorded for your account.'
+      ),
+      buildSectionTable(
+        'Notices & announcements',
+        ['Notice', 'Priority', 'Published'],
+        noticeRows,
+        'No active notices during this reporting window.'
+      ),
+    ].join(''),
+  };
+}
+
 /**
- * Generates the responsive weekly report HTML document.
- * @param {Object} user - Target faculty or admin user
- * @param {Object} report - Aggregated weekly report data
- * @returns {string} Complete HTML email document
+ * Generates HTML & plain-text email payload for Admin, HOD, Faculty, or Test reports.
  */
-export function generateWeeklyReportHtml(user = {}, report = {}) {
-  const recipientName = escapeHtml(user.name || user.email?.split('@')[0] || 'Professor');
-  const weekRange = escapeHtml(report.weekRange || 'This Past Week');
-  const metrics = report.metrics || {
-    totalAccesses: { value: 0, trend: '0%' },
-    uniqueVisitors: { value: 0, trend: '0%' },
-    highRiskEvents: { value: 0, trend: '0%' },
-    documentsTouched: { value: 0, trend: '0%' }
+export function generateRoleWeeklyReportEmail({
+  user = {},
+  role = 'faculty',
+  reportPayload = {},
+  appBaseUrl = 'http://localhost:3000',
+  isTest = false,
+}) {
+  const cleanBase = String(appBaseUrl || 'http://localhost:3000').replace(/\/+$/, '');
+  const recipientName = escapeHtml(user.name || user.email?.split('@')[0] || 'Colleague');
+  const periodLabel = escapeHtml(reportPayload.periodLabel || reportPayload.weekRange || 'Previous Week');
+  const dashboardPath =
+    role === 'admin' || role === 'head_of_dept' ? '/admin/reports' : '/faculty/reports';
+  const dashboardUrl = `${cleanBase}${dashboardPath}`;
+  const settingsUrl = `${cleanBase}${
+    role === 'admin' || role === 'head_of_dept' ? '/admin/weekly-reports' : '/faculty/settings?tab=notifications'
+  }`;
+
+  const normalizedPayload = {
+    scopeLabel: reportPayload.scopeLabel || user.department || 'Institution',
+    approvalsEnabled: Boolean(reportPayload.approvalsEnabled),
+    storageLabel: reportPayload.storageLabel || '0 KB',
+    totals: {
+      totalActivities: Number(reportPayload.totals?.totalActivities ?? reportPayload.metrics?.totalAccesses?.value ?? 0),
+      uploads: Number(reportPayload.totals?.uploads ?? 0),
+      downloads: Number(reportPayload.totals?.downloads ?? 0),
+      permissionChanges: Number(reportPayload.totals?.permissionChanges ?? 0),
+      alertsCount: Number(reportPayload.totals?.alertsCount ?? reportPayload.metrics?.highRiskEvents?.value ?? 0),
+      newUsersCount: Number(reportPayload.totals?.newUsersCount ?? 0),
+      pendingApprovals: Number(reportPayload.totals?.pendingApprovals ?? 0),
+      sharedWithMeCount: Number(reportPayload.totals?.sharedWithMeCount ?? 0),
+      noticesCount: Number(reportPayload.totals?.noticesCount ?? 0),
+    },
+    departmentSummary: reportPayload.departmentSummary || [],
+    facultySummary: reportPayload.facultySummary || [],
+    departmentDocuments: reportPayload.departmentDocuments || [],
+    alerts: reportPayload.alerts || [],
+    sharedFiles: reportPayload.sharedFiles || [],
+    notices: reportPayload.notices || [],
+    dailyCounts: reportPayload.dailyCounts || [0, 0, 0, 0, 0, 0, 0],
+    dailyHighRisk: reportPayload.dailyHighRisk || [],
+    summaryText:
+      reportPayload.summaryText ||
+      reportPayload.plainSummary ||
+      'Here is your verified Faculty Guard security and document summary.',
+    isTest,
   };
 
-  const topDocuments = report.topDocuments || [];
-  const topVisitors = report.topVisitors || [];
+  const bodySpec = renderRoleSpecificBody(role, normalizedPayload);
+  const testBanner = isTest
+    ? `<tr><td style="padding: 12px 28px 0 28px;"><div style="background-color: #E8D2B5; border: 1px solid #D4C0A2; border-radius: 8px; padding: 10px 14px; font-size: 12px; color: #353528;"><strong>Admin Test Execution:</strong> This single-recipient test email confirms Google Apps Script, Gmail MailApp, and Vercel HMAC report rendering are connected.</div></td></tr>`
+    : '';
 
-  return `<!DOCTYPE html>
+  const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="X-UA-Compatible" content="IE=edge">
-  <title>Faculty Guard — Weekly Activity Report</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Faculty Guard Weekly Report</title>
   <style>
-    body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
-    table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
-    img { -ms-interpolation-mode: bicubic; border: 0; outline: none; text-decoration: none; }
-    body { margin: 0; padding: 0; width: 100% !important; background-color: #F9F9F7; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-    
     @media screen and (max-width: 600px) {
-      .mobile-padding { padding: 16px !important; }
-      .mobile-stack { display: block !important; width: 100% !important; }
-      .mobile-heading { font-size: 22px !important; }
-      .tile-pad { padding: 12px !important; }
-      .stat-num { font-size: 24px !important; }
+      .mobile-stack { display: block !important; width: 100% !important; box-sizing: border-box !important; }
+      .outer-pad { padding: 14px !important; }
     }
   </style>
 </head>
-<body style="background-color: #F9F9F7; margin: 0; padding: 32px 0;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #F9F9F7;">
+<body style="margin: 0; padding: 24px 0; background-color: #F6F1E8; color: #353528; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #F6F1E8;">
     <tr>
-      <td align="center">
-        <!-- Main Card Container -->
-        <table role="presentation" width="600" cellpadding="0" cellspacing="0" class="mobile-padding" style="width: 100%; max-width: 600px; background-color: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.05); margin: 0 auto;">
-          
-          <!-- Header Banner -->
+      <td align="center" class="outer-pad">
+        <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width: 100%; max-width: 600px; background-color: #FFFCF6; border: 1px solid #E5DDD0; border-radius: 16px; overflow: hidden;">
           <tr>
-            <td style="padding: 28px 32px 20px 32px; border-bottom: 1px solid #F3F4F6;">
+            <td style="padding: 22px 28px; background-color: #252D22; color: #F6F1E8;">
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
                 <tr>
-                  <td align="left" valign="middle">
-                    <span style="font-family: 'Playfair Display', Georgia, serif; font-size: 20px; font-weight: 700; color: #1F2937; letter-spacing: -0.5px;">Faculty Guard</span>
+                  <td align="left">
+                    <span style="font-family: Georgia, Cambria, serif; font-size: 20px; font-weight: 600; color: #F6F1E8;">Faculty Guard</span>
                   </td>
-                  <td align="right" valign="middle">
-                    <span style="display: inline-block; background-color: #FDF2F4; color: #C12E45; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; padding: 4px 10px; border-radius: 9999px; border: 1px solid #FCE7EB;">Weekly report</span>
+                  <td align="right">
+                    <span style="display: inline-block; background-color: #68744E; color: #FFFFFF; font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px;">${escapeHtml(bodySpec.badge)}</span>
                   </td>
                 </tr>
               </table>
             </td>
           </tr>
-
-          <!-- Welcome & Week Intro -->
+          ${testBanner}
           <tr>
-            <td style="padding: 32px 32px 24px 32px;">
-              <h1 class="mobile-heading" style="font-family: 'Playfair Display', Georgia, serif; font-size: 26px; font-weight: 700; color: #1F2937; margin: 0 0 8px 0; line-height: 1.25;">
-                Hi ${recipientName},
-              </h1>
-              <p style="font-size: 15px; color: #4B5563; margin: 0 0 4px 0; line-height: 1.5;">
-                Here's what happened with your documents this week.
-              </p>
-              <p style="font-size: 13px; font-weight: 600; color: #C12E45; margin: 0;">
-                Week of ${weekRange}
-              </p>
+            <td style="padding: 26px 28px 16px 28px;">
+              <h1 style="font-family: Georgia, Cambria, serif; font-size: 24px; font-weight: 600; color: #353528; margin: 0 0 8px 0;">Hello ${recipientName},</h1>
+              <p style="font-size: 14px; color: #716F5C; line-height: 1.55; margin: 0 0 8px 0;">${escapeHtml(normalizedPayload.summaryText)}</p>
+              <div style="display: inline-block; background-color: #E8D2B5; color: #353528; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 6px;">Reporting period: ${periodLabel} (IST)</div>
             </td>
           </tr>
-
-          <!-- 4 Summary Tiles (2x2 Grid) -->
           <tr>
-            <td style="padding: 0 32px 28px 32px;">
+            <td style="padding: 0 22px 18px 22px;">
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-                <tr>
-                  <!-- Tile 1: Total Accesses -->
-                  <td width="50%" valign="top" class="mobile-stack" style="padding-right: 6px; padding-bottom: 12px;">
-                    <div class="tile-pad" style="background-color: #F9F9F7; border: 1px solid #E5E7EB; border-radius: 12px; padding: 18px;">
-                      <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #6B7280; letter-spacing: 0.5px;">Total accesses</div>
-                      <div class="stat-num" style="font-family: 'Playfair Display', Georgia, serif; font-size: 32px; font-weight: 700; color: #1F2937; margin: 6px 0 2px 0;">${metrics.totalAccesses.value}</div>
-                      <div style="font-size: 12px; color: #16A34A; font-weight: 600;">${metrics.totalAccesses.trend} vs last week</div>
-                    </div>
-                  </td>
-                  <!-- Tile 2: Unique Visitors -->
-                  <td width="50%" valign="top" class="mobile-stack" style="padding-left: 6px; padding-bottom: 12px;">
-                    <div class="tile-pad" style="background-color: #F9F9F7; border: 1px solid #E5E7EB; border-radius: 12px; padding: 18px;">
-                      <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #6B7280; letter-spacing: 0.5px;">Unique visitors</div>
-                      <div class="stat-num" style="font-family: 'Playfair Display', Georgia, serif; font-size: 32px; font-weight: 700; color: #1F2937; margin: 6px 0 2px 0;">${metrics.uniqueVisitors.value}</div>
-                      <div style="font-size: 12px; color: #16A34A; font-weight: 600;">${metrics.uniqueVisitors.trend} vs last week</div>
-                    </div>
-                  </td>
-                </tr>
-                <tr>
-                  <!-- Tile 3: High-Risk Events -->
-                  <td width="50%" valign="top" class="mobile-stack" style="padding-right: 6px;">
-                    <div class="tile-pad" style="background-color: #F9F9F7; border: 1px solid #E5E7EB; border-radius: 12px; padding: 18px;">
-                      <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #6B7280; letter-spacing: 0.5px;">High-risk events</div>
-                      <div class="stat-num" style="font-family: 'Playfair Display', Georgia, serif; font-size: 32px; font-weight: 700; color: ${metrics.highRiskEvents.value > 0 ? '#C12E45' : '#1F2937'}; margin: 6px 0 2px 0;">${metrics.highRiskEvents.value}</div>
-                      <div style="font-size: 12px; color: ${metrics.highRiskEvents.value > 0 ? '#C12E45' : '#6B7280'}; font-weight: 600;">${metrics.highRiskEvents.trend} vs last week</div>
-                    </div>
-                  </td>
-                  <!-- Tile 4: Documents Touched -->
-                  <td width="50%" valign="top" class="mobile-stack" style="padding-left: 6px;">
-                    <div class="tile-pad" style="background-color: #F9F9F7; border: 1px solid #E5E7EB; border-radius: 12px; padding: 18px;">
-                      <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #6B7280; letter-spacing: 0.5px;">Documents touched</div>
-                      <div class="stat-num" style="font-family: 'Playfair Display', Georgia, serif; font-size: 32px; font-weight: 700; color: #1F2937; margin: 6px 0 2px 0;">${metrics.documentsTouched.value}</div>
-                      <div style="font-size: 12px; color: #6B7280; font-weight: 600;">${metrics.documentsTouched.trend} vs last week</div>
-                    </div>
-                  </td>
-                </tr>
+                ${bodySpec.tiles}
               </table>
             </td>
           </tr>
-
-          <!-- Section: Most Accessed Documents -->
           <tr>
-            <td style="padding: 0 32px 28px 32px;">
-              <h2 style="font-family: 'Playfair Display', Georgia, serif; font-size: 18px; font-weight: 700; color: #1F2937; margin: 0 0 14px 0;">
-                Most accessed documents
-              </h2>
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse; font-size: 13px;">
-                <thead>
-                  <tr style="border-bottom: 1px solid #E5E7EB;">
-                    <th align="left" style="padding-bottom: 8px; font-size: 11px; text-transform: uppercase; color: #6B7280; font-weight: 600;">Document</th>
-                    <th align="center" style="padding-bottom: 8px; font-size: 11px; text-transform: uppercase; color: #6B7280; font-weight: 600;">Accesses</th>
-                    <th align="right" style="padding-bottom: 8px; font-size: 11px; text-transform: uppercase; color: #6B7280; font-weight: 600;">Max Risk</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${topDocuments.length > 0 ? topDocuments.map(doc => `
-                    <tr style="border-bottom: 1px solid #F3F4F6;">
-                      <td style="padding: 10px 0; color: #1F2937; font-weight: 500;">
-                        ${escapeHtml(doc.title)}
-                      </td>
-                      <td align="center" style="padding: 10px 0; color: #4B5563; font-family: monospace; font-weight: 600;">
-                        ${doc.accesses}
-                      </td>
-                      <td align="right" style="padding: 10px 0;">
-                        <span style="font-family: monospace; font-weight: 700; color: ${doc.highestRiskScore > 0.7 ? '#C12E45' : '#16A34A'};">
-                          ${doc.highestRiskScore.toFixed(2)}
-                        </span>
-                      </td>
-                    </tr>
-                  `).join('') : `
-                    <tr>
-                      <td colspan="3" style="padding: 16px 0; text-align: center; color: #9CA3AF;">
-                        No document accesses logged for this period.
-                      </td>
-                    </tr>
-                  `}
-                </tbody>
-              </table>
+            <td style="padding: 0 28px 22px 28px;">
+              <h2 style="font-family: Georgia, Cambria, serif; font-size: 17px; font-weight: 600; color: #353528; margin: 0 0 4px 0;">Daily activity cadence (Mon–Sun)</h2>
+              <p style="font-size: 12px; color: #716F5C; margin: 0 0 8px 0;">Terracotta bars denote days with elevated risk signals.</p>
+              <div style="background-color: #FFFFFF; border: 1px solid #E5DDD0; border-radius: 12px; padding: 12px;">
+                ${buildBarChart(normalizedPayload.dailyCounts, normalizedPayload.dailyHighRisk)}
+              </div>
             </td>
           </tr>
-
-          <!-- Section: When Files Were Accessed -->
+          ${bodySpec.sections}
           <tr>
-            <td style="padding: 0 32px 28px 32px;">
-              <h2 style="font-family: 'Playfair Display', Georgia, serif; font-size: 18px; font-weight: 700; color: #1F2937; margin: 0 0 4px 0;">
-                When your files were accessed
-              </h2>
-              <p style="font-size: 12px; color: #6B7280; margin: 0 0 12px 0;">
-                Daily breakdown across the week. Crimson bars denote high-risk activity windows.
-              </p>
-              ${buildEmailBarChart(report.dailyCounts)}
-            </td>
-          </tr>
-
-          <!-- Section: People Who Accessed Your Files -->
-          <tr>
-            <td style="padding: 0 32px 32px 32px;">
-              <h2 style="font-family: 'Playfair Display', Georgia, serif; font-size: 18px; font-weight: 700; color: #1F2937; margin: 0 0 14px 0;">
-                People who accessed your files
-              </h2>
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse; font-size: 13px;">
-                <tbody>
-                  ${topVisitors.length > 0 ? topVisitors.map(visitor => `
-                    <tr style="border-bottom: 1px solid #F3F4F6;">
-                      <td style="padding: 10px 0; width: 36px;">
-                        <div style="width: 28px; height: 28px; border-radius: 9999px; background-color: #F5F2EC; border: 1px solid #E5E7EB; color: #1F2937; font-size: 11px; font-weight: 700; text-align: center; line-height: 28px;">
-                          ${escapeHtml(visitor.name.split(' ').map(p => p[0]).join('').substring(0, 2))}
-                        </div>
-                      </td>
-                      <td style="padding: 10px 8px; color: #1F2937; font-weight: 600;">
-                        ${escapeHtml(visitor.name)}
-                        <span style="font-size: 11px; color: #6B7280; font-weight: normal; margin-left: 6px;">
-                          ${escapeHtml(visitor.department)}
-                        </span>
-                        ${visitor.hasHighRisk ? '<span style="display:inline-block; width:6px; height:6px; background-color:#C12E45; border-radius:50%; margin-left:4px;" title="High-risk trigger"></span>' : ''}
-                      </td>
-                      <td align="right" style="padding: 10px 0; color: #4B5563; font-weight: 600; font-family: monospace;">
-                        ${visitor.accesses} accesses
-                      </td>
-                    </tr>
-                  `).join('') : `
-                    <tr>
-                      <td colspan="3" style="padding: 12px 0; text-align: center; color: #9CA3AF;">
-                        No visitors recorded this week.
-                      </td>
-                    </tr>
-                  `}
-                </tbody>
-              </table>
-            </td>
-          </tr>
-
-          <!-- Call to Action Button -->
-          <tr>
-            <td align="center" style="padding: 0 32px 36px 32px;">
-              <table role="presentation" cellpadding="0" cellspacing="0">
-                <tr>
-                  <td align="center" style="background-color: #C12E45; border-radius: 10px;">
-                    <a href="/faculty/reports" target="_blank" style="display: inline-block; padding: 14px 28px; font-size: 14px; font-weight: 600; color: #FFFFFF; text-decoration: none; border-radius: 10px; letter-spacing: 0.2px;">
-                      View full report on dashboard
-                    </a>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-
-        </table>
-
-        <!-- Email Footer -->
-        <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width: 100%; max-width: 600px; margin: 20px auto 0 auto; text-align: center;">
-          <tr>
-            <td style="font-size: 12px; color: #9CA3AF; line-height: 1.5; padding: 0 16px;">
-              You're receiving this because you're a faculty member on Faculty Guard.<br>
-              <a href="/faculty/dashboard#preferences" style="color: #6B7280; text-decoration: underline;">Manage notification preferences</a>
+            <td align="center" style="padding: 6px 28px 28px 28px;">
+              <a href="${escapeHtml(dashboardUrl)}" target="_blank" rel="noopener noreferrer" style="display: inline-block; background-color: #68744E; color: #FFFFFF; text-decoration: none; font-size: 13px; font-weight: 600; padding: 12px 24px; border-radius: 10px;">
+                Open authenticated dashboard
+              </a>
             </td>
           </tr>
         </table>
-
+        <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width: 100%; max-width: 600px; margin-top: 14px;">
+          <tr>
+            <td align="center" style="font-size: 11px; color: #716F5C; line-height: 1.5; padding: 0 16px;">
+              Sent by Faculty Guard Reports via authorized institutional Gmail automation.<br />
+              No private documents are attached to this summary. <a href="${escapeHtml(settingsUrl)}" style="color: #68744E; text-decoration: underline;">Manage weekly report preferences</a>
+            </td>
+          </tr>
+        </table>
       </td>
     </tr>
   </table>
 </body>
 </html>`;
+
+  const subjectPrefix = isTest ? '[TEST] ' : '';
+  const roleLabel =
+    role === 'admin'
+      ? 'Institutional Weekly Report'
+      : role === 'head_of_dept'
+      ? `${normalizedPayload.scopeLabel} Weekly Report`
+      : 'Weekly Activity Digest';
+  const subject = `${subjectPrefix}Faculty Guard — ${roleLabel} (${reportPayload.periodLabel || reportPayload.weekRange || 'Weekly'})`;
+
+  const text = [
+    `Faculty Guard — ${roleLabel}`,
+    `Reporting period: ${reportPayload.periodLabel || reportPayload.weekRange || 'Previous week'} (Asia/Kolkata)`,
+    '',
+    normalizedPayload.summaryText,
+    `Events: ${normalizedPayload.totals.totalActivities} | Uploads: ${normalizedPayload.totals.uploads} | Downloads: ${normalizedPayload.totals.downloads}`,
+    `Dashboard: ${dashboardUrl}`,
+  ].join('\n');
+
+  return { subject, html, text };
+}
+
+// Preserve backwards-compatible helper used by server/routes/reports.js & weeklyReportJob.js
+export function generateWeeklyReportHtml(user = {}, report = {}) {
+  const { html } = generateRoleWeeklyReportEmail({
+    user,
+    role: user.role || 'faculty',
+    reportPayload: {
+      periodLabel: report.weekRange,
+      totals: {
+        totalActivities: report.metrics?.totalAccesses?.value || 0,
+        alertsCount: report.metrics?.highRiskEvents?.value || 0,
+      },
+      dailyCounts: report.dailyCounts,
+      dailyHighRisk: report.dailyHighRisk,
+      summaryText: report.plainSummary,
+    },
+    appBaseUrl: process.env.APP_URL || 'http://localhost:3000',
+  });
+  return html;
 }

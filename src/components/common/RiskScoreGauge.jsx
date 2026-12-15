@@ -51,15 +51,15 @@ export function RiskScoreGauge({
   const circumference = 2 * Math.PI * radius;
   const offset = circumference - (animatedProgress / 100) * circumference;
 
-  let strokeColor = '#68744E';
-  let trackColor = '#E9EBDD';
+  let strokeColor = 'var(--ws-accent)';
+  let trackColor = 'var(--ws-surface-subtle)';
 
   if (score >= 70) {
     strokeColor = '#C96A4B';
-    trackColor = '#FAEBE6';
+    trackColor = 'var(--status-alert-bg)';
   } else if (score >= 40) {
     strokeColor = '#B47228';
-    trackColor = '#F6EAD8';
+    trackColor = 'var(--status-warn-bg)';
   }
 
   return (
@@ -93,7 +93,7 @@ export function RiskScoreGauge({
         )}
         <div className="absolute inset-0 flex items-center justify-center">
           <span
-            className="font-semibold tabular-nums text-[#353528] tracking-tight"
+            className="font-semibold tabular-nums text-[var(--ws-text)] tracking-tight"
             style={{ fontSize: size > 65 ? '1.35rem' : '0.95rem' }}
           >
             {displayScore}

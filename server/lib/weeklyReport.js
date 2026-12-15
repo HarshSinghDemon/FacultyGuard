@@ -63,15 +63,27 @@ function filterScopedLogs(logs, documents, user, role) {
     return logs;
   }
 
+  if (role === 'head_of_dept' && user?.department) {
+    const myDept = user.department.trim().toLowerCase();
+    const deptDocIds = new Set(
+      documents
+        .filter((doc) => (doc.department || '').trim().toLowerCase() === myDept)
+        .map((doc) => doc.id)
+    );
+    return logs.filter((log) => {
+      const docId = log.document_id || log.documentId;
+      const resource = (log.resource || '').toLowerCase();
+      return (docId && deptDocIds.has(docId)) || resource.includes(myDept);
+    });
+  }
+
+  // Strictly personal scope for Faculty members (only own documents + own actor events)
   const ownedDocIds = new Set(
     documents
       .filter(
         (doc) =>
           (user?.id && doc.ownerId === user.id) ||
-          (user?.email && doc.ownerEmail?.toLowerCase() === user.email.toLowerCase()) ||
-          (user?.department &&
-            doc.department === user.department &&
-            (doc.accessLevel === 'My department' || doc.accessLevel === 'Institution'))
+          (user?.email && doc.ownerEmail?.toLowerCase() === user.email.toLowerCase())
       )
       .map((doc) => doc.id)
   );
@@ -79,9 +91,7 @@ function filterScopedLogs(logs, documents, user, role) {
   return logs.filter((log) => {
     const docId = log.document_id || log.documentId;
     const sameActor =
-      user?.email &&
-      (log.actorEmail?.toLowerCase() === user.email.toLowerCase() ||
-        log.actor?.toLowerCase() === user.name?.toLowerCase());
+      user?.email && log.actorEmail?.toLowerCase() === user.email.toLowerCase();
     return (docId && ownedDocIds.has(docId)) || sameActor;
   });
 }

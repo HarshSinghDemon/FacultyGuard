@@ -14,6 +14,7 @@ import {
   scoreEmailImpersonation,
 } from './intelligenceEngine.js';
 import { createReportsRouter } from './routes/reports.js';
+import { createAdminWeeklyReportsRouter } from './routes/adminWeeklyReports.js';
 import { generateAndSendOtp, verifyOtp } from './lib/otpService.js';
 import {
   sendCustomVerificationEmail,
@@ -29,112 +30,94 @@ import {
   setFirebaseEmailVerified,
   verifyFirebaseIdToken,
   getFirebaseUser,
+  revokeFirebaseUserSessions,
 } from './lib/firebaseAdmin.js';
 import { redis } from './lib/redis.js';
 import { testSupabaseConnection } from './lib/supabase.js';
 import { supabaseRepo } from './lib/supabaseRepo.js';
+import { extendedRepo } from './lib/supabaseExtendedRepo.js';
+import {
+  issueSignedSessionToken,
+  resolveVerifiedUserFromRequest,
+  isFullAdmin,
+  isAdminOrHod,
+  isHod,
+  canManageDepartmentScope,
+  filterItemsByAdminScope,
+  getTrustedClientContext,
+  canMutateTargetAccount,
+  recordUserSessionInvalidation,
+} from './lib/sessionAuth.js';
+import {
+  createRateLimiter,
+  hasTrippedHoneypot,
+  verifyOptionalCaptcha,
+  getBotProtectionStatus,
+} from './lib/botProtection.js';
+import {
+  resolveExpectedWebAuthnContext,
+  verifyWebAuthnRegistration,
+  verifyWebAuthnAuthentication,
+} from './lib/webauthn.js';
+import { createWorkspaceExtensionsRouter } from './routes/workspaceExtensions.js';
 import { ALLOWED_EXTENSIONS, parseMultipartRequest } from './lib/multipart.js';
 
 export const apiRouter = express.Router();
 
-// Server-side session token registry (never trusts unverified client roles/departments)
-export const activeSessions = new Map();
-export const mobilePasskeySessions = new Map();
+// Stateless cryptographically signed session tracking + token revocation list
+export const revokedTokens = new Set();
+const webauthnChallengeStore = new Map();
+const fallbackWebAuthnCredentials = new Map(); // Fallback only if Migration 003 table not applied yet
 
-// Cleanup expired cross-device passkey sessions every minute
+const loginRateLimiter = createRateLimiter({
+  bucket: 'auth_login',
+  windowSeconds: 60,
+  maxAttempts: 40,
+  message: 'Too many sign-in attempts from this network. Please wait a minute.',
+});
+
+const signupRateLimiter = createRateLimiter({
+  bucket: 'auth_signup',
+  windowSeconds: 300,
+  maxAttempts: 25,
+  message: 'Too many registration requests. Please wait a few minutes.',
+});
+
+const resetRateLimiter = createRateLimiter({
+  bucket: 'auth_reset',
+  windowSeconds: 600,
+  maxAttempts: 10,
+  message: 'Too many password reset requests. Please wait before trying again.',
+});
+
+// Cleanup expired passkey challenges every minute
 setInterval(() => {
   const now = Date.now();
-  for (const [id, session] of mobilePasskeySessions.entries()) {
-    if (now - session.createdAt > 10 * 60 * 1000) {
-      mobilePasskeySessions.delete(id);
+  for (const [id, ch] of webauthnChallengeStore.entries()) {
+    if (now > ch.expiresAt) {
+      webauthnChallengeStore.delete(id);
     }
   }
 }, 60 * 1000).unref();
 
-// Mount Weekly Reports router
-apiRouter.use('/reports', createReportsRouter(database));
+// Mount Weekly Reports & Weekly Email Automation routers
+apiRouter.use('/reports', createReportsRouter(database, revokedTokens));
+apiRouter.use('/admin/weekly-reports', createAdminWeeklyReportsRouter({ database, revokedTokens }));
 
 function issueSessionToken(user) {
-  const token = `fg_jwt_${user.id}_${crypto.randomBytes(8).toString('hex')}`;
-  activeSessions.set(token, {
-    id: user.id,
-    email: user.email,
-    name: user.name,
-    department: user.department,
-    role: user.role,
-    status: user.status,
-    emailVerified: user.emailVerified !== false,
-    createdAt: Date.now(),
-  });
-  return token;
+  return issueSignedSessionToken(user);
 }
 
 /**
- * Resolves verified user strictly from Bearer token or verified Firebase ID token.
- * Optional allowTestQueryFallback is ONLY used if explicit fg_jwt_ or session exists.
+ * Resolves verified user strictly from signed session token or verified Firebase ID token.
+ * Zero unverified `x-user-email` header or unsigned `fg_jwt_` fallbacks.
  */
 async function resolveAuthenticatedUser(req) {
-  const authHeader = req.headers.authorization || '';
-  if (authHeader.startsWith('Bearer ')) {
-    const token = authHeader.substring(7).trim();
-
-    if (activeSessions.has(token)) {
-      const sess = activeSessions.get(token);
-      if (supabaseRepo.isReady()) {
-        const prof = await supabaseRepo.getProfileByEmail(sess.email);
-        if (prof.ok && prof.profile) {
-          return prof.profile;
-        }
-      }
-      const mem = database.users.find(
-        (u) => u.id === sess.id || u.email.toLowerCase() === sess.email.toLowerCase()
-      );
-      return mem || sess;
-    }
-
-    if (token.startsWith('fg_jwt_')) {
-      const parts = token.split('_');
-      const userId = parts.find((p) => p.startsWith('usr_')) || (parts.length > 2 ? parts[2] : null);
-      if (userId) {
-        if (supabaseRepo.isReady() && /^[0-9a-f-]{36}$/i.test(userId)) {
-          const prof = await supabaseRepo.getProfileById(userId);
-          if (prof.ok && prof.profile) return prof.profile;
-        }
-        const mem = database.users.find((u) => u.id === userId || u.id === `usr_${userId}`);
-        if (mem) return mem;
-      }
-    }
-
-    // Attempt Firebase ID Token verification
-    try {
-      const decoded = await verifyFirebaseIdToken(token);
-      if (decoded?.email) {
-        const normalizedEmail = decoded.email.toLowerCase().trim();
-        if (supabaseRepo.isReady()) {
-          const prof = await supabaseRepo.getProfileByEmail(normalizedEmail);
-          if (prof.ok && prof.profile) return prof.profile;
-        }
-        const mem = database.users.find((u) => u.email.toLowerCase() === normalizedEmail);
-        if (mem) return mem;
-      }
-    } catch {
-      // Invalid or expired Firebase token
-    }
-  }
-
-  // Fallback header lookup ONLY when tied to an existing stored profile by email (used by initial page hydration before token refresh)
-  const headerEmail = req.headers['x-user-email'];
-  if (headerEmail) {
-    const cleanEmail = headerEmail.toString().toLowerCase().trim();
-    if (supabaseRepo.isReady()) {
-      const prof = await supabaseRepo.getProfileByEmail(cleanEmail);
-      if (prof.ok && prof.profile) return prof.profile;
-    }
-    const mem = database.users.find((u) => u.email.toLowerCase() === cleanEmail);
-    if (mem) return mem;
-  }
-
-  return null;
+  return resolveVerifiedUserFromRequest(req, {
+    supabaseRepo,
+    database,
+    revokedTokens,
+  });
 }
 
 async function getActiveSupabaseStatus() {
@@ -152,14 +135,17 @@ function canAccessDocument(doc, user) {
     (userEmail && doc.ownerEmail?.toLowerCase() === userEmail);
   if (isOwner) return true;
 
-  if (doc.status === 'quarantined') return false;
+  if (doc.status === 'quarantined' || doc.status === 'archived') return false;
 
-  if (user.role === 'head_of_dept' && doc.department === user.department) {
+  if (
+    user.role === 'head_of_dept' &&
+    (doc.department || '').trim().toLowerCase() === (user.department || '').trim().toLowerCase()
+  ) {
     return true;
   }
 
   if (
-    doc.department === user.department &&
+    (doc.department || '').trim().toLowerCase() === (user.department || '').trim().toLowerCase() &&
     (doc.accessLevel === 'My department' || doc.accessLevel === 'Institution')
   ) {
     return true;
@@ -181,6 +167,12 @@ function canAccessDocument(doc, user) {
 function canManageDocument(doc, user) {
   if (!doc || !user) return false;
   if (user.role === 'admin') return true;
+  if (
+    user.role === 'head_of_dept' &&
+    (doc.department || '').trim().toLowerCase() === (user.department || '').trim().toLowerCase()
+  ) {
+    return true;
+  }
   const userEmail = (user.email || '').toLowerCase();
   return (
     (user.id && doc.ownerId === user.id) ||
@@ -188,16 +180,33 @@ function canManageDocument(doc, user) {
   );
 }
 
+apiRouter.use(
+  '/',
+  createWorkspaceExtensionsRouter({
+    resolveAuthenticatedUser,
+    supabaseRepo,
+    extendedRepo,
+    database,
+    getActiveSupabaseStatus,
+    canAccessDocument,
+    canManageDocument,
+  })
+);
+
 // ═════════════════════════════════════════════════════════════════════════════
 // 1. SYSTEM DIAGNOSTICS & SUPABASE HEALTH
 // ═════════════════════════════════════════════════════════════════════════════
 apiRouter.get('/health/supabase', async (req, res) => {
   try {
-    const result = await testSupabaseConnection();
+    const result = await testSupabaseConnection({ force: req.query.refresh === '1' });
     res.json(result);
   } catch (err) {
     res.status(500).json({ error: err.message, status: 'UNREACHABLE', active: false });
   }
+});
+
+apiRouter.get('/auth/bot-protection-status', (req, res) => {
+  res.json({ success: true, ...getBotProtectionStatus() });
 });
 
 apiRouter.get('/system/status', async (req, res) => {
@@ -228,151 +237,162 @@ apiRouter.get('/system/status', async (req, res) => {
 // ═════════════════════════════════════════════════════════════════════════════
 // 2. AUTHENTICATION, VERIFICATION & PASSWORD RECOVERY (FIREBASE + SUPABASE)
 // ═════════════════════════════════════════════════════════════════════════════
-apiRouter.post('/auth/login', async (req, res) => {
-  const { email, idToken, role } = req.body;
+apiRouter.post('/auth/login', loginRateLimiter, async (req, res) => {
+  const { email, password, idToken, captchaToken } = req.body;
+  const clientCtx = getTrustedClientContext(req);
 
-  // Path A: Verified Firebase ID Token
-  if (idToken) {
-    try {
-      const decoded = await verifyFirebaseIdToken(idToken);
-      const tokenEmail = decoded.email?.toLowerCase().trim();
-      if (!tokenEmail) {
-        return res.status(400).json({ success: false, message: 'Invalid token: email claim missing.' });
-      }
-
-      let isVerified = Boolean(decoded.email_verified);
-      if (!isVerified && decoded.uid) {
-        try {
-          const fbUser = await getFirebaseUser(decoded.uid);
-          if (fbUser?.emailVerified) isVerified = true;
-        } catch (err) {
-          console.warn('[AUTH] Firebase getUser lookup:', err.message);
-        }
-      }
-
-      if (!isVerified) {
-        return res.status(403).json({
-          success: false,
-          emailVerified: false,
-          message: 'Please verify your email address before signing in.',
-          email: tokenEmail,
-        });
-      }
-
-      let user = null;
-      if (supabaseRepo.isReady()) {
-        const upserted = await supabaseRepo.upsertProfile({
-          email: tokenEmail,
-          firebaseUid: decoded.uid,
-          fullName: decoded.name || tokenEmail.split('@')[0],
-          role: 'faculty',
-          status: 'active',
-          emailVerified: true,
-        });
-        if (upserted.ok) user = upserted.profile;
-      }
-
-      if (!user) {
-        user = database.users.find((u) => u.email.toLowerCase() === tokenEmail);
-        if (!user) {
-          const displayName = decoded.name || tokenEmail.split('@')[0];
-          user = {
-            id: `usr_${Date.now()}`,
-            name: displayName,
-            email: tokenEmail,
-            department: 'Physics',
-            role: role === 'admin' && tokenEmail.includes('admin') ? 'admin' : 'faculty',
-            status: 'active',
-            emailVerified: true,
-            avatar: displayName.slice(0, 2).toUpperCase(),
-          };
-          database.users.push(user);
-        } else {
-          user.status = 'active';
-          user.emailVerified = true;
-        }
-      }
-
-      if (user.status === 'locked' || user.status === 'suspended') {
-        return res.status(403).json({
-          success: false,
-          message: 'This account is currently paused. Contact your institution administrator.',
-        });
-      }
-
-      const accessToken = issueSessionToken(user);
-
-      if (supabaseRepo.isReady()) {
-        await supabaseRepo.addAuditLog({
-          actorId: user.id,
-          actorName: user.name,
-          actorEmail: user.email,
-          actorRole: user.role,
-          action: 'Signed in',
-          item: 'Account session',
-          ipAddress: req.ip,
-          outcome: 'Success',
-        });
-      }
-
-      return res.json({ success: true, accessToken, user });
-    } catch (err) {
-      console.error('[AUTH] ID token verification failed:', err.message);
-      return res.status(401).json({ success: false, message: 'Invalid or expired credentials.' });
-    }
+  if (hasTrippedHoneypot(req.body)) {
+    return res.status(400).json({ success: false, message: 'Invalid login submission.' });
   }
 
-  // Path B: Email login (used by backend verification tests and admin demo credentials when Firebase client unavailable)
-  if (!email) {
-    return res.status(400).json({ message: 'Email is required.' });
+  const captchaCheck = await verifyOptionalCaptcha(captchaToken, clientCtx.ipAddress);
+  if (!captchaCheck.ok) {
+    return res.status(400).json({ success: false, message: captchaCheck.message });
   }
 
-  const normalizedEmail = email.trim().toLowerCase();
-  let user = null;
+  let resolvedToken = idToken || null;
 
-  if (supabaseRepo.isReady()) {
-    const prof = await supabaseRepo.getProfileByEmail(normalizedEmail);
-    if (prof.ok && prof.profile) user = prof.profile;
-  }
-
-  if (!user) {
-    user = database.users.find((u) => u.email.toLowerCase() === normalizedEmail);
-  }
-
-  if (!user) {
-    if (role === 'admin') {
-      user = database.users.find((u) => u.role === 'admin' && u.email.toLowerCase() === normalizedEmail);
-    }
-    if (!user) {
+  // Path B (Hardened): If no Firebase ID token supplied, verify email + password directly with Firebase Auth REST API
+  if (!resolvedToken) {
+    if (!email || !password) {
       return res.status(401).json({
         success: false,
-        message: 'Invalid email or password.',
+        message: 'Valid email and password (or verified identity token) are required.',
+      });
+    }
+
+    const firebaseWebKey = process.env.VITE_FIREBASE_API_KEY;
+    if (!firebaseWebKey) {
+      return res.status(401).json({
+        success: false,
+        message: 'Firebase password verification is required. Please sign in through the client login form.',
+      });
+    }
+
+    try {
+      const fbResp = await fetch(
+        `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${encodeURIComponent(firebaseWebKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: email.trim().toLowerCase(),
+            password,
+            returnSecureToken: true,
+          }),
+        }
+      );
+      const fbData = await fbResp.json();
+      if (!fbResp.ok || !fbData.idToken) {
+        return res.status(401).json({
+          success: false,
+          message: 'Invalid email or password.',
+        });
+      }
+      resolvedToken = fbData.idToken;
+    } catch {
+      return res.status(401).json({
+        success: false,
+        message: 'Unable to verify credentials. Please try again.',
       });
     }
   }
 
-  if (user.status === 'locked' || user.status === 'suspended') {
-    return res.status(403).json({
-      message: 'Account is protected by an administrator. Contact your institutional registrar.',
-    });
-  }
+  // Verify the cryptographic Firebase ID token
+  try {
+    const decoded = await verifyFirebaseIdToken(resolvedToken);
+    const tokenEmail = decoded.email?.toLowerCase().trim();
+    if (!tokenEmail) {
+      return res.status(400).json({ success: false, message: 'Invalid token: email claim missing.' });
+    }
 
-  if (user.emailVerified === false || user.status === 'pending_verification') {
-    const verifiedStatus = await checkUserEmailVerified(user.email);
-    if (!verifiedStatus.emailVerified) {
+    let isVerified = Boolean(decoded.email_verified);
+    if (!isVerified && decoded.uid) {
+      try {
+        const fbUser = await getFirebaseUser(decoded.uid);
+        if (fbUser?.emailVerified) isVerified = true;
+      } catch (err) {
+        console.warn('[AUTH] Firebase getUser lookup:', err.message);
+      }
+    }
+
+    if (!isVerified) {
       return res.status(403).json({
         success: false,
         emailVerified: false,
         message: 'Your email address is not yet verified. Please verify your email before signing in.',
-        email: user.email,
+        email: tokenEmail,
       });
     }
-    user.status = 'active';
-    user.emailVerified = true;
-  }
 
-  const accessToken = issueSessionToken(user);
-  return res.json({ success: true, accessToken, user });
+    let user = null;
+    if (supabaseRepo.isReady()) {
+      const upserted = await supabaseRepo.upsertProfile({
+        email: tokenEmail,
+        firebaseUid: decoded.uid,
+        fullName: decoded.name || tokenEmail.split('@')[0],
+        role: 'faculty', // Default lowest privilege on first login; existing elevated roles preserved in DB
+        status: 'active',
+        emailVerified: true,
+      });
+      if (upserted.ok) user = upserted.profile;
+    }
+
+    if (!user) {
+      user = database.users.find((u) => u.email.toLowerCase() === tokenEmail);
+      if (!user) {
+        const displayName = decoded.name || tokenEmail.split('@')[0];
+        user = {
+          id: `usr_${Date.now()}`,
+          name: displayName,
+          email: tokenEmail,
+          department: 'Physics',
+          role: 'faculty',
+          status: 'active',
+          emailVerified: true,
+          avatar: displayName.slice(0, 2).toUpperCase(),
+        };
+        database.users.push(user);
+      } else {
+        user.status = 'active';
+        user.emailVerified = true;
+      }
+    }
+
+    if (user.status === 'locked' || user.status === 'suspended' || user.status === 'archived') {
+      return res.status(403).json({
+        success: false,
+        message: 'This account is currently paused. Contact your institution administrator.',
+      });
+    }
+
+    const accessToken = issueSessionToken(user);
+    const clientCtx = getTrustedClientContext(req);
+
+    if (supabaseRepo.isReady()) {
+      await supabaseRepo.addAuditLog({
+        actorId: user.id,
+        actorName: user.name,
+        actorEmail: user.email,
+        actorRole: user.role,
+        action: 'Signed in',
+        item: 'Account session',
+        resource: user.department,
+        ipAddress: clientCtx.ipAddress,
+        outcome: 'Success',
+        details: {
+          event_phase: 'auth_login',
+          auth_method: idToken ? 'firebase_token' : 'password',
+          user_agent: clientCtx.userAgent,
+        },
+      });
+    }
+
+    return res.json({ success: true, accessToken, user });
+  } catch (err) {
+    console.error('[AUTH] ID token verification failed:', err.message);
+    return res.status(401).json({ success: false, message: 'Invalid or expired credentials.' });
+  }
 });
 
 apiRouter.post('/auth/firebase-session', async (req, res) => {
@@ -540,8 +560,16 @@ apiRouter.post('/auth/register-sync', async (req, res) => {
   });
 });
 
-apiRouter.post('/auth/signup', async (req, res) => {
-  const { name, email, department = 'Physics', password } = req.body;
+apiRouter.post('/auth/signup', signupRateLimiter, async (req, res) => {
+  const { name, email, department = 'Physics', password, captchaToken } = req.body;
+  const clientCtx = getTrustedClientContext(req);
+  if (hasTrippedHoneypot(req.body)) {
+    return res.status(400).json({ success: false, message: 'Invalid signup submission.' });
+  }
+  const captchaCheck = await verifyOptionalCaptcha(captchaToken, clientCtx.ipAddress);
+  if (!captchaCheck.ok) {
+    return res.status(400).json({ success: false, message: captchaCheck.message });
+  }
   if (!email || !name?.trim() || !department?.trim()) {
     return res.status(400).json({
       success: false,
@@ -825,8 +853,8 @@ apiRouter.post('/auth/check-verification', async (req, res) => {
       message: isVerified
         ? 'Email verified successfully.'
         : 'Your account will be ready once your email address is verified.',
-      user,
-      accessToken: isVerified && user ? issueSessionToken(user) : null,
+      user: verifiedByToken ? user : null,
+      accessToken: verifiedByToken && isVerified && user ? issueSessionToken(user) : null,
     });
   } catch (err) {
     console.error('[AUTH] /auth/check-verification error:', err);
@@ -838,7 +866,7 @@ apiRouter.post('/auth/logout', (req, res) => {
   const authHeader = req.headers.authorization || '';
   if (authHeader.startsWith('Bearer ')) {
     const token = authHeader.substring(7).trim();
-    activeSessions.delete(token);
+    if (token) revokedTokens.add(token);
   }
   return res.json({ success: true });
 });
@@ -860,14 +888,21 @@ apiRouter.get('/auth/me', async (req, res) => {
   return res.json({ user });
 });
 
-apiRouter.post('/auth/forgot-password', async (req, res) => {
-  const { email } = req.body;
+apiRouter.post('/auth/forgot-password', resetRateLimiter, async (req, res) => {
+  const { email, captchaToken } = req.body;
+  if (hasTrippedHoneypot(req.body)) {
+    return res.status(400).json({ success: false, message: 'Invalid password reset request.' });
+  }
   if (!email || !email.includes('@')) {
     return res.status(400).json({ success: false, message: 'A valid email address is required.' });
   }
 
   const normalizedEmail = email.toLowerCase().trim();
-  const clientIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress || '127.0.0.1';
+  const { ipAddress: clientIp } = getTrustedClientContext(req);
+  const captchaCheck = await verifyOptionalCaptcha(captchaToken, clientIp);
+  if (!captchaCheck.ok) {
+    return res.status(400).json({ success: false, message: captchaCheck.message });
+  }
   const rateLimitKey = `pwd_reset_rate:${normalizedEmail}:${clientIp}`;
 
   try {
@@ -992,186 +1027,387 @@ apiRouter.get('/auth/email-status/:messageId', async (req, res) => {
 });
 
 // ═════════════════════════════════════════════════════════════════════════════
-// 3. WEBAUTHN & MOBILE QR PASSKEY ENDPOINTS
+// 3. WEBAUTHN PLATFORM PASSKEY ENDPOINTS (Cryptographic FIDO2 Verification)
 // ═════════════════════════════════════════════════════════════════════════════
+async function loadUserPasskeys(user) {
+  if (!user) return [];
+  const res = await supabaseRepo.listWebAuthnCredentials(user.id || user.email);
+  if (res.ok) return res.credentials;
+  const emailKey = (user.email || '').toLowerCase();
+  return fallbackWebAuthnCredentials.get(emailKey) || user.passkeys || [];
+}
+
+function findFallbackPasskeyById(credId) {
+  for (const list of fallbackWebAuthnCredentials.values()) {
+    const hit = (list || []).find((c) => c.id === credId);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+function normalizePlatformTransports(transports) {
+  if (!Array.isArray(transports)) return ['internal'];
+  const filtered = transports.filter((t) => t && t !== 'hybrid');
+  return filtered.length ? filtered : ['internal'];
+}
+
+function toSafePasskeyDto(pk) {
+  return {
+    id: pk.id,
+    name: pk.name || 'Device Passkey',
+    device: 'This device (Platform Authenticator)',
+    algorithm: pk.algorithm || -7,
+    signCount: Number(pk.signCount || 0),
+    transports: pk.transports || ['internal'],
+    backedUp: Boolean(pk.backedUp),
+    lastUsed: pk.lastUsed || 'Never used',
+    createdAt: pk.createdAt || new Date().toISOString(),
+  };
+}
+
 apiRouter.get('/auth/passkey/list', async (req, res) => {
   const user = await resolveAuthenticatedUser(req);
   if (!user) return res.status(401).json({ success: false, message: 'Unauthorized' });
-  return res.json({ success: true, passkeys: user.passkeys || [] });
+  const creds = await loadUserPasskeys(user);
+  return res.json({ success: true, passkeys: creds.map(toSafePasskeyDto) });
 });
 
 apiRouter.post('/auth/passkey/register-challenge', async (req, res) => {
-  const { email } = req.body;
   const user = await resolveAuthenticatedUser(req);
-  const targetEmail = user?.email || email || '';
-  if (!targetEmail) {
-    return res.status(400).json({ success: false, message: 'Email is required to register a passkey.' });
-  }
-
-  const sessionId = `pk_reg_${Date.now()}_${crypto.randomBytes(6).toString('hex')}`;
-  const challenge = crypto.randomBytes(32).toString('base64url');
-  mobilePasskeySessions.set(sessionId, {
-    sessionId,
-    type: 'register',
-    status: 'pending',
-    userId: user?.id || null,
-    email: targetEmail,
-    name: user?.name || targetEmail.split('@')[0],
-    challenge,
-    createdAt: Date.now(),
-  });
-
-  const host = req.get('host') || 'localhost:3000';
-  const protocol = req.protocol === 'https' || req.get('x-forwarded-proto') === 'https' ? 'https' : 'http';
-  const qrUrl = `${protocol}://${host}/auth/passkey-mobile?session=${sessionId}&type=register&email=${encodeURIComponent(targetEmail)}`;
-
-  return res.json({ success: true, sessionId, challenge, qrUrl });
-});
-
-apiRouter.post('/auth/passkey/register-verify', async (req, res) => {
-  const { sessionId, credential, deviceName } = req.body;
-  const user = await resolveAuthenticatedUser(req);
-  const session = sessionId ? mobilePasskeySessions.get(sessionId) : null;
-  if (!user && !session) {
-    return res.status(401).json({ success: false, message: 'Unauthorized passkey registration.' });
-  }
-
-  const newPasskey = {
-    id: credential?.id || `pk_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`,
-    name: deviceName || 'Personal Passkey',
-    device: credential?.device || 'Biometric Sensor',
-    createdAt: new Date().toISOString(),
-    lastUsed: 'Just now',
-  };
-
-  if (user) {
-    if (!user.passkeys) user.passkeys = [];
-    user.passkeys.push(newPasskey);
-  }
-  if (session) {
-    session.status = 'authorized';
-    session.passkey = newPasskey;
-  }
-
-  return res.json({ success: true, passkey: newPasskey });
-});
-
-apiRouter.post('/auth/passkey/login-challenge', (req, res) => {
-  const { email } = req.body;
-  const sessionId = `pk_login_${Date.now()}_${crypto.randomBytes(6).toString('hex')}`;
-  const challenge = crypto.randomBytes(32).toString('base64url');
-
-  mobilePasskeySessions.set(sessionId, {
-    sessionId,
-    type: 'login',
-    status: 'pending',
-    email: email || null,
-    challenge,
-    createdAt: Date.now(),
-  });
-
-  const host = req.get('host') || 'localhost:3000';
-  const protocol = req.protocol === 'https' || req.get('x-forwarded-proto') === 'https' ? 'https' : 'http';
-  const qrUrl = `${protocol}://${host}/auth/passkey-mobile?session=${sessionId}&type=login${
-    email ? `&email=${encodeURIComponent(email)}` : ''
-  }`;
-
-  return res.json({ success: true, sessionId, challenge, qrUrl });
-});
-
-apiRouter.post('/auth/passkey/login-verify', async (req, res) => {
-  const { sessionId, email } = req.body;
-  const session = sessionId ? mobilePasskeySessions.get(sessionId) : null;
-  const targetEmail = (session?.email || email || '').trim().toLowerCase();
-
-  if (!targetEmail) {
-    return res.status(400).json({ success: false, message: 'Enter your email address before using a passkey.' });
-  }
-
-  let user = null;
-  if (supabaseRepo.isReady()) {
-    const prof = await supabaseRepo.getProfileByEmail(targetEmail);
-    if (prof.ok) user = prof.profile;
-  }
   if (!user) {
-    user = database.users.find((u) => u.email.toLowerCase() === targetEmail) || null;
-  }
-
-  if (!user) {
-    return res.status(404).json({ success: false, message: 'No verified account found for this email.' });
-  }
-
-  const accessToken = issueSessionToken(user);
-  return res.json({ success: true, accessToken, user });
-});
-
-apiRouter.get('/auth/passkey/mobile-session/:sessionId', async (req, res) => {
-  const session = mobilePasskeySessions.get(req.params.sessionId);
-  if (!session) return res.status(404).json({ success: false, message: 'Session expired.' });
-
-  if (session.status === 'authorized') {
-    let user = null;
-    if (session.email && supabaseRepo.isReady()) {
-      const prof = await supabaseRepo.getProfileByEmail(session.email);
-      if (prof.ok) user = prof.profile;
-    }
-    if (!user && session.email) {
-      user = database.users.find((u) => u.email.toLowerCase() === session.email.toLowerCase());
-    }
-    return res.json({
-      success: true,
-      status: 'authorized',
-      accessToken: session.accessToken || (user ? issueSessionToken(user) : null),
-      user,
+    return res.status(401).json({
+      success: false,
+      message: 'Please sign in before registering a passkey on your account.',
     });
   }
 
-  return res.json({ success: true, status: session.status, session: { type: session.type, email: session.email } });
+  const { rpId, expectedOrigins } = resolveExpectedWebAuthnContext(req);
+  const existing = await loadUserPasskeys(user);
+  const challenge = crypto.randomBytes(32).toString('base64url');
+  const challengeId = `pk_reg_${Date.now()}_${crypto.randomBytes(6).toString('hex')}`;
+
+  webauthnChallengeStore.set(challengeId, {
+    type: 'register',
+    challenge,
+    userId: user.id,
+    email: user.email.toLowerCase(),
+    rpId,
+    expectedOrigins,
+    expiresAt: Date.now() + 5 * 60 * 1000,
+  });
+
+  return res.json({
+    success: true,
+    sessionId: challengeId,
+    challenge,
+    publicKeyOptions: {
+      challenge,
+      rp: { name: 'Faculty Guard', id: rpId },
+      user: {
+        id: Buffer.from(String(user.id || user.email), 'utf8').toString('base64url'),
+        name: user.email,
+        displayName: user.name || user.email.split('@')[0],
+      },
+      pubKeyCredParams: [
+        { type: 'public-key', alg: -7 },
+        { type: 'public-key', alg: -257 },
+      ],
+      authenticatorSelection: {
+        authenticatorAttachment: 'platform',
+        residentKey: 'preferred',
+        userVerification: 'required',
+      },
+      excludeCredentials: existing.map((c) => ({
+        id: c.id,
+        type: 'public-key',
+        transports: normalizePlatformTransports(c.transports),
+      })),
+      timeout: 60000,
+      attestation: 'none',
+    },
+  });
 });
 
-apiRouter.post('/auth/passkey/mobile-authorize', async (req, res) => {
-  const { sessionId, email, deviceName } = req.body;
-  const session = mobilePasskeySessions.get(sessionId);
-  if (!session) return res.status(404).json({ success: false, message: 'Scan session expired.' });
-
-  const targetEmail = (session.email || email || '').trim().toLowerCase();
-  let user = null;
-  if (targetEmail && supabaseRepo.isReady()) {
-    const prof = await supabaseRepo.getProfileByEmail(targetEmail);
-    if (prof.ok) user = prof.profile;
-  }
-  if (!user && targetEmail) {
-    user = database.users.find((u) => u.email.toLowerCase() === targetEmail);
-  }
+apiRouter.post('/auth/passkey/register-verify', async (req, res) => {
+  const user = await resolveAuthenticatedUser(req);
   if (!user) {
-    return res.status(404).json({ success: false, message: 'Account not found for passkey confirmation.' });
+    return res.status(401).json({ success: false, message: 'Authentication required to bind a passkey.' });
   }
 
-  if (session.type === 'register') {
-    const newPasskey = {
-      id: `pk_${Date.now()}_phone`,
-      name: deviceName || 'Phone Passkey',
-      device: 'Mobile Biometric Unlock',
+  const { sessionId, credential, deviceName } = req.body;
+  const challengeRecord = sessionId ? webauthnChallengeStore.get(sessionId) : null;
+  if (!challengeRecord || challengeRecord.type !== 'register') {
+    return res.status(400).json({ success: false, message: 'Passkey challenge not found or expired. Please retry.' });
+  }
+  if (Date.now() > challengeRecord.expiresAt) {
+    webauthnChallengeStore.delete(sessionId);
+    return res.status(400).json({ success: false, message: 'Passkey registration challenge expired.' });
+  }
+  if (challengeRecord.email !== user.email.toLowerCase() || challengeRecord.userId !== user.id) {
+    return res.status(403).json({ success: false, message: 'Passkey challenge does not match your account.' });
+  }
+
+  // Consume one-time challenge immediately
+  webauthnChallengeStore.delete(sessionId);
+
+  try {
+    const verified = verifyWebAuthnRegistration({
+      credential,
+      expectedChallenge: challengeRecord.challenge,
+      expectedOrigins: challengeRecord.expectedOrigins,
+      expectedRpId: challengeRecord.rpId,
+    });
+
+    const record = {
+      id: verified.credentialId,
+      userId: user.id,
+      userEmail: user.email.toLowerCase(),
+      name: (deviceName || 'This Device Passkey').trim().slice(0, 64),
+      publicKeyPem: verified.publicKeyPem,
+      algorithm: verified.algorithm,
+      signCount: verified.signCount,
+      transports: normalizePlatformTransports(verified.transports),
+      aaguid: verified.aaguid,
+      backedUp: verified.backedUp,
       createdAt: new Date().toISOString(),
-      lastUsed: 'Just now',
+      lastUsed: 'Registered just now',
     };
-    if (!user.passkeys) user.passkeys = [];
-    user.passkeys.push(newPasskey);
-    session.status = 'authorized';
-    session.passkey = newPasskey;
-    return res.json({ success: true, message: 'Phone passkey paired.', passkey: newPasskey });
+
+    const saved = await supabaseRepo.saveWebAuthnCredential(record);
+    if (!saved.ok) {
+      if (supabaseRepo.isReady() && !saved.migrationRequired) {
+        return res.status(500).json({
+          success: false,
+          message: saved.error || 'Could not save verified passkey credential to the database.',
+        });
+      }
+      // Fallback in-memory storage only if Migration 003 table hasn't been created yet
+      const emailKey = user.email.toLowerCase();
+      const prev = fallbackWebAuthnCredentials.get(emailKey) || [];
+      fallbackWebAuthnCredentials.set(emailKey, [record, ...prev.filter((p) => p.id !== record.id)]);
+    }
+
+    const clientCtx = getTrustedClientContext(req);
+    if (supabaseRepo.isReady()) {
+      await supabaseRepo.addAuditLog({
+        actorId: user.id,
+        actorName: user.name,
+        actorEmail: user.email,
+        actorRole: user.role,
+        action: 'Registered passkey',
+        item: record.name,
+        resource: user.department,
+        ipAddress: clientCtx.ipAddress,
+        outcome: 'Success',
+        details: { credentialId: record.id.slice(0, 16), algorithm: record.algorithm, userAgent: clientCtx.userAgent },
+      });
+    }
+
+    return res.json({ success: true, passkey: toSafePasskeyDto(record) });
+  } catch (err) {
+    return res.status(400).json({
+      success: false,
+      message: err.message || 'Could not verify WebAuthn attestation from your authenticator.',
+    });
+  }
+});
+
+apiRouter.post('/auth/passkey/login-challenge', loginRateLimiter, async (req, res) => {
+  const targetEmail = (req.body?.email || '').trim().toLowerCase();
+  let user = null;
+  let existing = [];
+
+  if (targetEmail) {
+    if (!targetEmail.includes('@')) {
+      return res.status(400).json({ success: false, message: 'Enter a valid institutional email address.' });
+    }
+    if (supabaseRepo.isReady()) {
+      const prof = await supabaseRepo.getProfileByEmail(targetEmail);
+      if (prof.ok) user = prof.profile;
+    }
+    if (!user) {
+      user = database.users.find((u) => u.email.toLowerCase() === targetEmail) || null;
+    }
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'No account found for that email address.' });
+    }
+    if (user.status === 'locked' || user.status === 'suspended' || user.status === 'archived') {
+      return res.status(403).json({ success: false, message: 'This account is suspended. Contact your administrator.' });
+    }
+
+    existing = await loadUserPasskeys(user);
+    if (existing.length === 0) {
+      return res.status(400).json({
+        success: false,
+        code: 'NO_PASSKEYS_REGISTERED',
+        message: 'No passkey is registered for this account yet. Sign in with your password and add a passkey in Settings.',
+      });
+    }
   }
 
-  session.status = 'authorized';
-  session.accessToken = issueSessionToken(user);
-  return res.json({ success: true, message: 'Sign-in confirmed on desktop.', user });
+  const { rpId, expectedOrigins } = resolveExpectedWebAuthnContext(req);
+  const challengeId = `pk_login_${Date.now()}_${crypto.randomBytes(6).toString('hex')}`;
+  const challenge = crypto.randomBytes(32).toString('base64url');
+
+  webauthnChallengeStore.set(challengeId, {
+    type: 'login',
+    challenge,
+    userId: user?.id || null,
+    email: targetEmail || null,
+    rpId,
+    expectedOrigins,
+    expiresAt: Date.now() + 5 * 60 * 1000,
+  });
+
+  return res.json({
+    success: true,
+    sessionId: challengeId,
+    challenge,
+    publicKeyOptions: {
+      challenge,
+      rpId,
+      allowCredentials: existing.map((c) => ({
+        id: c.id,
+        type: 'public-key',
+        transports: normalizePlatformTransports(c.transports),
+      })),
+      userVerification: 'required',
+      timeout: 60000,
+    },
+  });
+});
+
+apiRouter.post('/auth/passkey/login-verify', loginRateLimiter, async (req, res) => {
+  const { sessionId, credential } = req.body;
+  const challengeRecord = sessionId ? webauthnChallengeStore.get(sessionId) : null;
+  if (!challengeRecord || challengeRecord.type !== 'login') {
+    return res.status(400).json({ success: false, message: 'Passkey sign-in challenge expired or missing.' });
+  }
+  if (Date.now() > challengeRecord.expiresAt) {
+    webauthnChallengeStore.delete(sessionId);
+    return res.status(400).json({ success: false, message: 'Passkey sign-in challenge expired. Please try again.' });
+  }
+
+  webauthnChallengeStore.delete(sessionId);
+
+  let user = null;
+  let matching = null;
+
+  if (challengeRecord.email) {
+    if (supabaseRepo.isReady()) {
+      const prof = await supabaseRepo.getProfileByEmail(challengeRecord.email);
+      if (prof.ok) user = prof.profile;
+    }
+    if (!user) {
+      user = database.users.find((u) => u.email.toLowerCase() === challengeRecord.email) || null;
+    }
+    if (user) {
+      const userCreds = await loadUserPasskeys(user);
+      matching = userCreds.find((c) => c.id === credential?.id) || null;
+    }
+  } else if (credential?.id) {
+    if (supabaseRepo.isReady()) {
+      const byId = await supabaseRepo.getWebAuthnCredentialById(credential.id);
+      if (byId.ok && byId.credential) {
+        matching = byId.credential;
+      }
+    }
+    if (!matching) {
+      matching = findFallbackPasskeyById(credential.id);
+    }
+    if (matching) {
+      if (supabaseRepo.isReady() && matching.userId) {
+        const prof = await supabaseRepo.getProfileById(matching.userId);
+        if (prof.ok) user = prof.profile;
+      }
+      if (!user && supabaseRepo.isReady() && matching.userEmail) {
+        const prof = await supabaseRepo.getProfileByEmail(matching.userEmail);
+        if (prof.ok) user = prof.profile;
+      }
+      if (!user && matching.userEmail) {
+        user = database.users.find((u) => u.email.toLowerCase() === matching.userEmail.toLowerCase()) || null;
+      }
+    }
+  }
+
+  if (!user) {
+    return res.status(404).json({ success: false, message: 'No registered passkey account matched this credential.' });
+  }
+  if (user.status === 'locked' || user.status === 'suspended' || user.status === 'archived') {
+    return res.status(403).json({ success: false, message: 'Account is paused or suspended.' });
+  }
+  if (user.emailVerified === false) {
+    return res.status(403).json({ success: false, emailVerified: false, message: 'Please verify your email first.' });
+  }
+  if (!matching) {
+    return res.status(401).json({ success: false, message: 'Unrecognized passkey credential for this account.' });
+  }
+
+  try {
+    const { nextSignCount } = verifyWebAuthnAuthentication({
+      credential,
+      storedCredential: matching,
+      expectedChallenge: challengeRecord.challenge,
+      expectedOrigins: challengeRecord.expectedOrigins,
+      expectedRpId: challengeRecord.rpId,
+    });
+
+    matching.signCount = nextSignCount;
+    matching.lastUsed = new Date().toLocaleString();
+    await supabaseRepo.updateWebAuthnSignCount(matching.id, nextSignCount);
+
+    const accessToken = issueSessionToken(user);
+    const clientCtx = getTrustedClientContext(req);
+    if (supabaseRepo.isReady()) {
+      await supabaseRepo.addAuditLog({
+        actorId: user.id,
+        actorName: user.name,
+        actorEmail: user.email,
+        actorRole: user.role,
+        action: 'Signed in with passkey',
+        item: matching.name || 'Passkey',
+        resource: user.department,
+        ipAddress: clientCtx.ipAddress,
+        outcome: 'Success',
+        details: { event_phase: 'auth_login', auth_method: 'passkey', credentialId: matching.id.slice(0, 16), userAgent: clientCtx.userAgent },
+      });
+    }
+
+    return res.json({ success: true, accessToken, user });
+  } catch (err) {
+    return res.status(401).json({
+      success: false,
+      message: err.message || 'Passkey signature verification failed.',
+    });
+  }
 });
 
 apiRouter.delete('/auth/passkey/:id', async (req, res) => {
   const user = await resolveAuthenticatedUser(req);
   if (!user) return res.status(401).json({ success: false, message: 'Unauthorized' });
-  if (user.passkeys) {
-    user.passkeys = user.passkeys.filter((p) => p.id !== req.params.id);
+
+  const emailKey = (user.email || '').toLowerCase();
+  if (fallbackWebAuthnCredentials.has(emailKey)) {
+    fallbackWebAuthnCredentials.set(
+      emailKey,
+      fallbackWebAuthnCredentials.get(emailKey).filter((p) => p.id !== req.params.id)
+    );
+  }
+  await supabaseRepo.deleteWebAuthnCredential(req.params.id, user.id);
+
+  const clientCtx = getTrustedClientContext(req);
+  if (supabaseRepo.isReady()) {
+    await supabaseRepo.addAuditLog({
+      actorId: user.id,
+      actorName: user.name,
+      actorEmail: user.email,
+      actorRole: user.role,
+      action: 'Removed passkey',
+      item: req.params.id.slice(0, 16),
+      resource: user.department,
+      ipAddress: clientCtx.ipAddress,
+      outcome: 'Success',
+    });
   }
   return res.json({ success: true, message: 'Passkey removed.' });
 });
@@ -1205,8 +1441,8 @@ apiRouter.get('/departments', async (req, res) => {
 
 apiRouter.post('/departments', async (req, res) => {
   const user = await resolveAuthenticatedUser(req);
-  if (!user || user.role !== 'admin') {
-    return res.status(403).json({ success: false, message: 'Only administrators can create departments.' });
+  if (!isFullAdmin(user)) {
+    return res.status(403).json({ success: false, message: 'Only institution administrators can create departments.' });
   }
 
   const supabaseStatus = await getActiveSupabaseStatus();
@@ -1233,7 +1469,7 @@ apiRouter.post('/departments', async (req, res) => {
     actorId: user.id,
     actorName: user.name,
     actorEmail: user.email,
-    actorRole: 'admin',
+    actorRole: user.role,
     action: 'Created department',
     item: created.department.name,
     ipAddress: req.ip,
@@ -1245,8 +1481,8 @@ apiRouter.post('/departments', async (req, res) => {
 
 apiRouter.delete('/departments/:id', async (req, res) => {
   const user = await resolveAuthenticatedUser(req);
-  if (!user || user.role !== 'admin') {
-    return res.status(403).json({ success: false, message: 'Administrator access required.' });
+  if (!isFullAdmin(user)) {
+    return res.status(403).json({ success: false, message: 'Institution administrator access required.' });
   }
 
   const supabaseStatus = await getActiveSupabaseStatus();
@@ -1254,10 +1490,35 @@ apiRouter.delete('/departments/:id', async (req, res) => {
     return res.status(503).json({ success: false, storageUnavailable: true, message: supabaseStatus.message });
   }
 
+  const deptRes = await extendedRepo.getDepartmentById(req.params.id);
+  if (!deptRes.ok || !deptRes.department) {
+    return res.status(404).json({ success: false, message: 'Department not found.' });
+  }
+
+  const deps = await extendedRepo.getDepartmentDependencies(req.params.id, deptRes.department.name);
+  if (deps.ok && (deps.profileCount > 0 || deps.documentCount > 0)) {
+    return res.status(409).json({
+      success: false,
+      dependentRecords: deps,
+      message: `Cannot delete ${deptRes.department.name}: ${deps.profileCount} faculty profile(s) and ${deps.documentCount} document(s) are still linked. Reassign records or archive the department instead.`,
+    });
+  }
+
   const del = await supabaseRepo.deleteDepartment(req.params.id);
   if (!del.ok) {
     return res.status(400).json({ success: false, message: del.error });
   }
+
+  await supabaseRepo.addAuditLog({
+    actorId: user.id,
+    actorName: user.name,
+    actorEmail: user.email,
+    actorRole: user.role,
+    action: 'Deleted department',
+    item: deptRes.department.name,
+    ipAddress: req.ip,
+    outcome: 'Success',
+  });
 
   return res.json({ success: true });
 });
@@ -1286,18 +1547,30 @@ apiRouter.patch('/profile', async (req, res) => {
     });
   }
 
-  const { name, department, avatarUrl } = req.body;
+  const { name, department, designation, avatarUrl } = req.body;
   if (name !== undefined && !name.trim()) {
     return res.status(400).json({ success: false, message: 'Full name cannot be empty.' });
   }
 
-  // Strictly ignore `role` or `status` in self-profile updates
+  // Prevent privilege or cross-department escalation from non-admin self-profile updates
+  if (
+    department !== undefined &&
+    department.trim() &&
+    department.trim().toLowerCase() !== (user.department || '').trim().toLowerCase() &&
+    !isFullAdmin(user)
+  ) {
+    return res.status(403).json({
+      success: false,
+      message: 'Department reassignment requires an institution administrator.',
+    });
+  }
+
   let profileId = user.id;
   if (!/^[0-9a-f-]{36}$/i.test(profileId)) {
     const upserted = await supabaseRepo.upsertProfile({
       email: user.email,
       fullName: name || user.name,
-      departmentName: department || user.department,
+      departmentName: isFullAdmin(user) && department ? department : user.department,
       role: user.role,
       status: user.status || 'active',
       emailVerified: true,
@@ -1310,7 +1583,8 @@ apiRouter.patch('/profile', async (req, res) => {
 
   const updated = await supabaseRepo.updateProfileFields(profileId, {
     name,
-    department,
+    designation,
+    department: isFullAdmin(user) ? department : undefined,
     avatarUrl,
   });
 
@@ -1333,7 +1607,7 @@ apiRouter.patch('/profile', async (req, res) => {
 });
 
 // ═════════════════════════════════════════════════════════════════════════════
-// 6. GLOBAL SEARCH (RBAC-ENFORCED)
+// 6. GLOBAL SEARCH (RBAC & DEPARTMENT-SCOPE ENFORCED)
 // ═════════════════════════════════════════════════════════════════════════════
 apiRouter.get('/search', async (req, res) => {
   const query = (req.query.q || req.query.search || '').toString().trim().toLowerCase();
@@ -1354,10 +1628,10 @@ apiRouter.get('/search', async (req, res) => {
     });
   }
 
-  const isAdmin = user.role === 'admin';
+  const canSeeAdminLists = isAdminOrHod(user);
   const [docsRes, usersRes, deptsRes, alertsRes] = await Promise.all([
     supabaseRepo.listDocuments(),
-    isAdmin ? supabaseRepo.listProfiles() : Promise.resolve({ ok: true, users: [] }),
+    canSeeAdminLists ? supabaseRepo.listProfiles() : Promise.resolve({ ok: true, users: [] }),
     supabaseRepo.listDepartments(),
     supabaseRepo.listAlerts(),
   ]);
@@ -1375,8 +1649,12 @@ apiRouter.get('/search', async (req, res) => {
     );
   }).slice(0, 10);
 
-  const faculty = isAdmin
+  const scopedUsers = isFullAdmin(user)
     ? (usersRes.ok ? usersRes.users : [])
+    : filterItemsByAdminScope(usersRes.ok ? usersRes.users : [], user);
+
+  const faculty = canSeeAdminLists
+    ? scopedUsers
         .filter(
           (u) =>
             u.name.toLowerCase().includes(query) ||
@@ -1387,7 +1665,12 @@ apiRouter.get('/search', async (req, res) => {
     : [];
 
   const departments = (deptsRes.ok ? deptsRes.departments : [])
-    .filter((d) => d.name.toLowerCase().includes(query))
+    .filter((d) => {
+      if (user.role === 'head_of_dept' && d.name.toLowerCase() !== (user.department || '').toLowerCase()) {
+        return false;
+      }
+      return d.name.toLowerCase().includes(query);
+    })
     .map((d) => ({
       id: d.id,
       name: d.name,
@@ -1398,7 +1681,13 @@ apiRouter.get('/search', async (req, res) => {
 
   const alerts = (alertsRes.ok ? alertsRes.alerts : [])
     .filter((a) => {
-      if (!isAdmin && a.department !== user.department && a.userName !== user.name) return false;
+      if (isFullAdmin(user)) {
+        // Allowed institution-wide
+      } else if (user.role === 'head_of_dept') {
+        if ((a.department || '').toLowerCase() !== (user.department || '').toLowerCase()) return false;
+      } else {
+        if ((a.userName || '').toLowerCase() !== (user.name || '').toLowerCase()) return false;
+      }
       return (
         a.title.toLowerCase().includes(query) ||
         (a.department && a.department.toLowerCase().includes(query)) ||
@@ -1428,8 +1717,8 @@ apiRouter.get('/documents/categories', async (req, res) => {
 
 apiRouter.post('/documents/categories', async (req, res) => {
   const user = await resolveAuthenticatedUser(req);
-  if (!user || user.role !== 'admin') {
-    return res.status(403).json({ error: 'Only administrators can manage categories.' });
+  if (!isAdminOrHod(user)) {
+    return res.status(403).json({ error: 'Only administrators or HODs can manage categories.' });
   }
   const { name, description } = req.body;
   if (!name?.trim()) return res.status(400).json({ error: 'Category name is required.' });
@@ -1441,12 +1730,13 @@ apiRouter.post('/documents/categories', async (req, res) => {
 
 apiRouter.get('/documents/folders', async (req, res) => {
   const user = await resolveAuthenticatedUser(req);
+  if (!user) return res.status(401).json({ success: false, message: 'Authentication required.', folders: [] });
   const supabaseStatus = await getActiveSupabaseStatus();
   if (!supabaseStatus.active || !supabaseStatus.schemaReady) {
     return res.json({ success: false, storageUnavailable: true, supabaseStatus, folders: [] });
   }
 
-  const departmentFilter = user && user.role !== 'admin' ? user.department : null;
+  const departmentFilter = isFullAdmin(user) ? null : user.department;
   const result = await supabaseRepo.listFolders(departmentFilter);
   return res.json({ success: result.ok, folders: result.ok ? result.folders : [] });
 });
@@ -1458,7 +1748,7 @@ apiRouter.post('/documents/folders', async (req, res) => {
   const { name, department, category, description } = req.body;
   if (!name?.trim()) return res.status(400).json({ error: 'Folder name is required.' });
 
-  const targetDept = user.role === 'admin' && department ? department : user.department;
+  const targetDept = isFullAdmin(user) && department ? department : user.department;
   const created = await supabaseRepo.createFolder({
     name,
     department: targetDept,
@@ -1645,15 +1935,34 @@ apiRouter.post('/documents/upload', async (req, res) => {
     const ext = uploadedFile.originalName.includes('.')
       ? uploadedFile.originalName.split('.').pop().toLowerCase()
       : '';
-    if (!ALLOWED_EXTENSIONS.has(ext)) {
+    const policyRes = await supabaseRepo.getSettings();
+    const activeSettings = policyRes.ok && policyRes.settings ? policyRes.settings : database.settings;
+    const configuredExts = activeSettings?.allowedExtensions
+      ? new Set(activeSettings.allowedExtensions.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean))
+      : ALLOWED_EXTENSIONS;
+
+    if (!ALLOWED_EXTENSIONS.has(ext) || !configuredExts.has(ext)) {
       return res.status(400).json({
         success: false,
-        message: `Unsupported file type (.${ext || 'unknown'}). Allowed: PDF, Word, Excel, PowerPoint, images, CSV, and TXT.`,
+        message: `Unsupported or disallowed file type (.${ext || 'unknown'}). Allowed: ${Array.from(configuredExts).join(', ').toUpperCase()}.`,
+      });
+    }
+
+    const maxBytes = Number(activeSettings?.maxUploadMb || 25) * 1024 * 1024;
+    if (uploadedFile.size > maxBytes) {
+      return res.status(400).json({
+        success: false,
+        message: `File exceeds institutional maximum upload limit of ${activeSettings?.maxUploadMb || 25} MB.`,
       });
     }
 
     const docTitle = (fields.title || uploadedFile.originalName).trim();
-    const targetDept = user.role === 'admin' && fields.department ? fields.department : user.department;
+    const requestedDept = (fields.department || '').trim();
+    const targetDept = isFullAdmin(user) && requestedDept
+      ? requestedDept
+      : isHod(user) && requestedDept && canManageDepartmentScope(user, requestedDept)
+      ? requestedDept
+      : user.department;
     const folderName = fields.folder || '';
     const allowDuplicate = fields.allowDuplicate === 'true';
 
@@ -1698,6 +2007,7 @@ apiRouter.post('/documents/upload', async (req, res) => {
       });
     }
 
+    const clientCtx = getTrustedClientContext(req);
     await supabaseRepo.addAuditLog({
       actorId: user.id,
       actorName: user.name,
@@ -1705,10 +2015,17 @@ apiRouter.post('/documents/upload', async (req, res) => {
       actorRole: user.role,
       action: 'Uploaded document',
       item: uploadResult.document.title,
-      resource: `${targetDept} · ${uploadResult.document.category}`,
+      resource: targetDept,
       documentId: uploadResult.document.id,
-      ipAddress: req.ip,
+      ipAddress: clientCtx.ipAddress,
       outcome: 'Success',
+      details: {
+        category: uploadResult.document.category,
+        fileFormat: uploadResult.document.fileFormat,
+        fileSizeBytes: uploadResult.document.fileSizeBytes,
+        storagePath: uploadResult.document.storagePath,
+        userAgent: clientCtx.userAgent,
+      },
     });
 
     return res.status(201).json({
@@ -1743,6 +2060,36 @@ apiRouter.get('/documents/:id/signed-url', async (req, res) => {
   }
 
   const isDownload = req.query.download === '1' || req.query.download === 'true';
+  if (isDownload && !isAdminOrHod(user)) {
+    const policyRes = await supabaseRepo.getSettings();
+    if (policyRes.ok && policyRes.settings?.emergencyLockdown) {
+      return res.status(423).json({
+        success: false,
+        message: 'Downloads are temporarily paused under an administrator security freeze.',
+      });
+    }
+  }
+  const clientCtx = getTrustedClientContext(req);
+  await supabaseRepo.addAuditLog({
+    actorId: user.id,
+    actorName: user.name,
+    actorEmail: user.email,
+    actorRole: user.role,
+    action: isDownload ? 'Signed link issued (Download)' : 'Signed link issued (Preview)',
+    item: doc.title,
+    resource: doc.department,
+    documentId: doc.id,
+    ipAddress: clientCtx.ipAddress,
+    outcome: 'Success',
+    details: {
+      eventType: isDownload ? 'download_url_issued' : 'preview_url_issued',
+      fileFormat: doc.fileFormat,
+      fileSizeBytes: doc.fileSizeBytes,
+      expiresIn: 120,
+      userAgent: clientCtx.userAgent,
+    },
+  });
+
   const signed = await supabaseRepo.createSignedUrl(
     doc.storagePath,
     120,
@@ -1754,18 +2101,6 @@ apiRouter.get('/documents/:id/signed-url', async (req, res) => {
   }
 
   await supabaseRepo.incrementDocumentOpen(doc.id, doc.openCount || 0);
-  await supabaseRepo.addAuditLog({
-    actorId: user.id,
-    actorName: user.name,
-    actorEmail: user.email,
-    actorRole: user.role,
-    action: isDownload ? 'Downloaded document' : 'Opened document',
-    item: doc.title,
-    resource: doc.department,
-    documentId: doc.id,
-    ipAddress: req.ip,
-    outcome: 'Success',
-  });
 
   return res.json({
     success: true,
@@ -1930,8 +2265,14 @@ apiRouter.get('/alerts', async (req, res) => {
 
   const result = await supabaseRepo.listAlerts();
   let list = result.ok ? result.alerts : [];
-  if (user.role !== 'admin') {
-    list = list.filter((a) => a.department === user.department || a.userName === user.name);
+  if (user.role === 'head_of_dept') {
+    list = filterItemsByAdminScope(list, user);
+  } else if (user.role !== 'admin') {
+    list = list.filter(
+      (a) =>
+        (a.userId && a.userId === user.id) ||
+        (a.userName && a.userName.toLowerCase() === (user.name || '').toLowerCase())
+    );
   }
   const { filter } = req.query;
   if (filter === 'high') list = list.filter((a) => a.riskScore >= 70);
@@ -1943,8 +2284,17 @@ apiRouter.get('/alerts', async (req, res) => {
 
 apiRouter.post('/alerts/:id/action', async (req, res) => {
   const user = await resolveAuthenticatedUser(req);
-  if (!user || user.role !== 'admin') {
-    return res.status(403).json({ success: false, message: 'Administrator access required.' });
+  if (!isAdminOrHod(user)) {
+    return res.status(403).json({ success: false, message: 'Administrator or HOD access required.' });
+  }
+
+  const allAlerts = await supabaseRepo.listAlerts();
+  const targetAlert = (allAlerts.alerts || []).find((a) => a.id === req.params.id);
+  if (!targetAlert) {
+    return res.status(404).json({ success: false, message: 'Alert not found.' });
+  }
+  if (!canManageDepartmentScope(user, targetAlert.department)) {
+    return res.status(403).json({ success: false, message: 'Alert belongs to another department outside your scope.' });
   }
 
   const { action } = req.body;
@@ -1955,7 +2305,7 @@ apiRouter.post('/alerts/:id/action', async (req, res) => {
     actorId: user.id,
     actorName: user.name,
     actorEmail: user.email,
-    actorRole: 'admin',
+    actorRole: user.role,
     action: action === 'lock' ? 'Protected account' : action === 'confirm' ? 'Confirmed alert' : 'Dismissed alert',
     item: updated.alert.title,
     documentId: updated.alert.document_id,
@@ -1975,14 +2325,41 @@ apiRouter.get(['/audit', '/admin/audit-logs'], async (req, res) => {
     return res.json({ success: false, storageUnavailable: true, supabaseStatus, logs: [] });
   }
 
-  const resLogs = await supabaseRepo.listAuditLogs(200);
+  const resLogs = await supabaseRepo.listAuditLogs(250);
   let logs = resLogs.ok ? resLogs.logs : [];
 
-  if (user.role !== 'admin') {
+  if (user.role === 'head_of_dept') {
+    const [docsRes, profilesRes] = await Promise.all([
+      supabaseRepo.listDocuments(),
+      supabaseRepo.listProfiles(),
+    ]);
+    const deptDocIds = new Set(
+      filterItemsByAdminScope(docsRes.ok ? docsRes.documents : [], user).map((d) => d.id)
+    );
+    const deptUserEmails = new Set(
+      filterItemsByAdminScope(profilesRes.ok ? profilesRes.users : [], user).map((u) =>
+        (u.email || '').toLowerCase()
+      )
+    );
     logs = logs.filter(
       (l) =>
-        l.actorEmail?.toLowerCase() === user.email.toLowerCase() ||
-        l.user?.toLowerCase() === user.name?.toLowerCase()
+        (l.document_id && deptDocIds.has(l.document_id)) ||
+        canManageDepartmentScope(user, l.resource) ||
+        (l.actorEmail && deptUserEmails.has(l.actorEmail.toLowerCase()))
+    );
+  } else if (user.role !== 'admin') {
+    const docsRes = await supabaseRepo.listDocuments();
+    const myEmail = (user.email || '').toLowerCase();
+    const ownedDocIds = new Set(
+      (docsRes.ok ? docsRes.documents : [])
+        .filter((d) => d.ownerId === user.id || (d.ownerEmail || '').toLowerCase() === myEmail)
+        .map((d) => d.id)
+    );
+    logs = logs.filter(
+      (l) =>
+        l.actorId === user.id ||
+        (l.actorEmail || '').toLowerCase() === myEmail ||
+        (l.document_id && ownedDocIds.has(l.document_id))
     );
   }
 
@@ -2003,11 +2380,31 @@ apiRouter.get(['/audit', '/admin/audit-logs'], async (req, res) => {
 
 apiRouter.get('/admin/audit-logs/export', async (req, res) => {
   const user = await resolveAuthenticatedUser(req);
-  if (!user || user.role !== 'admin') {
-    return res.status(403).send('Administrator access required');
+  if (!isAdminOrHod(user)) {
+    return res.status(403).send('Administrator or HOD access required');
   }
   const resLogs = await supabaseRepo.listAuditLogs(500);
-  const logs = resLogs.ok ? resLogs.logs : [];
+  let logs = resLogs.ok ? resLogs.logs : [];
+  if (user.role === 'head_of_dept') {
+    const [docsRes, profilesRes] = await Promise.all([
+      supabaseRepo.listDocuments(),
+      supabaseRepo.listProfiles(),
+    ]);
+    const deptDocIds = new Set(
+      filterItemsByAdminScope(docsRes.ok ? docsRes.documents : [], user).map((d) => d.id)
+    );
+    const deptUserEmails = new Set(
+      filterItemsByAdminScope(profilesRes.ok ? profilesRes.users : [], user).map((u) =>
+        (u.email || '').toLowerCase()
+      )
+    );
+    logs = logs.filter(
+      (l) =>
+        (l.document_id && deptDocIds.has(l.document_id)) ||
+        canManageDepartmentScope(user, l.resource) ||
+        (l.actorEmail && deptUserEmails.has(l.actorEmail.toLowerCase()))
+    );
+  }
   const header = 'Time,Actor,Role,Action,Item,Outcome,IP\n';
   const rows = logs
     .map(
@@ -2021,34 +2418,50 @@ apiRouter.get('/admin/audit-logs/export', async (req, res) => {
 
 apiRouter.get('/users', async (req, res) => {
   const user = await resolveAuthenticatedUser(req);
-  if (!user || user.role !== 'admin') {
-    return res.status(403).json({ success: false, message: 'Administrator access required.' });
+  if (!isAdminOrHod(user)) {
+    return res.status(403).json({ success: false, message: 'Administrator or HOD access required.' });
   }
   const supabaseStatus = await getActiveSupabaseStatus();
   if (!supabaseStatus.active || !supabaseStatus.schemaReady) {
     return res.json({ success: false, storageUnavailable: true, supabaseStatus, users: [] });
   }
   const result = await supabaseRepo.listProfiles();
-  return res.json({ success: result.ok, users: result.ok ? result.users : [] });
+  let users = result.ok ? result.users : [];
+  if (!isFullAdmin(user)) {
+    users = filterItemsByAdminScope(users, user);
+  }
+  return res.json({ success: result.ok, users });
 });
 
 apiRouter.post(['/admin/users/invite', '/admin/invite'], async (req, res) => {
   const admin = await resolveAuthenticatedUser(req);
-  if (!admin || admin.role !== 'admin') {
-    return res.status(403).json({ success: false, message: 'Administrator access required.' });
+  if (!isAdminOrHod(admin)) {
+    return res.status(403).json({ success: false, message: 'Administrator or HOD access required.' });
   }
 
-  const { email, department = 'Physics', name, role = 'faculty' } = req.body;
+  const { email, department = admin.department || 'Physics', name, role = 'faculty' } = req.body;
   if (!email?.includes('@')) return res.status(400).json({ message: 'Valid email is required.' });
+
+  const enforcedDept = isFullAdmin(admin) ? department : admin.department;
+  const enforcedRole = isFullAdmin(admin) && ['faculty', 'head_of_dept', 'admin'].includes(role) ? role : 'faculty';
 
   const normalized = email.trim().toLowerCase();
   const displayName = name?.trim() || normalized.split('@')[0];
 
+  let firebaseUid = null;
+  try {
+    const fbUser = await createOrGetFirebaseUser({ email: normalized, name: displayName });
+    firebaseUid = fbUser?.uid || null;
+  } catch (err) {
+    console.warn('[INVITE] Firebase user prep:', err.message);
+  }
+
   const upserted = await supabaseRepo.upsertProfile({
     email: normalized,
+    firebaseUid,
     fullName: displayName,
-    departmentName: department,
-    role,
+    departmentName: enforcedDept,
+    role: enforcedRole,
     status: 'pending_verification',
     emailVerified: false,
   });
@@ -2057,14 +2470,27 @@ apiRouter.post(['/admin/users/invite', '/admin/invite'], async (req, res) => {
     return res.status(503).json({ success: false, message: upserted.error || 'Database unavailable.' });
   }
 
+  try {
+    const link = await generateVerificationLink(normalized, displayName);
+    if (getActiveProviderName() !== 'none' && link) {
+      await sendCustomVerificationEmail({
+        to: normalized,
+        verificationLink: link,
+        name: displayName,
+      });
+    }
+  } catch (err) {
+    console.warn('[INVITE] Verification link dispatch:', err.message);
+  }
+
   await supabaseRepo.addAuditLog({
     actorId: admin.id,
     actorName: admin.name,
     actorEmail: admin.email,
-    actorRole: 'admin',
+    actorRole: admin.role,
     action: 'Invited faculty member',
     item: normalized,
-    resource: department,
+    resource: enforcedDept,
     ipAddress: req.ip,
     outcome: 'Sent',
   });
@@ -2074,31 +2500,125 @@ apiRouter.post(['/admin/users/invite', '/admin/invite'], async (req, res) => {
 
 apiRouter.patch('/users/:id/status', async (req, res) => {
   const admin = await resolveAuthenticatedUser(req);
-  if (!admin || admin.role !== 'admin') {
-    return res.status(403).json({ success: false, message: 'Administrator access required.' });
+  if (!admin) return res.status(401).json({ success: false, message: 'Authentication required.' });
+  if (!isAdminOrHod(admin)) {
+    return res.status(403).json({ success: false, message: 'Administrator or HOD access required.' });
   }
-  const updated = await supabaseRepo.updateProfileFields(req.params.id, { status: req.body.status });
+  const [targetRes, allRes] = await Promise.all([
+    supabaseRepo.getProfileById(req.params.id),
+    supabaseRepo.listProfiles(),
+  ]);
+  if (!targetRes.ok || !targetRes.profile) {
+    return res.status(404).json({ success: false, message: 'User not found.' });
+  }
+  const target = targetRes.profile;
+  const guard = canMutateTargetAccount(admin, target, allRes.ok ? allRes.users : []);
+  if (!guard.allowed) {
+    return res.status(403).json({ success: false, message: guard.message });
+  }
+
+  const nextStatus = req.body.status;
+  const reason = (req.body.reason || '').trim();
+  if (!['active', 'suspended', 'locked', 'archived', 'pending_verification'].includes(nextStatus)) {
+    return res.status(400).json({ success: false, message: 'Invalid status.' });
+  }
+  const isSuspending = ['locked', 'suspended', 'archived'].includes(nextStatus);
+  if (isSuspending && reason.length < 4) {
+    return res.status(400).json({
+      success: false,
+      message: 'Please provide an operational reason when suspending or deactivating an account.',
+    });
+  }
+
+  const nowMs = Date.now();
+  const nowIso = new Date(nowMs).toISOString();
+  if (isSuspending) {
+    recordUserSessionInvalidation(target, nowMs);
+  }
+  try {
+    await revokeFirebaseUserSessions(
+      { uid: target.firebaseUid, email: target.email },
+      { disableAccount: isSuspending }
+    );
+  } catch (fbErr) {
+    console.warn('[STATUS] Firebase session/account update notice:', fbErr.message);
+  }
+
+  const updated = await supabaseRepo.updateProfileFields(req.params.id, {
+    status: nextStatus,
+    ...(isSuspending
+      ? {
+          tokenInvalidatedAt: nowIso,
+          suspensionReason: reason,
+          suspendedBy: admin.email,
+          suspendedAt: nowIso,
+        }
+      : {
+          suspensionReason: reason || '',
+        }),
+  });
   if (!updated.ok) return res.status(400).json({ success: false, message: updated.error });
+
+  const clientCtx = getTrustedClientContext(req);
+  await supabaseRepo.addAuditLog({
+    actorId: admin.id,
+    actorName: admin.name,
+    actorEmail: admin.email,
+    actorRole: admin.role,
+    action: `Updated account status (${nextStatus})`,
+    item: updated.profile.email,
+    resource: updated.profile.department,
+    ipAddress: clientCtx.ipAddress,
+    outcome: 'Success',
+    details: {
+      targetUserId: target.id,
+      previousStatus: target.status,
+      nextStatus,
+      reason: reason || 'Reactivated account',
+      sessionsRevoked: isSuspending,
+      userAgent: clientCtx.userAgent,
+    },
+  });
+
   return res.json({ success: true, user: updated.profile });
 });
 
 apiRouter.patch('/users/:id/role', async (req, res) => {
   const admin = await resolveAuthenticatedUser(req);
-  if (!admin || admin.role !== 'admin') {
-    return res.status(403).json({ success: false, message: 'Administrator access required.' });
+  if (!isFullAdmin(admin)) {
+    return res.status(403).json({ success: false, message: 'Institution administrator access required to change roles.' });
+  }
+  if (!['faculty', 'head_of_dept', 'admin'].includes(req.body.role)) {
+    return res.status(400).json({ success: false, message: 'Invalid role.' });
   }
   const updated = await supabaseRepo.updateProfileFields(req.params.id, { role: req.body.role });
   if (!updated.ok) return res.status(400).json({ success: false, message: updated.error });
+
+  await supabaseRepo.addAuditLog({
+    actorId: admin.id,
+    actorName: admin.name,
+    actorEmail: admin.email,
+    actorRole: admin.role,
+    action: `Changed role to ${req.body.role}`,
+    item: updated.profile.email,
+    resource: updated.profile.department,
+    ipAddress: req.ip,
+    outcome: 'Success',
+  });
+
   return res.json({ success: true, user: updated.profile });
 });
 
 const handleQuarantine = async (req, res) => {
   const admin = await resolveAuthenticatedUser(req);
-  if (!admin || admin.role !== 'admin') {
-    return res.status(403).json({ success: false, message: 'Administrator access required.' });
+  if (!isAdminOrHod(admin)) {
+    return res.status(403).json({ success: false, message: 'Administrator or HOD access required.' });
   }
   const docRes = await supabaseRepo.getDocumentById(req.params.id);
   if (!docRes.ok || !docRes.document) return res.status(404).json({ message: 'Document not found.' });
+  if (!canManageDepartmentScope(admin, docRes.document.department)) {
+    return res.status(403).json({ message: 'Document belongs to another department outside your scope.' });
+  }
 
   const nextStatus =
     req.body?.status || (docRes.document.status === 'quarantined' ? 'active' : 'quarantined');
@@ -2109,10 +2629,11 @@ const handleQuarantine = async (req, res) => {
     actorId: admin.id,
     actorName: admin.name,
     actorEmail: admin.email,
-    actorRole: 'admin',
+    actorRole: admin.role,
     action: nextStatus === 'quarantined' ? 'Restricted document' : 'Restored document access',
     item: updated.document.title,
     documentId: updated.document.id,
+    resource: updated.document.department,
     ipAddress: req.ip,
     outcome: 'Success',
   });
@@ -2132,7 +2653,7 @@ apiRouter.get('/notices', async (req, res) => {
     return res.json({ success: false, storageUnavailable: true, supabaseStatus, notices: [] });
   }
 
-  const result = await supabaseRepo.listNotices(user.role === 'admin' ? null : user.email);
+  const result = await supabaseRepo.listNotices(isFullAdmin(user) ? null : user.email);
   return res.json({ success: result.ok, notices: result.ok ? result.notices : [] });
 });
 
@@ -2181,8 +2702,8 @@ apiRouter.post('/intelligence/evaluate', (req, res) => {
 
 apiRouter.get('/admin/settings', async (req, res) => {
   const user = await resolveAuthenticatedUser(req);
-  if (!user || user.role !== 'admin') {
-    return res.status(403).json({ success: false, message: 'Administrator access required.' });
+  if (!isAdminOrHod(user)) {
+    return res.status(403).json({ success: false, message: 'Administrator or HOD access required.' });
   }
   const result = await supabaseRepo.getSettings();
   return res.json({
@@ -2194,8 +2715,8 @@ apiRouter.get('/admin/settings', async (req, res) => {
 
 apiRouter.post('/admin/settings', async (req, res) => {
   const user = await resolveAuthenticatedUser(req);
-  if (!user || user.role !== 'admin') {
-    return res.status(403).json({ success: false, message: 'Administrator access required.' });
+  if (!isFullAdmin(user)) {
+    return res.status(403).json({ success: false, message: 'Only institution administrators can modify global policies.' });
   }
   const saved = await supabaseRepo.saveSettings(req.body);
   if (!saved.ok) {

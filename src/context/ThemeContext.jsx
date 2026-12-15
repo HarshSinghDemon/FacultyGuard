@@ -1,28 +1,54 @@
 /**
- * THEME CONTEXT — UNIFIED LIGHT THEME (Theme C: Warm Editorial)
- * Single consistent light-first experience without a dark/light mode toggle.
+ * THEME CONTEXT — Dual-Mode Persistent Theme (Light default + Optional Dark)
+ * Both Admin/HOD and Faculty workspaces maintain distinct visual identities in both modes.
  */
 
-import React, { createContext, useContext, useEffect } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+
+const THEME_STORAGE_KEY = 'fg_theme';
 
 const ThemeContext = createContext({
   theme: 'light',
+  setTheme: () => {},
+  toggleTheme: () => {},
 });
 
+function getInitialTheme() {
+  if (typeof window === 'undefined') return 'light';
+  try {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === 'dark' || saved === 'light') return saved;
+  } catch {
+    // ignore storage errors
+  }
+  return 'light';
+}
+
 export function ThemeProvider({ children }) {
+  const [theme, setThemeState] = useState(getInitialTheme);
+
   useEffect(() => {
     const root = document.documentElement;
-    root.classList.remove('dark');
-    root.classList.add('light');
+    root.classList.remove('light', 'dark');
+    root.classList.add(theme);
+    root.dataset.theme = theme;
     try {
-      localStorage.removeItem('fg_theme');
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
     } catch {
-      // ignore
+      // ignore storage errors
     }
+  }, [theme]);
+
+  const setTheme = useCallback((next) => {
+    setThemeState(next === 'dark' ? 'dark' : 'light');
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    setThemeState((prev) => (prev === 'dark' ? 'light' : 'dark'));
   }, []);
 
   return (
-    <ThemeContext.Provider value={{ theme: 'light' }}>
+    <ThemeContext.Provider value={{ theme, setTheme, toggleTheme }}>
       {children}
     </ThemeContext.Provider>
   );

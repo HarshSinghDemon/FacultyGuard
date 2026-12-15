@@ -1,11 +1,12 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
   :root {
-    /* ── THEME C: WARM EDITORIAL — OLIVE, SAND & TERRACOTTA ───────── */
+    /* ── CORE FACULTY GUARD PALETTE ──────────────────────────────── */
     --bg-page: #F6F1E8;
     --bg-page-alt: #F9F6EF;
-    --bg-sidebar: #F9F6EF;
+    --bg-sidebar: #E9EBDD;
     --bg-card: #FFFCF6;
     --bg-card-alt: #F9F6EF;
     --bg-white: #FFFFFF;
@@ -24,15 +25,44 @@
     --border-soft: #E5DDD0;
     --border-strong: #D4C8B6;
 
-    /* ── SEMANTIC & ACTIVITY TOKENS ───────────────────────────────── */
-    --status-safe-text: #445B3C;
+    /* ── WORKSPACE SEMANTIC DEFAULTS (FACULTY / PUBLIC LIGHT) ─────── */
+    --ws-bg: #F6F1E8;
+    --ws-header-bg: rgba(246, 241, 232, 0.92);
+    --ws-surface: #FFFFFF;
+    --ws-surface-alt: #F9F6EF;
+    --ws-surface-subtle: #E9EBDD;
+    --ws-sidebar: #E9EBDD;
+    --ws-sidebar-border: #D9DFCE;
+    --ws-sidebar-text: #353528;
+    --ws-sidebar-muted: #5F6855;
+    --ws-sidebar-hover: rgba(104, 116, 78, 0.11);
+    --ws-sidebar-active-bg: #68744E;
+    --ws-sidebar-active-text: #FFFFFF;
+    --ws-border: #E5DDD0;
+    --ws-border-strong: #D4C8B6;
+    --ws-text: #353528;
+    --ws-text-secondary: #716F5C;
+    --ws-text-muted: #928A79;
+    --ws-accent: #68744E;
+    --ws-accent-hover: #56603F;
+    --ws-accent-fg: #FFFFFF;
+    --ws-accent-soft: #E9EBDD;
+    --ws-disabled-bg: #EDE7DC;
+    --ws-disabled-fg: #928A79;
+
+    /* ── SEMANTIC STATUS TOKENS (LIGHT) ──────────────────────────── */
+    --status-safe-text: #3B5434;
     --status-safe-bg: #E9EBDD;
-    --status-warn-text: #8F5B1B;
+    --status-safe-border: rgba(104, 116, 78, 0.28);
+    --status-warn-text: #8A5518;
     --status-warn-bg: #F6EAD8;
+    --status-warn-border: rgba(212, 166, 106, 0.42);
     --status-alert-text: #A84E32;
     --status-alert-bg: #FAEBE6;
-    --status-info-text: #4F5D4E;
+    --status-alert-border: rgba(201, 106, 75, 0.34);
+    --status-info-text: #475746;
     --status-info-bg: #EFECE3;
+    --status-info-border: #DDD5C7;
 
     /* ── CHART TOKENS ─────────────────────────────────────────────── */
     --chart-normal: #9BA582;
@@ -98,84 +128,230 @@
 
     /* 7. Banner stacking */
     --stack-rise: 10px;
-    --stack-peek: 10px;
     --stack-scale: 0.95;
-    --stack-depth-scale: 0.04;
-    --stack-blur: 1.5px;
-    --stack-open: 300ms;
-    --stack-close: 180ms;
+    --stack-blur: 2px;
+    --stack-open: 340ms;
+    --stack-close: 260ms;
     --stack-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
     /* 8. Number subtle change */
     --subtle-dur: 380ms;
     --subtle-distance: 0.14em;
-    --subtle-blur: 0.03em;
+    --subtle-blur: 0.04em;
     --subtle-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
     /* 9. Learn more hover */
-    --learn-shift: 2px;
-    --learn-spread: 8deg;
-    --learn-in: 280ms;
-    --learn-out: 280ms;
+    --learn-shift: 4px;
+    --learn-in: 220ms;
+    --learn-out: 180ms;
     --learn-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
     /* 10. Dropdown menu morph */
-    --dropdown-open-dur: 220ms;
-    --dropdown-close-dur: 140ms;
-    --dropdown-pre-scale: 0.97;
-    --dropdown-closing-scale: 0.99;
+    --dropdown-open-dur: 180ms;
+    --dropdown-close-dur: 130ms;
+    --dropdown-pre-scale: 0.96;
     --dropdown-ease: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  /* Microsoft Edge & Chrome native password reveal button suppressor */
-  input::-ms-reveal,
-  input::-ms-clear {
-    display: none !important;
-    width: 0 !important;
-    height: 0 !important;
+  /* ── DARK MODE BASE TOKENS (PUBLIC / FACULTY DEFAULT) ──────────── */
+  .dark {
+    --bg-page: #1C211B;
+    --bg-page-alt: #232A21;
+    --bg-sidebar: #222921;
+    --bg-card: #273026;
+    --bg-card-alt: #20271F;
+    --bg-white: #2B3429;
+    --bg-pale-olive: #2D372B;
+    --bg-sand: #D9BF9C;
+
+    --text-primary: #F3EFE6;
+    --text-secondary: #C2C5B8;
+    --text-muted: #939889;
+
+    --border-soft: #364134;
+    --border-strong: #465343;
+
+    --ws-bg: #1C211B;
+    --ws-header-bg: rgba(28, 33, 27, 0.92);
+    --ws-surface: #273026;
+    --ws-surface-alt: #20271F;
+    --ws-surface-subtle: #2D372B;
+    --ws-sidebar: #222921;
+    --ws-sidebar-border: #333E31;
+    --ws-sidebar-text: #EEF0E6;
+    --ws-sidebar-muted: #AEB5A4;
+    --ws-sidebar-hover: rgba(156, 175, 136, 0.14);
+    --ws-sidebar-active-bg: #7F9162;
+    --ws-sidebar-active-text: #161B14;
+    --ws-border: #364134;
+    --ws-border-strong: #465343;
+    --ws-text: #F3EFE6;
+    --ws-text-secondary: #C2C5B8;
+    --ws-text-muted: #939889;
+    --ws-accent: #8A9C6A;
+    --ws-accent-hover: #9EB07C;
+    --ws-accent-fg: #161B14;
+    --ws-accent-soft: #2D372B;
+    --ws-disabled-bg: #2A3229;
+    --ws-disabled-fg: #7B8273;
+
+    --status-safe-text: #B9D4A5;
+    --status-safe-bg: #273424;
+    --status-safe-border: rgba(156, 175, 136, 0.3);
+    --status-warn-text: #ECC88E;
+    --status-warn-bg: #362C1E;
+    --status-warn-border: rgba(232, 210, 181, 0.3);
+    --status-alert-text: #F0A38B;
+    --status-alert-bg: #3A231E;
+    --status-alert-border: rgba(201, 106, 75, 0.4);
+    --status-info-text: #D1D4C7;
+    --status-info-bg: #2A3129;
+    --status-info-border: #3C463B;
+
+    --shimmer-base: #939889;
+    --shimmer-highlight: #F3EFE6;
+    --tt-bg: #F3EFE6;
+    --tt-fg: #1C211B;
   }
 
-  /* Ensure form controls remain interactive */
-  input[type="password"],
-  input[type="text"],
-  input[type="email"] {
-    pointer-events: auto !important;
+  /* ── ADMIN / HOD EXECUTIVE COMMAND CENTRE THEME (LIGHT) ────────── */
+  .admin-workspace {
+    --ws-bg: #F6F1E8;
+    --ws-header-bg: rgba(246, 241, 232, 0.94);
+    --ws-surface: #FFFCF6;
+    --ws-surface-alt: #F3EDE2;
+    --ws-surface-subtle: #EAE5D9;
+    --ws-sidebar: #252D22;
+    --ws-sidebar-border: #384333;
+    --ws-sidebar-text: #F6F1E8;
+    --ws-sidebar-muted: #BFC4B4;
+    --ws-sidebar-hover: rgba(232, 210, 181, 0.11);
+    --ws-sidebar-active-bg: #68744E;
+    --ws-sidebar-active-text: #FFFDF7;
+    --ws-border: #DED5C5;
+    --ws-border-strong: #C6B9A3;
+    --ws-text: #2C2D22;
+    --ws-text-secondary: #62604F;
+    --ws-text-muted: #8C8574;
+    --ws-accent: #55613E;
+    --ws-accent-hover: #444E31;
+    --ws-accent-fg: #FFFDF7;
+    --ws-accent-soft: #E9EBDD;
+  }
+
+  /* ── ADMIN / HOD EXECUTIVE COMMAND CENTRE THEME (DARK) ─────────── */
+  .dark .admin-workspace {
+    --ws-bg: #141812;
+    --ws-header-bg: rgba(20, 24, 18, 0.94);
+    --ws-surface: #1D221A;
+    --ws-surface-alt: #242A20;
+    --ws-surface-subtle: #2B3327;
+    --ws-sidebar: #0F130D;
+    --ws-sidebar-border: #273023;
+    --ws-sidebar-text: #F3EFE6;
+    --ws-sidebar-muted: #A2A998;
+    --ws-sidebar-hover: rgba(232, 210, 181, 0.09);
+    --ws-sidebar-active-bg: #68744E;
+    --ws-sidebar-active-text: #FFFDF7;
+    --ws-border: #2F382B;
+    --ws-border-strong: #424E3C;
+    --ws-text: #F3EFE6;
+    --ws-text-secondary: #BEBCAF;
+    --ws-text-muted: #8B8E7F;
+    --ws-accent: #829362;
+    --ws-accent-hover: #96A775;
+    --ws-accent-fg: #121610;
+    --ws-accent-soft: #283123;
+  }
+
+  /* ── FACULTY PERSONAL ACADEMIC WORKSPACE THEME ─────────────────── */
+  .faculty-workspace {
+    --ws-bg: #F6F1E8;
+    --ws-header-bg: rgba(255, 252, 246, 0.9);
+    --ws-surface: #FFFFFF;
+    --ws-surface-alt: #F9F6EF;
+    --ws-surface-subtle: #E9EBDD;
+    --ws-sidebar: #EDF0E4;
+    --ws-sidebar-border: #DCE2CF;
+    --ws-sidebar-text: #353528;
+    --ws-sidebar-muted: #656E59;
+    --ws-sidebar-hover: rgba(104, 116, 78, 0.1);
+    --ws-sidebar-active-bg: #DCE3CE;
+    --ws-sidebar-active-text: #273220;
+  }
+
+  .dark .faculty-workspace {
+    --ws-bg: #1D231C;
+    --ws-header-bg: rgba(35, 43, 34, 0.92);
+    --ws-surface: #273026;
+    --ws-surface-alt: #212820;
+    --ws-surface-subtle: #2F392D;
+    --ws-sidebar: #232B22;
+    --ws-sidebar-border: #344032;
+    --ws-sidebar-text: #F0EFE6;
+    --ws-sidebar-muted: #AEB5A3;
+    --ws-sidebar-hover: rgba(156, 175, 136, 0.13);
+    --ws-sidebar-active-bg: #3B4938;
+    --ws-sidebar-active-text: #F4F5EC;
+  }
+
+  html {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: var(--ws-bg);
+    color: var(--ws-text);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
 
   body {
-    background-color: var(--bg-page);
-    color: var(--text-primary);
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    text-rendering: optimizeLegibility;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
+    background-color: var(--ws-bg);
+    color: var(--ws-text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   }
 
-  /* Selected editorial headings: Newsreader */
-  .font-editorial,
-  .font-serif,
-  .font-serif-heading {
-    font-family: 'Newsreader', Georgia, Cambria, serif;
-    letter-spacing: -0.015em;
-  }
-
-  /* Standard UI & navigation headings: Inter */
-  h1, h2, h3, h4, .font-heading, .font-brand {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    letter-spacing: -0.015em;
-  }
-
-  /* Technical identifiers & audit references ONLY: JetBrains Mono */
   code, pre, .font-mono {
-    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-    font-feature-settings: "zero", "ss01", "ss02";
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   }
 }
 
-/* ========================================================
-   TRANSITIONS.DEV — PRODUCTION MOTION UTILITIES
-   ======================================================== */
+/* Editorial serif reserved strictly for deliberate headings */
+.font-editorial {
+  font-family: 'Newsreader', Georgia, Cambria, serif;
+}
 
+/* ── EXECUTIVE ADMIN CONTROL MASTHEAD ────────────────────────────── */
+.admin-control-header {
+  background: #252D22;
+  color: #F6F1E8;
+  border: 1px solid #3A4535;
+}
+.admin-control-stat {
+  min-width: 0;
+  border: 1px solid rgba(232, 210, 181, 0.22);
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: rgba(255, 253, 245, 0.06);
+}
+.admin-control-stat span,
+.admin-control-stat small {
+  display: block;
+  color: rgba(246, 241, 232, 0.72);
+  font-size: 11px;
+}
+.admin-control-stat strong {
+  display: block;
+  color: #FFFDF7;
+  font-family: 'Newsreader', Georgia, serif;
+  font-size: 28px;
+  line-height: 1.15;
+  font-weight: 500;
+  margin: 4px 0 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── TRANSITIONS.DEV CSS RECIPES ─────────────────────────────────── */
 /* 1. Icon swap */
 .t-icon-swap {
   position: relative;
@@ -217,7 +393,7 @@
   100% { opacity: 1; transform: translateX(0); filter: blur(0); }
 }
 
-/* 3. Shimmer text (for real loading / processing states) */
+/* 3. Shimmer text */
 .t-shimmer {
   display: inline-block;
   color: transparent;
@@ -260,7 +436,7 @@
   pointer-events: none;
   opacity: 0;
   z-index: 50;
-  box-shadow: 0 4px 14px rgba(53, 53, 40, 0.14);
+  box-shadow: 0 4px 14px rgba(20, 24, 18, 0.18);
   transition: opacity var(--tt-out-dur) var(--tt-out-ease), transform var(--tt-out-dur) var(--tt-out-ease);
 }
 .t-tt-group:hover .t-tt,
@@ -293,9 +469,6 @@
 .t-stack {
   display: flex;
   flex-direction: column;
-}
-.t-stack-banner {
-  transition: transform var(--stack-open) var(--stack-ease), opacity var(--stack-open) var(--stack-ease), filter var(--stack-open) var(--stack-ease);
 }
 @keyframes t-stack-in {
   from { opacity: 0; transform: translateY(var(--stack-rise)) scale(var(--stack-scale)); filter: blur(var(--stack-blur)); }
@@ -346,30 +519,6 @@
   transform: scale(1);
 }
 
-/* Smooth continuous horizontal marquee */
-@keyframes fg-marquee-scroll {
-  0% { transform: translateX(0%); }
-  100% { transform: translateX(-50%); }
-}
-.fg-marquee-track {
-  display: flex;
-  width: max-content;
-  animation: fg-marquee-scroll 42s linear infinite;
-  will-change: transform;
-}
-.fg-marquee-track:hover {
-  animation-play-state: paused;
-}
-
-/* Subtle interactive elevation */
-.t-lift {
-  transition: transform var(--duration-quick) var(--ease-smooth-out), box-shadow var(--duration-quick) var(--ease-smooth-out);
-}
-.t-lift:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px -4px rgba(53, 53, 40, 0.08);
-}
-
 /* Accessibility: Reduced motion */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -377,8 +526,5 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
-  }
-  .fg-marquee-track {
-    animation: none !important;
   }
 }

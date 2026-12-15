@@ -24,11 +24,15 @@ import {
   CheckCircle2,
   AlertCircle,
   RefreshCw,
+  UploadCloud,
+  Archive,
+  Send,
 } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell.jsx';
 import { SupabaseStatusBanner } from '../../components/common/SupabaseStatusBanner.jsx';
 import { InputClearWithDissolve, ShimmerText } from '../../components/transitions/index.jsx';
 import { CategoryBadge } from '../../components/common/RiskBadge.jsx';
+import { ConfirmDialog } from '../../components/common/ConfirmDialog.jsx';
 import {
   DocumentStackIllustration,
   DocumentSearchIllustration,
@@ -38,7 +42,7 @@ import { apiClient } from '../../shared/api/client.js';
 import { useAuthStore } from '../../shared/store/authStore.js';
 
 const ACCEPTED_FILE_EXTENSIONS = '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.png,.jpg,.jpeg,.webp,.txt,.csv';
-const MAX_FILE_BYTES = 25 * 1024 * 1024;
+const DEFAULT_MAX_BYTES = 25 * 1024 * 1024;
 
 export function FacultyDocumentsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -92,6 +96,25 @@ export function FacultyDocumentsPage() {
   const [editFolder, setEditFolder] = useState('');
   const [deletingDoc, setDeletingDoc] = useState(null);
   const [previewDoc, setPreviewDoc] = useState(null);
+  const [replacingDoc, setReplacingDoc] = useState(null);
+  const [replaceFile, setReplaceFile] = useState(null);
+  const [isReplacing, setIsReplacing] = useState(false);
+  const [approvalRequired, setApprovalRequired] = useState(false);
+  const [maxFileBytes, setMaxFileBytes] = useState(DEFAULT_MAX_BYTES);
+
+  useEffect(() => {
+    apiClient
+      .get('/settings/public')
+      .then((res) => {
+        if (res.data?.policy) {
+          setApprovalRequired(Boolean(res.data.policy.approvalRequired));
+          if (res.data.policy.maxUploadMb) {
+            setMaxFileBytes(Number(res.data.policy.maxUploadMb) * 1024 * 1024);
+          }
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const fetchDocuments = async () => {
     setLoading(true);
@@ -159,8 +182,8 @@ export function FacultyDocumentsPage() {
     setUploadError('');
     setDuplicateWarning(false);
     if (!file) return;
-    if (file.size > MAX_FILE_BYTES) {
-      setUploadError('File exceeds the 25 MB upload limit.');
+    if (file.size > maxFileBytes) {
+      setUploadError(`File exceeds the ${Math.round(maxFileBytes / (1024 * 1024))} MB upload limit.`);
       return;
     }
     setSelectedFile(file);
@@ -280,6 +303,51 @@ export function FacultyDocumentsPage() {
       fetchDocuments();
     } catch (err) {
       setFeedback({ type: 'error', text: err.response?.data?.message || 'Could not delete document.' });
+    }
+  };
+
+  const handleReplaceBinary = async (e) => {
+    e.preventDefault();
+    if (!replacingDoc || !replaceFile) return;
+    setIsReplacing(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', replaceFile);
+      await apiClient.post(`/documents/${replacingDoc.id}/replace`, fd, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      setReplacingDoc(null);
+      setReplaceFile(null);
+      setFeedback({ type: 'success', text: `Replaced binary for "${replacingDoc.title}".` });
+      fetchDocuments();
+    } catch (err) {
+      setFeedback({ type: 'error', text: err.response?.data?.message || 'File replacement failed.' });
+    } finally {
+      setIsReplacing(false);
+    }
+  };
+
+  const handleArchiveToggle = async (doc) => {
+    const isArch = (doc.status || '').toLowerCase() === 'archived';
+    try {
+      await apiClient.post(`/documents/${doc.id}/archive`, { archived: !isArch });
+      setFeedback({
+        type: 'success',
+        text: !isArch ? `Archived "${doc.title}".` : `Restored "${doc.title}".`,
+      });
+      fetchDocuments();
+    } catch (err) {
+      setFeedback({ type: 'error', text: err.response?.data?.message || 'Archive action failed.' });
+    }
+  };
+
+  const handleSubmitForReview = async (doc) => {
+    try {
+      await apiClient.post(`/documents/${doc.id}/submit`, { notes: '' });
+      setFeedback({ type: 'success', text: `Submitted "${doc.title}" for review.` });
+      fetchDocuments();
+    } catch (err) {
+      setFeedback({ type: 'error', text: err.response?.data?.message || 'Could not submit for review.' });
     }
   };
 
@@ -517,7 +585,7 @@ export function FacultyDocumentsPage() {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#F9F6EF] text-[#716F5C] border-b border-[#E5DDD0]">
+                <thead className="bg-[var(--ws-surface-alt)] text-[var(--ws-text-secondary)] border-b border-[var(--ws-border)]">
                   <tr>
                     <th className="px-5 py-3 font-medium">Document</th>
                     <th className="px-5 py-3 font-medium">Department &amp; Category</th>
@@ -527,31 +595,36 @@ export function FacultyDocumentsPage() {
                     <th className="px-5 py-3 font-medium text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E5DDD0]">
+                <tbody className="divide-y divide-[var(--ws-border)]">
                   {documents.map((doc) => (
-                    <tr key={doc.id} className="hover:bg-[#F9F6EF]/70 transition-colors">
-                      <td className="px-5 py-3.5">
-                        <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-lg bg-[#E9EBDD] text-[#68744E] flex items-center justify-center flex-shrink-0">
+                    <tr key={doc.id} className="hover:bg-[var(--ws-surface-alt)]/70 transition-colors">
+                      <td className="px-5 py-3.5 max-w-[260px] sm:max-w-[320px]">
+                        <div className="flex items-start gap-3 min-w-0">
+                          <div className="w-8 h-8 rounded-lg bg-[var(--ws-accent-subtle)] text-[var(--ws-accent)] flex items-center justify-center flex-shrink-0 mt-0.5">
                             <FileText className="w-4 h-4" />
                           </div>
-                          <div>
-                            <div className="font-medium text-[#353528] text-sm">{doc.title}</div>
-                            <div className="text-[11px] text-[#716F5C]">
+                          <div className="min-w-0 flex-1">
+                            <div
+                              className="font-medium text-[var(--ws-text)] text-sm [overflow-wrap:anywhere] line-clamp-2"
+                              title={doc.title}
+                            >
+                              {doc.title}
+                            </div>
+                            <div className="text-[11px] text-[var(--ws-text-secondary)] truncate">
                               {doc.ownerName} {doc.folder ? `· ${doc.folder}` : ''}
                             </div>
                           </div>
                         </div>
                       </td>
                       <td className="px-5 py-3.5">
-                        <div className="flex items-center gap-2">
-                          <span className="text-[#353528]">{doc.department}</span>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-[var(--ws-text)]">{doc.department}</span>
                           <CategoryBadge category={doc.category} />
                         </div>
                       </td>
-                      <td className="px-5 py-3.5 text-[#353528]">{doc.accessLevel}</td>
-                      <td className="px-5 py-3.5 text-[#716F5C]">{doc.fileSize}</td>
-                      <td className="px-5 py-3.5 text-[#716F5C]">{doc.uploadDate}</td>
+                      <td className="px-5 py-3.5 text-[var(--ws-text)] whitespace-nowrap">{doc.accessLevel}</td>
+                      <td className="px-5 py-3.5 text-[var(--ws-text-secondary)] whitespace-nowrap">{doc.fileSize}</td>
+                      <td className="px-5 py-3.5 text-[var(--ws-text-secondary)] whitespace-nowrap">{doc.uploadDate}</td>
                       <td className="px-5 py-3.5 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1">
                           <button
@@ -587,15 +660,44 @@ export function FacultyDocumentsPage() {
                               setEditFolder(doc.folder || '');
                             }}
                             title="Rename or move"
-                            className="p-1.5 rounded-lg text-[#716F5C] hover:text-[#353528] hover:bg-[#E9EBDD] cursor-pointer"
+                            className="p-1.5 rounded-lg text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] hover:bg-[var(--ws-surface-subtle)] cursor-pointer"
                           >
                             <Pencil className="w-4 h-4" />
                           </button>
                           <button
                             type="button"
+                            onClick={() => {
+                              setReplacingDoc(doc);
+                              setReplaceFile(null);
+                            }}
+                            title="Replace file"
+                            className="p-1.5 rounded-lg text-[var(--ws-text-secondary)] hover:text-[var(--ws-text)] hover:bg-[var(--ws-surface-subtle)] cursor-pointer"
+                          >
+                            <UploadCloud className="w-4 h-4" />
+                          </button>
+                          {approvalRequired && doc.approvalStatus !== 'pending' && (
+                            <button
+                              type="button"
+                              onClick={() => handleSubmitForReview(doc)}
+                              title="Submit for approval review"
+                              className="p-1.5 rounded-lg text-[var(--ws-accent)] hover:bg-[var(--ws-surface-subtle)] cursor-pointer"
+                            >
+                              <Send className="w-4 h-4" />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => handleArchiveToggle(doc)}
+                            title={(doc.status || '').toLowerCase() === 'archived' ? 'Restore document' : 'Archive document'}
+                            className="p-1.5 rounded-lg text-[var(--ws-text-secondary)] hover:text-[var(--status-warn-text)] hover:bg-[var(--status-warn-bg)] cursor-pointer"
+                          >
+                            <Archive className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => setDeletingDoc(doc)}
                             title="Delete"
-                            className="p-1.5 rounded-lg text-[#928A79] hover:text-[#A84E32] hover:bg-[#FAEBE6] cursor-pointer"
+                            className="p-1.5 rounded-lg text-[var(--ws-text-muted)] hover:text-[var(--status-alert-text)] hover:bg-[var(--status-alert-bg)] cursor-pointer"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -880,33 +982,60 @@ export function FacultyDocumentsPage() {
         </div>
       )}
 
-      {/* DELETE CONFIRMATION DIALOG */}
-      {deletingDoc && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#353528]/40 backdrop-blur-xs">
-          <div className="bg-[#FFFCF6] border border-[#E5DDD0] rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-xl">
-            <h3 className="font-editorial text-xl font-medium text-[#353528]">Delete document?</h3>
-            <p className="text-xs text-[#716F5C] leading-relaxed">
-              This will permanently remove <span className="font-semibold text-[#353528]">{deletingDoc.title}</span> from storage. This cannot be undone.
+      {/* REPLACE FILE MODAL */}
+      {replacingDoc && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#141812]/50 backdrop-blur-xs">
+          <form
+            onSubmit={handleReplaceBinary}
+            className="bg-[var(--ws-surface)] border border-[var(--ws-border)] rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl"
+          >
+            <h3 className="font-editorial text-xl font-medium text-[var(--ws-text)]">Replace stored file</h3>
+            <p className="text-xs text-[var(--ws-text-secondary)]">
+              Upload a replacement binary for <span className="font-semibold text-[var(--ws-text)]">{replacingDoc.title}</span>. Sharing permissions stay intact.
             </p>
-            <div className="flex justify-end gap-2">
+            <input
+              type="file"
+              required
+              accept={ACCEPTED_FILE_EXTENSIONS}
+              onChange={(e) => setReplaceFile(e.target.files?.[0] || null)}
+              className="w-full text-xs text-[var(--ws-text)] file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-[var(--ws-accent-soft)] file:text-[var(--ws-text)] file:font-medium cursor-pointer"
+            />
+            <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
-                onClick={() => setDeletingDoc(null)}
-                className="px-4 py-2 rounded-xl border border-[#E5DDD0] text-xs text-[#716F5C] cursor-pointer"
+                onClick={() => {
+                  setReplacingDoc(null);
+                  setReplaceFile(null);
+                }}
+                className="px-4 py-2 rounded-xl border border-[var(--ws-border)] text-xs text-[var(--ws-text-secondary)] cursor-pointer"
               >
                 Cancel
               </button>
               <button
-                type="button"
-                onClick={handleConfirmDelete}
-                className="px-4 py-2 rounded-xl bg-[#C96A4B] hover:bg-[#B45A3D] text-white text-xs font-semibold cursor-pointer"
+                type="submit"
+                disabled={isReplacing || !replaceFile}
+                className="px-5 py-2 rounded-xl bg-[var(--ws-accent)] text-[var(--ws-accent-fg)] text-xs font-semibold cursor-pointer disabled:opacity-50"
               >
-                Delete Permanently
+                {isReplacing ? 'Replacing...' : 'Upload Replacement'}
               </button>
             </div>
-          </div>
+          </form>
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={Boolean(deletingDoc)}
+        title="Delete document?"
+        description={
+          deletingDoc
+            ? `This will permanently remove "${deletingDoc.title}" from Supabase Storage. This action cannot be undone.`
+            : ''
+        }
+        confirmLabel="Delete Permanently"
+        variant="danger"
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setDeletingDoc(null)}
+      />
     </AppShell>
   );
 }

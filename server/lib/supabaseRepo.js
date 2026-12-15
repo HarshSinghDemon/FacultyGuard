@@ -29,9 +29,15 @@ function mapProfileRow(row) {
     email: row.email,
     department: row.department_name || 'Physics',
     departmentId: row.department_id || null,
+    designation: row.designation || '',
     role: row.role || 'faculty',
     status: row.status || 'active',
     emailVerified: Boolean(row.email_verified),
+    archivedAt: row.archived_at || null,
+    tokenInvalidatedAt: row.token_invalidated_at || null,
+    suspensionReason: row.suspension_reason || '',
+    suspendedBy: row.suspended_by || null,
+    suspendedAt: row.suspended_at || null,
     avatarUrl: row.avatar_url || null,
     avatar: initials,
     notification_preferences: row.notification_preferences || {
@@ -64,6 +70,8 @@ function mapDocumentRow(row) {
     fileSize: row.file_size_label || formatBytesLabel(row.file_size_bytes || 0),
     academicYear: row.academic_year || '2025-2026',
     status: row.status || 'active',
+    approvalStatus: row.approval_status || 'not_required',
+    archivedAt: row.archived_at || null,
     securityClassification: row.security_classification || 'Restricted',
     accessLevel: row.access_level || 'Only me',
     chosenPeople: Array.isArray(row.chosen_people) ? row.chosen_people : [],
@@ -238,18 +246,47 @@ export const supabaseRepo = {
     if (updates.role !== undefined) payload.role = updates.role;
     if (updates.status !== undefined) payload.status = updates.status;
     if (updates.avatarUrl !== undefined) payload.avatar_url = updates.avatarUrl;
+    if (updates.designation !== undefined) payload.designation = updates.designation.trim();
+    if (updates.archivedAt !== undefined) payload.archived_at = updates.archivedAt;
+    if (updates.tokenInvalidatedAt !== undefined) payload.token_invalidated_at = updates.tokenInvalidatedAt;
+    if (updates.suspensionReason !== undefined) payload.suspension_reason = updates.suspensionReason;
+    if (updates.suspendedBy !== undefined) payload.suspended_by = updates.suspendedBy;
+    if (updates.suspendedAt !== undefined) payload.suspended_at = updates.suspendedAt;
     if (updates.notification_preferences !== undefined) {
       payload.notification_preferences = updates.notification_preferences;
     }
 
-    const { data, error } = await supabaseClient
+    const optionalCols = [
+      'designation',
+      'token_invalidated_at',
+      'suspension_reason',
+      'suspended_by',
+      'suspended_at',
+      'archived_at',
+    ];
+
+    let res = await supabaseClient
       .from('profiles')
       .update(payload)
       .eq('id', id)
       .select('*')
       .single();
-    if (error) return { ok: false, error: error.message };
-    return { ok: true, profile: mapProfileRow(data) };
+
+    for (let attempt = 0; attempt < optionalCols.length && res.error; attempt++) {
+      const msg = (res.error.message || '').toLowerCase();
+      const missingCol = optionalCols.find((col) => col in payload && msg.includes(col));
+      if (!missingCol) break;
+      delete payload[missingCol];
+      res = await supabaseClient
+        .from('profiles')
+        .update(payload)
+        .eq('id', id)
+        .select('*')
+        .single();
+    }
+
+    if (res.error) return { ok: false, error: res.error.message };
+    return { ok: true, profile: mapProfileRow(res.data) };
   },
 
   async listProfiles() {
@@ -425,15 +462,27 @@ export const supabaseRepo = {
     if (updates.securityClassification !== undefined) {
       payload.security_classification = updates.securityClassification;
     }
+    if (updates.approvalStatus !== undefined) payload.approval_status = updates.approvalStatus;
+    if (updates.archivedAt !== undefined) payload.archived_at = updates.archivedAt;
 
-    const { data, error } = await supabaseClient
+    let res = await supabaseClient
       .from('documents')
       .update(payload)
       .eq('id', id)
       .select('*')
       .single();
-    if (error) return { ok: false, error: error.message };
-    return { ok: true, document: mapDocumentRow(data) };
+    if (res.error && (res.error.message || '').toLowerCase().includes('column')) {
+      delete payload.approval_status;
+      delete payload.archived_at;
+      res = await supabaseClient
+        .from('documents')
+        .update(payload)
+        .eq('id', id)
+        .select('*')
+        .single();
+    }
+    if (res.error) return { ok: false, error: res.error.message };
+    return { ok: true, document: mapDocumentRow(res.data) };
   },
 
   async incrementDocumentOpen(id, currentCount = 0) {
@@ -548,7 +597,7 @@ export const supabaseRepo = {
     return { ok: true, log: data };
   },
 
-  async listAuditLogs(limit = 150) {
+  async listAuditLogs(limit = 300) {
     if (!supabaseClient) return { ok: false, reason: 'NOT_CONFIGURED' };
     const { data, error } = await supabaseClient
       .from('audit_logs')
@@ -559,6 +608,8 @@ export const supabaseRepo = {
     const logs = (data || []).map((row, idx) => ({
       id: row.id,
       eventId: row.id.slice(0, 8).toUpperCase(),
+      actorId: row.actor_id || null,
+      userId: row.actor_id || null,
       time: new Date(row.occurred_at).toLocaleString('en-US', {
         month: 'short',
         day: 'numeric',
@@ -575,13 +626,16 @@ export const supabaseRepo = {
       item: row.item,
       target: row.item,
       resource: row.resource || row.item,
-      document_id: row.document_id,
+      documentId: row.document_id || null,
+      document_id: row.document_id || null,
       ip: row.ip_address || '—',
+      ipAddress: row.ip_address || '—',
       outcome: row.outcome,
       risk: row.risk_score,
       riskScore: row.risk_score,
       risk_score: (row.risk_score || 0) / 100,
       riskLevel: row.risk_level,
+      details: row.details || {},
       idx,
     }));
     return { ok: true, logs };
@@ -679,28 +733,194 @@ export const supabaseRepo = {
         allowedDomains: data.allowed_domains,
         sessionTimeout: data.session_timeout_minutes,
         emergencyLockdown: data.emergency_lockdown,
+        approvalRequired: Boolean(data.approval_required ?? false),
+        allowedExtensions:
+          data.allowed_extensions || 'pdf,doc,docx,xls,xlsx,ppt,pptx,png,jpg,jpeg,webp,txt,csv',
+        maxUploadMb: Number(data.max_upload_mb || 25),
+        retentionDays: Number(data.retention_days || 365),
+        notificationPolicy: data.notification_policy || 'digest_and_alerts',
       },
     };
   },
 
   async saveSettings(settings) {
     if (!supabaseClient) return { ok: false, reason: 'NOT_CONFIGURED' };
-    const { data, error } = await supabaseClient
+    const baseRow = {
+      id: 'default',
+      sensitivity: settings.sensitivity || 'Medium',
+      burst_window_minutes: Number(settings.burstWindowMinutes || 10),
+      burst_threshold_count: Number(settings.burstThresholdCount || 5),
+      allowed_domains: settings.allowedDomains || 'college.edu',
+      session_timeout_minutes: Number(settings.sessionTimeout || 60),
+      emergency_lockdown: Boolean(settings.emergencyLockdown),
+      updated_at: new Date().toISOString(),
+    };
+
+    const fullRow = {
+      ...baseRow,
+      approval_required: Boolean(settings.approvalRequired ?? false),
+      allowed_extensions:
+        settings.allowedExtensions || 'pdf,doc,docx,xls,xlsx,ppt,pptx,png,jpg,jpeg,webp,txt,csv',
+      max_upload_mb: Number(settings.maxUploadMb || 25),
+      retention_days: Number(settings.retentionDays || 365),
+      notification_policy: settings.notificationPolicy || 'digest_and_alerts',
+    };
+
+    let res = await supabaseClient
       .from('institutional_settings')
-      .upsert({
-        id: 'default',
-        sensitivity: settings.sensitivity || 'Medium',
-        burst_window_minutes: Number(settings.burstWindowMinutes || 10),
-        burst_threshold_count: Number(settings.burstThresholdCount || 5),
-        allowed_domains: settings.allowedDomains || 'college.edu',
-        session_timeout_minutes: Number(settings.sessionTimeout || 60),
-        emergency_lockdown: Boolean(settings.emergencyLockdown),
-        updated_at: new Date().toISOString(),
+      .upsert(fullRow)
+      .select('*')
+      .single();
+
+    if (res.error && (res.error.message || '').toLowerCase().includes('column')) {
+      res = await supabaseClient
+        .from('institutional_settings')
+        .upsert(baseRow)
+        .select('*')
+        .single();
+    }
+
+    if (res.error) return { ok: false, error: res.error.message };
+    return {
+      ok: true,
+      settings: {
+        sensitivity: res.data.sensitivity,
+        burstWindowMinutes: res.data.burst_window_minutes,
+        burstThresholdCount: res.data.burst_threshold_count,
+        allowedDomains: res.data.allowed_domains,
+        sessionTimeout: res.data.session_timeout_minutes,
+        emergencyLockdown: res.data.emergency_lockdown,
+        approvalRequired: Boolean(res.data.approval_required ?? settings.approvalRequired ?? false),
+        allowedExtensions:
+          res.data.allowed_extensions || settings.allowedExtensions || 'pdf,doc,docx,xls,xlsx,ppt,pptx,png,jpg,jpeg,webp,txt,csv',
+        maxUploadMb: Number(res.data.max_upload_mb || settings.maxUploadMb || 25),
+        retentionDays: Number(res.data.retention_days || settings.retentionDays || 365),
+        notificationPolicy: res.data.notification_policy || settings.notificationPolicy || 'digest_and_alerts',
+      },
+    };
+  },
+
+  // ── WEBAUTHN PASSKEYS ─────────────────────────────────────────────────────
+  async listWebAuthnCredentials(userEmailOrId) {
+    if (!supabaseClient || !userEmailOrId) return { ok: false, reason: 'NOT_CONFIGURED', credentials: [] };
+    const clean = String(userEmailOrId).trim();
+    const isUuid = /^[0-9a-f-]{36}$/i.test(clean);
+    const query = supabaseClient
+      .from('webauthn_credentials')
+      .select('*')
+      .order('created_at', { ascending: false });
+    const { data, error } = isUuid
+      ? await query.eq('user_id', clean)
+      : await query.eq('user_email', clean.toLowerCase());
+
+    if (error) {
+      const msg = (error.message || '').toLowerCase();
+      if (msg.includes('does not exist') || msg.includes('schema cache')) {
+        return { ok: false, migrationRequired: true, credentials: [] };
+      }
+      return { ok: false, error: error.message, credentials: [] };
+    }
+
+    return {
+      ok: true,
+      credentials: (data || []).map((row) => ({
+        id: row.id,
+        userId: row.user_id,
+        userEmail: row.user_email,
+        name: row.device_name,
+        publicKeyPem: row.public_key_pem,
+        algorithm: row.algorithm,
+        signCount: Number(row.sign_count || 0),
+        transports: Array.isArray(row.transports) ? row.transports : [],
+        aaguid: row.aaguid || '',
+        backedUp: Boolean(row.backed_up),
+        lastUsed: row.last_used_at ? new Date(row.last_used_at).toLocaleString() : 'Never used',
+        createdAt: row.created_at,
+      })),
+    };
+  },
+
+  async getWebAuthnCredentialById(id) {
+    if (!supabaseClient || !id) return { ok: false, credential: null };
+    const { data, error } = await supabaseClient
+      .from('webauthn_credentials')
+      .select('*')
+      .eq('id', String(id).trim())
+      .maybeSingle();
+
+    if (error || !data) {
+      return { ok: false, credential: null, error: error?.message };
+    }
+
+    return {
+      ok: true,
+      credential: {
+        id: data.id,
+        userId: data.user_id,
+        userEmail: data.user_email,
+        name: data.device_name,
+        publicKeyPem: data.public_key_pem,
+        algorithm: data.algorithm,
+        signCount: Number(data.sign_count || 0),
+        transports: Array.isArray(data.transports) ? data.transports : [],
+        aaguid: data.aaguid || '',
+        backedUp: Boolean(data.backed_up),
+        lastUsed: data.last_used_at ? new Date(data.last_used_at).toLocaleString() : 'Never used',
+        createdAt: data.created_at,
+      },
+    };
+  },
+
+  async saveWebAuthnCredential(cred) {
+    if (!supabaseClient) return { ok: false, reason: 'NOT_CONFIGURED' };
+    const { data, error } = await supabaseClient
+      .from('webauthn_credentials')
+      .insert({
+        id: cred.id,
+        user_id: cred.userId,
+        user_email: cred.userEmail.toLowerCase().trim(),
+        device_name: cred.name || 'Passkey',
+        public_key_pem: cred.publicKeyPem,
+        algorithm: cred.algorithm || -7,
+        sign_count: Number(cred.signCount || 0),
+        transports: cred.transports || [],
+        aaguid: cred.aaguid || '',
+        backed_up: Boolean(cred.backedUp),
       })
       .select('*')
       .single();
+
+    if (error) {
+      const msg = (error.message || '').toLowerCase();
+      if (msg.includes('does not exist') || msg.includes('schema cache')) {
+        return { ok: false, migrationRequired: true, error: 'webauthn_credentials table requires Migration 003.' };
+      }
+      return { ok: false, error: error.message };
+    }
+    return { ok: true, credential: data };
+  },
+
+  async updateWebAuthnSignCount(id, nextSignCount) {
+    if (!supabaseClient) return { ok: false };
+    const { error } = await supabaseClient
+      .from('webauthn_credentials')
+      .update({
+        sign_count: Number(nextSignCount || 0),
+        last_used_at: new Date().toISOString(),
+      })
+      .eq('id', id);
+    return { ok: !error };
+  },
+
+  async deleteWebAuthnCredential(id, userId) {
+    if (!supabaseClient) return { ok: false, reason: 'NOT_CONFIGURED' };
+    const { error } = await supabaseClient
+      .from('webauthn_credentials')
+      .delete()
+      .eq('id', id)
+      .eq('user_id', userId);
     if (error) return { ok: false, error: error.message };
-    return { ok: true, settings: data };
+    return { ok: true };
   },
 };
 

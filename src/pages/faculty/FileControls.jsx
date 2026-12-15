@@ -24,8 +24,10 @@ import { AppShell } from '../../components/layout/AppShell.jsx';
 import { SupabaseStatusBanner } from '../../components/common/SupabaseStatusBanner.jsx';
 import { ShimmerText } from '../../components/transitions/index.jsx';
 import { apiClient } from '../../shared/api/client.js';
+import { useAuthStore } from '../../shared/store/authStore.js';
 
 export function FacultyFileControlsPage() {
+  const { user } = useAuthStore();
   const [searchParams] = useSearchParams();
   const initialDocId = searchParams.get('doc');
 
@@ -45,7 +47,14 @@ export function FacultyFileControlsPage() {
     setLoading(true);
     try {
       const res = await apiClient.get('/documents');
-      const list = res.data?.documents || [];
+      const rawList = res.data?.documents || [];
+      const userEmail = (user?.email || '').toLowerCase();
+      const list = rawList.filter(
+        (d) =>
+          user?.role === 'admin' ||
+          (user?.id && d.ownerId === user.id) ||
+          (userEmail && (d.ownerEmail || '').toLowerCase() === userEmail)
+      );
       setDocuments(list);
       if (res.data?.storageUnavailable && res.data?.supabaseStatus) {
         setSupabaseStatus(res.data.supabaseStatus);
@@ -122,12 +131,12 @@ export function FacultyFileControlsPage() {
   return (
     <AppShell role="faculty" title="Permissions" breadcrumbs={['Permissions']}>
       <div className="space-y-6">
-        <div className="pb-4 border-b border-[#E5DDD0]">
-          <h1 className="font-editorial text-3xl font-medium text-[#353528]">
+        <div className="pb-4 border-b border-[var(--ws-border)]">
+          <h1 className="font-editorial text-3xl font-medium text-[var(--ws-text)]">
             File permissions
           </h1>
-          <p className="text-sm text-[#716F5C] mt-1">
-            Select a document below to review or adjust who can open it.
+          <p className="text-sm text-[var(--ws-text-secondary)] mt-1">
+            Manage who can view or download documents you own.
           </p>
         </div>
 
@@ -137,8 +146,8 @@ export function FacultyFileControlsPage() {
           <div
             className={`p-3.5 rounded-xl border text-xs font-medium flex items-center gap-2 ${
               feedback.type === 'success'
-                ? 'bg-[#E9EBDD] border-[#68744E]/25 text-[#445B3C]'
-                : 'bg-[#FAEBE6] border-[#C96A4B]/30 text-[#A84E32]'
+                ? 'bg-[var(--status-safe-bg)] border-[var(--status-safe-border)] text-[var(--status-safe-text)]'
+                : 'bg-[var(--status-alert-bg)] border-[var(--status-alert-border)] text-[var(--status-alert-text)]'
             }`}
           >
             {feedback.type === 'success' ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
@@ -147,19 +156,19 @@ export function FacultyFileControlsPage() {
         )}
 
         {/* CLEAN FILE-FIRST TABLE */}
-        <div className="bg-[#FFFCF6] border border-[#E5DDD0] rounded-2xl overflow-hidden">
+        <div className="bg-[var(--ws-surface)] border border-[var(--ws-border)] rounded-2xl overflow-hidden">
           {loading ? (
             <div className="p-10 text-center text-xs">
               <ShimmerText text="Loading documents..." />
             </div>
           ) : documents.length === 0 ? (
-            <div className="p-10 text-center text-xs text-[#716F5C]">
-              No documents available to manage.
+            <div className="p-10 text-center text-xs text-[var(--ws-text-secondary)]">
+              Upload a document in My Documents to manage who can access it.
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#F9F6EF] text-[#716F5C] border-b border-[#E5DDD0]">
+                <thead className="bg-[var(--ws-surface-alt)] text-[var(--ws-text-secondary)] border-b border-[var(--ws-border)]">
                   <tr>
                     <th className="px-5 py-3 font-medium">Document</th>
                     <th className="px-5 py-3 font-medium">Department</th>
@@ -168,25 +177,25 @@ export function FacultyFileControlsPage() {
                     <th className="px-5 py-3 font-medium text-right">Manage</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E5DDD0]">
+                <tbody className="divide-y divide-[var(--ws-border)]">
                   {documents.map((doc) => (
                     <tr
                       key={doc.id}
                       onClick={() => openDrawer(doc)}
-                      className={`hover:bg-[#F9F6EF] transition-colors cursor-pointer ${
-                        selectedDoc?.id === doc.id ? 'bg-[#E9EBDD]/50' : ''
+                      className={`hover:bg-[var(--ws-surface-alt)] transition-colors cursor-pointer ${
+                        selectedDoc?.id === doc.id ? 'bg-[var(--ws-accent-soft)]/50' : ''
                       }`}
                     >
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-3">
-                          <FileText className="w-4 h-4 text-[#68744E]" />
-                          <span className="text-sm font-medium text-[#353528]">{doc.title}</span>
+                          <FileText className="w-4 h-4 text-[var(--ws-accent)]" />
+                          <span className="text-sm font-medium text-[var(--ws-text)]">{doc.title}</span>
                         </div>
                       </td>
-                      <td className="px-5 py-3.5 text-[#716F5C]">{doc.department}</td>
-                      <td className="px-5 py-3.5 text-[#716F5C]">{doc.ownerName}</td>
+                      <td className="px-5 py-3.5 text-[var(--ws-text-secondary)]">{doc.department}</td>
+                      <td className="px-5 py-3.5 text-[var(--ws-text-secondary)]">{doc.ownerName}</td>
                       <td className="px-5 py-3.5">
-                        <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#E9EBDD] text-[#445B3C] font-medium">
+                        <span className="inline-block px-2.5 py-0.5 rounded-full bg-[var(--status-safe-bg)] text-[var(--status-safe-text)] font-medium">
                           {doc.accessLevel}
                         </span>
                       </td>
@@ -197,9 +206,9 @@ export function FacultyFileControlsPage() {
                             e.stopPropagation();
                             openDrawer(doc);
                           }}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5DDD0] bg-[#FFFFFF] hover:bg-[#E9EBDD] text-xs font-medium text-[#353528] cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--ws-border)] bg-[var(--ws-surface)] hover:bg-[var(--ws-surface-alt)] text-xs font-medium text-[var(--ws-text)] cursor-pointer"
                         >
-                          <SlidersHorizontal className="w-3.5 h-3.5 text-[#68744E]" />
+                          <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--ws-accent)]" />
                           <span>Edit access</span>
                         </button>
                       </td>
@@ -214,19 +223,19 @@ export function FacultyFileControlsPage() {
 
       {/* COMPACT PERMISSION DRAWER (ONLY OPEN AFTER SELECTING A FILE) */}
       {selectedDoc && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-[#353528]/35 backdrop-blur-xs">
-          <div className="w-full max-w-md bg-[#FFFCF6] border-l border-[#E5DDD0] h-full flex flex-col justify-between shadow-2xl">
-            <div className="p-6 border-b border-[#E5DDD0] flex items-start justify-between bg-[#F9F6EF]">
+        <div className="fixed inset-0 z-50 flex justify-end bg-[#141812]/45 backdrop-blur-xs">
+          <div className="w-full max-w-md bg-[var(--ws-surface)] border-l border-[var(--ws-border)] h-full flex flex-col justify-between shadow-2xl">
+            <div className="p-6 border-b border-[var(--ws-border)] flex items-start justify-between bg-[var(--ws-surface-alt)]">
               <div className="min-w-0 pr-3">
-                <div className="text-xs text-[#716F5C]">{selectedDoc.department}</div>
-                <h2 className="font-editorial text-xl font-medium text-[#353528] truncate mt-0.5">
+                <div className="text-xs text-[var(--ws-text-secondary)]">{selectedDoc.department}</div>
+                <h2 className="font-editorial text-xl font-medium text-[var(--ws-text)] truncate mt-0.5">
                   {selectedDoc.title}
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedDoc(null)}
-                className="p-1.5 rounded-lg text-[#716F5C] hover:bg-[#E9EBDD] cursor-pointer"
+                className="p-1.5 rounded-lg text-[var(--ws-text-secondary)] hover:bg-[var(--ws-surface-subtle)] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -234,7 +243,7 @@ export function FacultyFileControlsPage() {
 
             <div className="p-6 space-y-5 overflow-y-auto flex-1">
               <div className="space-y-2">
-                <div className="text-xs font-semibold text-[#353528]">Who can open this file</div>
+                <div className="text-xs font-semibold text-[var(--ws-text)]">Who can open this file</div>
                 <div className="space-y-2">
                   {permissionOptions.map((opt) => {
                     const Icon = opt.icon;
@@ -246,14 +255,14 @@ export function FacultyFileControlsPage() {
                         onClick={() => setAccessLevel(opt.key)}
                         className={`w-full text-left p-3.5 rounded-xl border flex items-start gap-3 transition-colors cursor-pointer ${
                           active
-                            ? 'bg-[#E9EBDD] border-[#68744E] text-[#353528]'
-                            : 'bg-[#FFFFFF] border-[#E5DDD0] text-[#716F5C] hover:bg-[#F9F6EF]'
+                            ? 'bg-[var(--ws-accent-soft)] border-[var(--ws-accent)] text-[var(--ws-text)]'
+                            : 'bg-[var(--ws-surface)] border-[var(--ws-border)] text-[var(--ws-text-secondary)] hover:bg-[var(--ws-surface-alt)]'
                         }`}
                       >
-                        <Icon className={`w-4 h-4 mt-0.5 flex-shrink-0 ${active ? 'text-[#68744E]' : 'text-[#928A79]'}`} />
+                        <Icon className={`w-4 h-4 mt-0.5 flex-shrink-0 ${active ? 'text-[var(--ws-accent)]' : 'text-[var(--ws-text-muted)]'}`} />
                         <div>
-                          <div className="text-xs font-semibold text-[#353528]">{opt.label}</div>
-                          <div className="text-[11px] text-[#716F5C] mt-0.5">{opt.desc}</div>
+                          <div className="text-xs font-semibold text-[var(--ws-text)]">{opt.label}</div>
+                          <div className="text-[11px] text-[var(--ws-text-secondary)] mt-0.5">{opt.desc}</div>
                         </div>
                       </button>
                     );
@@ -262,20 +271,20 @@ export function FacultyFileControlsPage() {
               </div>
 
               {accessLevel === 'Chosen people' && (
-                <div className="p-4 rounded-xl bg-[#F9F6EF] border border-[#E5DDD0] space-y-3">
-                  <div className="text-xs font-medium text-[#353528]">Authorized email addresses</div>
+                <div className="p-4 rounded-xl bg-[var(--ws-surface-alt)] border border-[var(--ws-border)] space-y-3">
+                  <div className="text-xs font-medium text-[var(--ws-text)]">Authorized email addresses</div>
                   <div className="flex gap-2">
                     <input
                       type="email"
                       value={newPersonEmail}
                       onChange={(e) => setNewPersonEmail(e.target.value)}
                       placeholder="colleague@college.edu"
-                      className="flex-1 px-3 py-1.5 rounded-lg border border-[#E5DDD0] bg-[#FFFFFF] text-xs"
+                      className="flex-1 px-3 py-1.5 rounded-lg border border-[var(--ws-border)] bg-[var(--ws-surface)] text-xs text-[var(--ws-text)]"
                     />
                     <button
                       type="button"
                       onClick={handleAddPerson}
-                      className="px-3 py-1.5 rounded-lg bg-[#68744E] text-white text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg bg-[var(--ws-accent)] text-[var(--ws-accent-fg)] text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>Add</span>
@@ -287,13 +296,13 @@ export function FacultyFileControlsPage() {
                       {chosenPeople.map((email) => (
                         <span
                           key={email}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FFFFFF] border border-[#E5DDD0] text-[11px] text-[#353528]"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--ws-surface)] border border-[var(--ws-border)] text-[11px] text-[var(--ws-text)]"
                         >
                           <span>{email}</span>
                           <button
                             type="button"
                             onClick={() => setChosenPeople((prev) => prev.filter((e) => e !== email))}
-                            className="text-[#928A79] hover:text-[#A84E32] cursor-pointer"
+                            className="text-[var(--ws-text-muted)] hover:text-[var(--status-alert-text)] cursor-pointer"
                           >
                             <X className="w-3 h-3" />
                           </button>
@@ -305,7 +314,7 @@ export function FacultyFileControlsPage() {
               )}
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-[#353528]">
+                <label className="block text-xs font-medium text-[var(--ws-text)]">
                   Daily download limit per user
                 </label>
                 <input
@@ -314,16 +323,16 @@ export function FacultyFileControlsPage() {
                   max="100"
                   value={maxDownloadsPerDay}
                   onChange={(e) => setMaxDownloadsPerDay(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-[#E5DDD0] bg-[#FFFFFF] text-xs text-[#353528]"
+                  className="w-full px-3 py-2 rounded-xl border border-[var(--ws-border)] bg-[var(--ws-surface)] text-xs text-[var(--ws-text)]"
                 />
               </div>
             </div>
 
-            <div className="p-5 border-t border-[#E5DDD0] bg-[#F9F6EF] flex justify-end gap-2">
+            <div className="p-5 border-t border-[var(--ws-border)] bg-[var(--ws-surface-alt)] flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setSelectedDoc(null)}
-                className="px-4 py-2 rounded-xl border border-[#E5DDD0] text-xs text-[#716F5C] cursor-pointer"
+                className="px-4 py-2 rounded-xl border border-[var(--ws-border)] text-xs text-[var(--ws-text-secondary)] cursor-pointer"
               >
                 Close
               </button>
@@ -331,7 +340,7 @@ export function FacultyFileControlsPage() {
                 type="button"
                 onClick={handleSavePermissions}
                 disabled={saving}
-                className="px-5 py-2 rounded-xl bg-[#68744E] hover:bg-[#56603F] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                className="px-5 py-2 rounded-xl bg-[var(--ws-accent)] hover:bg-[var(--ws-accent-hover)] text-[var(--ws-accent-fg)] text-xs font-semibold cursor-pointer disabled:opacity-50"
               >
                 {saving ? 'Saving...' : 'Save Permissions'}
               </button>

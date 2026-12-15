@@ -36,19 +36,22 @@ export function DocumentRow({ doc, onClick }) {
         setIsHovered(false);
         setIsPressed(false);
       }}
-      className="p-4 sm:px-5 flex items-center justify-between hover:bg-stone-50/90 transition-colors cursor-pointer group select-none"
+      className="p-4 sm:px-5 flex items-center justify-between gap-3 hover:bg-[var(--ws-surface-alt)] transition-colors cursor-pointer group select-none"
     >
-      <div className="space-y-1">
-        <div className="text-sm font-semibold text-[#1F2937] group-hover:text-[#C12E45] transition-colors flex items-center gap-2">
-          <FileText className="w-3.5 h-3.5 text-stone-400 group-hover:text-[#C12E45] transition-colors" />
-          {doc.title}
+      <div className="space-y-1 min-w-0 flex-1">
+        <div
+          className="text-sm font-semibold text-[var(--ws-text)] group-hover:text-[var(--ws-accent)] transition-colors flex items-start gap-2 min-w-0"
+          title={doc.title}
+        >
+          <FileText className="w-3.5 h-3.5 text-[var(--ws-text-muted)] group-hover:text-[var(--ws-accent)] transition-colors flex-shrink-0 mt-0.5" />
+          <span className="min-w-0 [overflow-wrap:anywhere] line-clamp-2">{doc.title}</span>
         </div>
-        <div className="text-xs text-[#6B7280]">
-          Uploaded {doc.uploadDate || '12 Sep'}, opened {doc.openCount || 1} {doc.openCount === 1 ? 'time' : 'times'}
+        <div className="text-xs text-[var(--ws-text-secondary)]">
+          Uploaded {doc.uploadDate || 'Recent'}, opened {doc.openCount || 0} {doc.openCount === 1 ? 'time' : 'times'}
         </div>
       </div>
 
-      <CategoryBadge category={doc.category} />
+      <CategoryBadge category={doc.category} className="flex-shrink-0" />
     </animated.div>
   );
 }
