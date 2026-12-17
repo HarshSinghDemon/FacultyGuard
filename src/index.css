@@ -311,14 +311,21 @@
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   }
 
+  h1, h2, h3, h4, .font-heading, .font-brand {
+    font-family: 'Sora', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    letter-spacing: -0.02em;
+  }
+
   code, pre, .font-mono {
     font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-feature-settings: "zero", "ss01", "ss02";
   }
 }
 
-/* Editorial serif reserved strictly for deliberate headings */
-.font-editorial {
-  font-family: 'Newsreader', Georgia, Cambria, serif;
+/* Editorial & serif display typography (Newsreader / Playfair Display) */
+.font-serif, .font-serif-heading, .font-editorial {
+  font-family: 'Newsreader', 'Playfair Display', Georgia, Cambria, serif;
+  letter-spacing: -0.015em;
 }
 
 /* ── EXECUTIVE ADMIN CONTROL MASTHEAD ────────────────────────────── */
