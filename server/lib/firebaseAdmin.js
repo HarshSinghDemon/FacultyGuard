@@ -13,6 +13,148 @@ import { getAuth } from 'firebase-admin/auth';
 let isInitialized = false;
 let authInstance = null;
 
+/**
+ * Normalizes a Firebase service-account private key from .env / Vercel UI:
+ * strips outer quotes/whitespace, converts escaped `\n` / `\\n` / CRLF to LF,
+ * and supports base64-encoded PEM payloads without ever logging secret contents.
+ * @param {string|undefined|null} rawKey
+ * @returns {string|null}
+ */
+export function normalizeFirebasePrivateKey(rawKey) {
+  if (!rawKey || typeof rawKey !== 'string') return null;
+  let key = rawKey.trim();
+  if (!key || key.includes('YOUR_')) return null;
+
+  if (
+    (key.startsWith('"') && key.endsWith('"')) ||
+    (key.startsWith("'") && key.endsWith("'"))
+  ) {
+    key = key.slice(1, -1).trim();
+  }
+
+  // Handle double-escaped or single-escaped newlines plus Windows CRLF
+  key = key.replace(/\\\\n/g, '\n').replace(/\\n/g, '\n').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+
+  // Support base64-encoded PEM strings pasted into single-line env panels
+  if (!key.includes('-----BEGIN')) {
+    try {
+      const decoded = Buffer.from(key, 'base64').toString('utf8').trim();
+      if (decoded.includes('-----BEGIN') && decoded.includes('PRIVATE KEY-----')) {
+        key = decoded.replace(/\\n/g, '\n').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+      }
+    } catch {
+      return null;
+    }
+  }
+
+  if (!key.includes('-----BEGIN') || !key.includes('PRIVATE KEY-----')) {
+    return null;
+  }
+  return key;
+}
+
+function parseServiceAccountJson(rawJson) {
+  if (!rawJson || typeof rawJson !== 'string') return null;
+  let trimmed = rawJson.trim();
+  if (!trimmed || trimmed.includes('YOUR_')) return null;
+
+  if (
+    (trimmed.startsWith("'") && trimmed.endsWith("'")) ||
+    (trimmed.startsWith('"') && trimmed.endsWith('"') && !trimmed.startsWith('"{'))
+  ) {
+    trimmed = trimmed.slice(1, -1).trim();
+  }
+
+  if (!trimmed.startsWith('{')) {
+    try {
+      const decoded = Buffer.from(trimmed, 'base64').toString('utf8').trim();
+      if (decoded.startsWith('{')) trimmed = decoded;
+    } catch {
+      return null;
+    }
+  }
+
+  const parsed = JSON.parse(trimmed);
+  const projectId = String(parsed.project_id || parsed.projectId || '').trim();
+  const clientEmail = String(parsed.client_email || parsed.clientEmail || '').trim();
+  const privateKey = normalizeFirebasePrivateKey(parsed.private_key || parsed.privateKey);
+  if (!projectId || !clientEmail || !privateKey || projectId.includes('YOUR_')) {
+    return null;
+  }
+  return { projectId, clientEmail, privateKey };
+}
+
+function isWindowsAbsolutePath(p) {
+  return /^[a-zA-Z]:[\\/]/.test(p) || p.startsWith('\\\\');
+}
+
+/**
+ * Resolves Firebase Admin credentials safely for both Vercel serverless and local dev.
+ * Production / Vercel prefers explicit environment credentials and ignores Windows file paths.
+ */
+export function resolveFirebaseCredentialConfig(env = process.env, cwd = process.cwd()) {
+  const isVercel = Boolean(env.VERCEL);
+
+  // 1. Preferred in Vercel / Production: Full JSON (or base64 JSON) in FIREBASE_SERVICE_ACCOUNT_KEY
+  if (env.FIREBASE_SERVICE_ACCOUNT_KEY) {
+    try {
+      const cred = parseServiceAccountJson(env.FIREBASE_SERVICE_ACCOUNT_KEY);
+      if (cred) {
+        return { source: 'FIREBASE_SERVICE_ACCOUNT_KEY', credential: cred };
+      }
+    } catch (err) {
+      console.error('[Firebase Admin] Failed to parse FIREBASE_SERVICE_ACCOUNT_KEY:', err.message);
+    }
+  }
+
+  // 2. Preferred in Vercel / Production: Individual environment variables
+  const projectId = String(env.FIREBASE_PROJECT_ID || '').trim();
+  const clientEmail = String(env.FIREBASE_CLIENT_EMAIL || '').trim();
+  const privateKey = normalizeFirebasePrivateKey(env.FIREBASE_PRIVATE_KEY);
+  if (projectId && clientEmail && privateKey && !projectId.includes('YOUR_')) {
+    return {
+      source: 'FIREBASE_ENV_VARS',
+      credential: { projectId, clientEmail, privateKey },
+    };
+  }
+
+  // 3. Local Development fallback: local service-account JSON file (ignored if Windows path on Vercel)
+  const configuredPath = String(env.FIREBASE_SERVICE_ACCOUNT_PATH || '').trim();
+  const candidatePaths = [
+    configuredPath && !(isVercel && isWindowsAbsolutePath(configuredPath)) ? configuredPath : null,
+    path.join(cwd, 'firebase-service-account.json'),
+    path.join(cwd, '.firebase-service-account.json'),
+  ].filter(Boolean);
+
+  for (const filePath of candidatePaths) {
+    if (fs.existsSync(filePath)) {
+      try {
+        const cred = parseServiceAccountJson(fs.readFileSync(filePath, 'utf8'));
+        if (cred) {
+          return {
+            source: `LOCAL_FILE:${path.basename(filePath)}`,
+            credential: cred,
+          };
+        }
+      } catch (err) {
+        console.error(`[Firebase Admin] Failed reading service account file (${path.basename(filePath)}):`, err.message);
+      }
+    }
+  }
+
+  return null;
+}
+
+function resolveCanonicalAppUrl(env = process.env) {
+  const configured = String(env.APP_URL || '').trim();
+  if (configured) return configured.replace(/\/+$/, '');
+  const vercelHost = String(env.VERCEL_PROJECT_PRODUCTION_URL || env.VERCEL_URL || '').trim();
+  if (vercelHost) {
+    return (vercelHost.startsWith('http') ? vercelHost : `https://${vercelHost}`).replace(/\/+$/, '');
+  }
+  return 'http://localhost:3000';
+}
+
 function initFirebase() {
   if (isInitialized && authInstance) return authInstance;
 
@@ -26,80 +168,25 @@ function initFirebase() {
     }
   }
 
-  // 1. Local Development: Load securely from local service account JSON file
-  const candidatePaths = [
-    process.env.FIREBASE_SERVICE_ACCOUNT_PATH,
-    path.join(process.cwd(), 'firebase-service-account.json'),
-    path.join(process.cwd(), '.firebase-service-account.json'),
-  ].filter(Boolean);
-
-  for (const filePath of candidatePaths) {
-    if (fs.existsSync(filePath)) {
-      try {
-        const raw = fs.readFileSync(filePath, 'utf8');
-        const parsed = JSON.parse(raw);
-        if (parsed.project_id && parsed.private_key) {
-          const app = initializeApp({
-            credential: cert(parsed),
-          });
-          authInstance = getAuth(app);
-          isInitialized = true;
-          console.log(`[Firebase Admin] Initialized from local service account file: ${path.basename(filePath)} (Project: ${parsed.project_id})`);
-          return authInstance;
-        }
-      } catch (err) {
-        console.error(`[Firebase Admin] Failed reading service account file (${path.basename(filePath)}):`, err.message);
-      }
-    }
+  const resolved = resolveFirebaseCredentialConfig(process.env, process.cwd());
+  if (!resolved) {
+    return null;
   }
 
-  // 2. Vercel / Production: Load from FIREBASE_SERVICE_ACCOUNT_KEY JSON string
-  const serviceAccountJson = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
-  if (serviceAccountJson && !serviceAccountJson.includes('YOUR_')) {
-    try {
-      const parsed = JSON.parse(serviceAccountJson);
-      const app = initializeApp({
-        credential: cert(parsed),
-      });
-      authInstance = getAuth(app);
-      isInitialized = true;
-      console.log(`[Firebase Admin] Initialized from FIREBASE_SERVICE_ACCOUNT_KEY (Project: ${parsed.project_id || 'configured'})`);
-      return authInstance;
-    } catch (err) {
-      console.error('[Firebase Admin] Failed to parse FIREBASE_SERVICE_ACCOUNT_KEY JSON:', err.message);
-    }
+  try {
+    const app = initializeApp({
+      credential: cert(resolved.credential),
+    });
+    authInstance = getAuth(app);
+    isInitialized = true;
+    console.log(
+      `[Firebase Admin] Initialized via ${resolved.source} (Project: ${resolved.credential.projectId})`
+    );
+    return authInstance;
+  } catch (err) {
+    console.error('[Firebase Admin] Initialization failed:', err.message);
+    return null;
   }
-
-  // 3. Vercel / Production: Load from individual environment variables
-  const projectId = process.env.FIREBASE_PROJECT_ID;
-  const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
-  let privateKey = process.env.FIREBASE_PRIVATE_KEY;
-
-  if (projectId && clientEmail && privateKey && !projectId.includes('YOUR_')) {
-    try {
-      // Fix Vercel / .env newline escaping in private key
-      if (privateKey.startsWith('"') && privateKey.endsWith('"')) {
-        privateKey = privateKey.slice(1, -1);
-      }
-      privateKey = privateKey.replace(/\\n/g, '\n');
-
-      const app = initializeApp({
-        credential: cert({
-          projectId,
-          clientEmail,
-          privateKey,
-        }),
-      });
-      authInstance = getAuth(app);
-      isInitialized = true;
-      console.log(`[Firebase Admin] Initialized successfully for project: ${projectId}`);
-      return authInstance;
-    } catch (err) {
-      console.error('[Firebase Admin] Initialization failed:', err.message);
-    }
-  }
-
-  return null;
 }
 
 /**
@@ -161,7 +248,7 @@ export async function createOrGetFirebaseUser({ email, password, name }) {
 export async function generateVerificationLink(email, name = '') {
   const normalizedEmail = email.trim().toLowerCase();
   const auth = initFirebase();
-  const appUrl = (process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, '');
+  const appUrl = resolveCanonicalAppUrl();
 
   const actionCodeSettings = {
     // URL to return to after Firebase action code execution
@@ -335,7 +422,7 @@ export async function revokeFirebaseUserSessions(target = {}, options = {}) {
 export async function generatePasswordResetLink(email) {
   const normalizedEmail = email.trim().toLowerCase();
   const auth = initFirebase();
-  const appUrl = (process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, '');
+  const appUrl = resolveCanonicalAppUrl();
 
   const actionCodeSettings = {
     url: `${appUrl}/reset-password?email=${encodeURIComponent(normalizedEmail)}`,
@@ -361,12 +448,15 @@ export async function generatePasswordResetLink(email) {
 export default {
   initFirebase,
   isFirebaseConfigured,
+  normalizeFirebasePrivateKey,
+  resolveFirebaseCredentialConfig,
   createOrGetFirebaseUser,
   generateVerificationLink,
   generatePasswordResetLink,
   checkUserEmailVerified,
   setFirebaseEmailVerified,
   verifyFirebaseIdToken,
+  revokeFirebaseUserSessions,
   getFirebaseAdminAuth,
   getFirebaseUser,
 };

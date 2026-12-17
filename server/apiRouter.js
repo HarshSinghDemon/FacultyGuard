@@ -60,6 +60,8 @@ import {
   verifyWebAuthnAuthentication,
 } from './lib/webauthn.js';
 import { createWorkspaceExtensionsRouter } from './routes/workspaceExtensions.js';
+import { createSecurityIntelligenceRouter } from './routes/securityIntelligence.js';
+import { recordSecurityEvent } from './security/eventCollector.js';
 import { ALLOWED_EXTENSIONS, parseMultipartRequest } from './lib/multipart.js';
 
 export const apiRouter = express.Router();
@@ -193,6 +195,14 @@ apiRouter.use(
   })
 );
 
+apiRouter.use(
+  '/security',
+  createSecurityIntelligenceRouter({
+    database,
+    revokedTokens,
+  })
+);
+
 // ═════════════════════════════════════════════════════════════════════════════
 // 1. SYSTEM DIAGNOSTICS & SUPABASE HEALTH
 // ═════════════════════════════════════════════════════════════════════════════
@@ -212,13 +222,14 @@ apiRouter.get('/auth/bot-protection-status', (req, res) => {
 apiRouter.get('/system/status', async (req, res) => {
   try {
     const supabaseStatus = await testSupabaseConnection();
+    const firebaseActive = isFirebaseConfigured();
     res.json({
       service: 'Faculty Guard',
       version: '3.0.0',
       status: 'ONLINE',
       auth: {
-        provider: isFirebaseConfigured ? 'FIREBASE_ADMIN' : 'IN_MEMORY',
-        active: isFirebaseConfigured,
+        provider: firebaseActive ? 'FIREBASE_ADMIN' : 'IN_MEMORY',
+        active: firebaseActive,
       },
       email: {
         activeProvider: getActiveProviderName(),
@@ -284,6 +295,19 @@ apiRouter.post('/auth/login', loginRateLimiter, async (req, res) => {
       );
       const fbData = await fbResp.json();
       if (!fbResp.ok || !fbData.idToken) {
+        const cleanEmail = email.trim().toLowerCase();
+        const knownProf = supabaseRepo.isReady() ? await supabaseRepo.getProfileByEmail(cleanEmail) : { ok: false };
+        await recordSecurityEvent({
+          req,
+          eventType: 'login_failed',
+          outcome: 'failed',
+          targetUser: knownProf.ok ? knownProf.profile : null,
+          metadata: {
+            attemptedEmail: cleanEmail,
+            reason: fbData?.error?.message || 'INVALID_LOGIN_CREDENTIALS',
+            authMethod: 'password',
+          },
+        });
         return res.status(401).json({
           success: false,
           message: 'Invalid email or password.',
@@ -360,6 +384,14 @@ apiRouter.post('/auth/login', loginRateLimiter, async (req, res) => {
     }
 
     if (user.status === 'locked' || user.status === 'suspended' || user.status === 'archived') {
+      await recordSecurityEvent({
+        req,
+        eventType: 'login_failed',
+        outcome: 'denied',
+        actor: user,
+        targetUser: user,
+        metadata: { reason: `account_${user.status}` },
+      });
       return res.status(403).json({
         success: false,
         message: 'This account is currently paused. Contact your institution administrator.',
@@ -379,6 +411,8 @@ apiRouter.post('/auth/login', loginRateLimiter, async (req, res) => {
         item: 'Account session',
         resource: user.department,
         ipAddress: clientCtx.ipAddress,
+        geoLocation: clientCtx.geoLocation,
+        requestId: clientCtx.requestId,
         outcome: 'Success',
         details: {
           event_phase: 'auth_login',
@@ -387,6 +421,16 @@ apiRouter.post('/auth/login', loginRateLimiter, async (req, res) => {
         },
       });
     }
+
+    await recordSecurityEvent({
+      req,
+      eventType: 'login_success',
+      outcome: 'success',
+      actor: user,
+      metadata: {
+        authMethod: idToken ? 'firebase_token' : 'password',
+      },
+    });
 
     return res.json({ success: true, accessToken, user });
   } catch (err) {
@@ -465,6 +509,7 @@ apiRouter.post('/auth/firebase-session', async (req, res) => {
     }
 
     const accessToken = issueSessionToken(user);
+    const clientCtx = getTrustedClientContext(req);
 
     if (supabaseRepo.isReady()) {
       await supabaseRepo.addAuditLog({
@@ -473,11 +518,29 @@ apiRouter.post('/auth/firebase-session', async (req, res) => {
         actorEmail: user.email,
         actorRole: user.role,
         action: 'Signed in',
-        item: 'Verified email session',
-        ipAddress: req.ip,
+        item: 'Account session',
+        resource: user.department,
+        ipAddress: clientCtx.ipAddress,
+        geoLocation: clientCtx.geoLocation,
+        requestId: clientCtx.requestId,
         outcome: 'Success',
+        details: {
+          event_phase: 'auth_login',
+          auth_method: 'firebase_client',
+          user_agent: clientCtx.userAgent,
+        },
       });
     }
+
+    await recordSecurityEvent({
+      req,
+      eventType: 'login_success',
+      outcome: 'success',
+      actor: user,
+      metadata: {
+        authMethod: 'firebase_client',
+      },
+    });
 
     return res.json({
       success: true,
@@ -492,6 +555,64 @@ apiRouter.post('/auth/firebase-session', async (req, res) => {
       message: 'Invalid or expired credentials. Please sign in again.',
     });
   }
+});
+
+// Rate-limited server event endpoint for client-side Firebase login failures.
+// Never accepts passwords/tokens and never exposes account existence to the caller.
+apiRouter.post('/auth/failed-login-event', loginRateLimiter, async (req, res) => {
+  const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+  const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim().slice(0, 80) : 'INVALID_CREDENTIALS';
+  const portal = req.body?.portal === 'admin' ? 'admin' : 'faculty';
+
+  if (!email || !email.includes('@')) {
+    return res.status(400).json({ success: false, message: 'Valid email identifier is required.' });
+  }
+
+  // Strictly ignore any client-supplied password/token fields if accidentally included
+  const clientCtx = getTrustedClientContext(req);
+  let matchedProfile = null;
+  if (supabaseRepo.isReady()) {
+    const prof = await supabaseRepo.getProfileByEmail(email).catch(() => ({ ok: false }));
+    if (prof?.ok && prof.profile) matchedProfile = prof.profile;
+  }
+
+  // Never attribute unverified failed login as an authenticated actorId; store targetUser for correlation only
+  await supabaseRepo.addAuditLog({
+    actorId: null,
+    actorName: matchedProfile?.name || email,
+    actorEmail: email,
+    actorRole: matchedProfile?.role || portal,
+    action: 'Failed sign-in attempt',
+    item: `${portal === 'admin' ? 'Admin' : 'Faculty'} portal login`,
+    resource: matchedProfile?.department || 'Authentication',
+    ipAddress: clientCtx.ipAddress,
+    geoLocation: clientCtx.geoLocation,
+    requestId: clientCtx.requestId,
+    outcome: 'Failed',
+    details: {
+      event_phase: 'auth_login_failed',
+      reason,
+      portal,
+      targetUserId: matchedProfile?.id || null,
+      user_agent: clientCtx.userAgent,
+    },
+  }).catch(() => {});
+
+  await recordSecurityEvent({
+    req,
+    eventType: 'login_failed',
+    outcome: 'failed',
+    actor: null,
+    targetUser: matchedProfile,
+    metadata: {
+      attemptedEmail: email,
+      reason,
+      portal,
+      authMethod: 'firebase_client',
+    },
+  });
+
+  return res.json({ success: true });
 });
 
 apiRouter.post('/auth/register-sync', async (req, res) => {
@@ -548,7 +669,9 @@ apiRouter.post('/auth/register-sync', async (req, res) => {
       actorRole: 'faculty',
       action: 'Registered account',
       item: `Department: ${department.trim()}`,
-      ipAddress: req.ip,
+      ipAddress: getTrustedClientContext(req).ipAddress,
+        geoLocation: getTrustedClientContext(req).geoLocation,
+        requestId: getTrustedClientContext(req).requestId,
       outcome: 'Pending verification',
     });
   }
@@ -862,11 +985,20 @@ apiRouter.post('/auth/check-verification', async (req, res) => {
   }
 });
 
-apiRouter.post('/auth/logout', (req, res) => {
+apiRouter.post('/auth/logout', async (req, res) => {
+  const user = await resolveAuthenticatedUser(req).catch(() => null);
   const authHeader = req.headers.authorization || '';
   if (authHeader.startsWith('Bearer ')) {
     const token = authHeader.substring(7).trim();
     if (token) revokedTokens.add(token);
+  }
+  if (user) {
+    await recordSecurityEvent({
+      req,
+      eventType: 'logout',
+      outcome: 'success',
+      actor: user,
+    });
   }
   return res.json({ success: true });
 });
@@ -959,7 +1091,9 @@ apiRouter.post('/auth/reset-password', async (req, res) => {
       actorRole: 'faculty',
       action: 'Password reset',
       item: 'Account password updated',
-      ipAddress: req.ip,
+      ipAddress: getTrustedClientContext(req).ipAddress,
+        geoLocation: getTrustedClientContext(req).geoLocation,
+        requestId: getTrustedClientContext(req).requestId,
       outcome: 'Success',
     });
   }
@@ -1198,6 +1332,8 @@ apiRouter.post('/auth/passkey/register-verify', async (req, res) => {
         item: record.name,
         resource: user.department,
         ipAddress: clientCtx.ipAddress,
+        geoLocation: clientCtx.geoLocation,
+        requestId: clientCtx.requestId,
         outcome: 'Success',
         details: { credentialId: record.id.slice(0, 16), algorithm: record.algorithm, userAgent: clientCtx.userAgent },
       });
@@ -1368,13 +1504,34 @@ apiRouter.post('/auth/passkey/login-verify', loginRateLimiter, async (req, res) 
         item: matching.name || 'Passkey',
         resource: user.department,
         ipAddress: clientCtx.ipAddress,
+        geoLocation: clientCtx.geoLocation,
+        requestId: clientCtx.requestId,
         outcome: 'Success',
         details: { event_phase: 'auth_login', auth_method: 'passkey', credentialId: matching.id.slice(0, 16), userAgent: clientCtx.userAgent },
       });
     }
 
+    await recordSecurityEvent({
+      req,
+      eventType: 'login_success',
+      outcome: 'success',
+      actor: user,
+      metadata: {
+        authMethod: 'passkey',
+        passkeyName: matching.name || 'Passkey',
+      },
+    });
+
     return res.json({ success: true, accessToken, user });
   } catch (err) {
+    await recordSecurityEvent({
+      req,
+      eventType: 'login_failed',
+      outcome: 'failed',
+      actor: user,
+      targetUser: user,
+      metadata: { authMethod: 'passkey', reason: err.message || 'verification_failed' },
+    });
     return res.status(401).json({
       success: false,
       message: err.message || 'Passkey signature verification failed.',
@@ -1472,7 +1629,9 @@ apiRouter.post('/departments', async (req, res) => {
     actorRole: user.role,
     action: 'Created department',
     item: created.department.name,
-    ipAddress: req.ip,
+    ipAddress: getTrustedClientContext(req).ipAddress,
+        geoLocation: getTrustedClientContext(req).geoLocation,
+        requestId: getTrustedClientContext(req).requestId,
     outcome: 'Success',
   });
 
@@ -1516,7 +1675,9 @@ apiRouter.delete('/departments/:id', async (req, res) => {
     actorRole: user.role,
     action: 'Deleted department',
     item: deptRes.department.name,
-    ipAddress: req.ip,
+    ipAddress: getTrustedClientContext(req).ipAddress,
+        geoLocation: getTrustedClientContext(req).geoLocation,
+        requestId: getTrustedClientContext(req).requestId,
     outcome: 'Success',
   });
 
@@ -1599,7 +1760,9 @@ apiRouter.patch('/profile', async (req, res) => {
     actorRole: updated.profile.role,
     action: 'Updated profile',
     item: `Profile details (${updated.profile.department})`,
-    ipAddress: req.ip,
+    ipAddress: getTrustedClientContext(req).ipAddress,
+        geoLocation: getTrustedClientContext(req).geoLocation,
+        requestId: getTrustedClientContext(req).requestId,
     outcome: 'Success',
   });
 
@@ -2028,6 +2191,15 @@ apiRouter.post('/documents/upload', async (req, res) => {
       },
     });
 
+    await recordSecurityEvent({
+      req,
+      eventType: 'upload',
+      outcome: 'success',
+      actor: user,
+      document: uploadResult.document,
+      bytesTransferred: uploadResult.document.fileSizeBytes || 0,
+    });
+
     return res.status(201).json({
       success: true,
       document: uploadResult.document,
@@ -2053,6 +2225,18 @@ apiRouter.get('/documents/:id/signed-url', async (req, res) => {
 
   const doc = docRes.document;
   if (!canAccessDocument(doc, user)) {
+    await recordSecurityEvent({
+      req,
+      eventType: 'access_denied',
+      outcome: 'denied',
+      actor: user,
+      document: doc,
+      metadata: {
+        tamperAttempt: true,
+        route: 'GET /documents/:id/signed-url',
+        isDownload: req.query.download === '1' || req.query.download === 'true',
+      },
+    });
     return res.status(403).json({
       success: false,
       message: 'You do not have permission to open or download this document.',
@@ -2102,6 +2286,20 @@ apiRouter.get('/documents/:id/signed-url', async (req, res) => {
 
   await supabaseRepo.incrementDocumentOpen(doc.id, doc.openCount || 0);
 
+  await recordSecurityEvent({
+    req,
+    eventType: 'signed_url_issued',
+    outcome: 'success',
+    actor: user,
+    document: doc,
+    bytesTransferred: isDownload ? (doc.fileSizeBytes || 0) : 0,
+    metadata: {
+      mode: isDownload ? 'download' : 'preview',
+      isPreview: !isDownload,
+      signedUrlExpiresIn: signed.expiresIn,
+    },
+  });
+
   return res.json({
     success: true,
     signedUrl: signed.signedUrl,
@@ -2109,6 +2307,42 @@ apiRouter.get('/documents/:id/signed-url', async (req, res) => {
     mimeType: doc.mimeType,
     title: doc.title,
   });
+});
+
+// Explicit client confirmation once browser download / preview fetch actually completes
+apiRouter.post('/documents/:id/download-confirmed', async (req, res) => {
+  const user = await resolveAuthenticatedUser(req);
+  if (!user) return res.status(401).json({ success: false, message: 'Authentication required.' });
+
+  const docRes = await supabaseRepo.getDocumentById(req.params.id);
+  if (!docRes.ok || !docRes.document) {
+    return res.status(404).json({ success: false, message: 'Document not found.' });
+  }
+  const doc = docRes.document;
+  if (!canAccessDocument(doc, user)) {
+    await recordSecurityEvent({
+      req,
+      eventType: 'access_denied',
+      outcome: 'denied',
+      actor: user,
+      document: doc,
+      metadata: { tamperAttempt: true, route: 'POST /documents/:id/download-confirmed' },
+    });
+    return res.status(403).json({ success: false, message: 'Access denied.' });
+  }
+
+  const mode = req.body?.mode === 'preview' ? 'preview' : 'download';
+  await recordSecurityEvent({
+    req,
+    eventType: mode === 'preview' ? 'file_preview' : 'download_completed',
+    outcome: 'success',
+    actor: user,
+    document: doc,
+    bytesTransferred: doc.fileSizeBytes || 0,
+    metadata: { confirmedByClient: true, mode },
+  });
+
+  return res.json({ success: true });
 });
 
 // Rename / Move category or folder
@@ -2143,7 +2377,9 @@ apiRouter.patch('/documents/:id', async (req, res) => {
     action: 'Updated document details',
     item: updated.document.title,
     documentId: updated.document.id,
-    ipAddress: req.ip,
+    ipAddress: getTrustedClientContext(req).ipAddress,
+        geoLocation: getTrustedClientContext(req).geoLocation,
+        requestId: getTrustedClientContext(req).requestId,
     outcome: 'Success',
   });
 
@@ -2161,6 +2397,14 @@ apiRouter.delete('/documents/:id', async (req, res) => {
   }
 
   if (!canManageDocument(docRes.document, user)) {
+    await recordSecurityEvent({
+      req,
+      eventType: 'access_denied',
+      outcome: 'denied',
+      actor: user,
+      document: docRes.document,
+      metadata: { tamperAttempt: true, route: 'DELETE /documents/:id' },
+    });
     return res.status(403).json({ success: false, message: 'Only the document owner or an administrator can delete this file.' });
   }
 
@@ -2176,8 +2420,19 @@ apiRouter.delete('/documents/:id', async (req, res) => {
     actorRole: user.role,
     action: 'Deleted document',
     item: docRes.document.title,
-    ipAddress: req.ip,
+    ipAddress: getTrustedClientContext(req).ipAddress,
+        geoLocation: getTrustedClientContext(req).geoLocation,
+        requestId: getTrustedClientContext(req).requestId,
     outcome: 'Success',
+  });
+
+  await recordSecurityEvent({
+    req,
+    eventType: 'delete',
+    outcome: 'success',
+    actor: user,
+    document: docRes.document,
+    bytesTransferred: docRes.document.fileSizeBytes || 0,
   });
 
   return res.json({ success: true });
@@ -2217,6 +2472,14 @@ apiRouter.post('/faculty/documents/:id/controls', async (req, res) => {
   }
 
   if (!canManageDocument(docRes.document, user)) {
+    await recordSecurityEvent({
+      req,
+      eventType: 'access_denied',
+      outcome: 'denied',
+      actor: user,
+      document: docRes.document,
+      metadata: { tamperAttempt: true, route: 'POST /faculty/documents/:id/controls' },
+    });
     return res.status(403).json({
       success: false,
       message: 'Only the file owner or an administrator can change permissions.',
@@ -2244,8 +2507,23 @@ apiRouter.post('/faculty/documents/:id/controls', async (req, res) => {
     item: synced.document.title,
     resource: `Access: ${synced.document.accessLevel}`,
     documentId: synced.document.id,
-    ipAddress: req.ip,
+    ipAddress: getTrustedClientContext(req).ipAddress,
+        geoLocation: getTrustedClientContext(req).geoLocation,
+        requestId: getTrustedClientContext(req).requestId,
     outcome: 'Success',
+  });
+
+  await recordSecurityEvent({
+    req,
+    eventType: 'permission_granted',
+    outcome: 'success',
+    actor: user,
+    document: synced.document,
+    metadata: {
+      accessLevel: synced.document.accessLevel,
+      chosenPeopleCount: Array.isArray(synced.document.chosenPeople) ? synced.document.chosenPeople.length : 0,
+      crossDepartment: synced.document.accessLevel === 'Institution',
+    },
   });
 
   return res.json({ success: true, document: synced.document });
@@ -2309,7 +2587,9 @@ apiRouter.post('/alerts/:id/action', async (req, res) => {
     action: action === 'lock' ? 'Protected account' : action === 'confirm' ? 'Confirmed alert' : 'Dismissed alert',
     item: updated.alert.title,
     documentId: updated.alert.document_id,
-    ipAddress: req.ip,
+    ipAddress: getTrustedClientContext(req).ipAddress,
+        geoLocation: getTrustedClientContext(req).geoLocation,
+        requestId: getTrustedClientContext(req).requestId,
     outcome: 'Executed',
   });
 
@@ -2491,7 +2771,9 @@ apiRouter.post(['/admin/users/invite', '/admin/invite'], async (req, res) => {
     action: 'Invited faculty member',
     item: normalized,
     resource: enforcedDept,
-    ipAddress: req.ip,
+    ipAddress: getTrustedClientContext(req).ipAddress,
+        geoLocation: getTrustedClientContext(req).geoLocation,
+        requestId: getTrustedClientContext(req).requestId,
     outcome: 'Sent',
   });
 
@@ -2580,12 +2862,32 @@ apiRouter.patch('/users/:id/status', async (req, res) => {
     },
   });
 
+  if (isSuspending) {
+    await recordSecurityEvent({
+      req,
+      eventType: 'user_suspended',
+      outcome: 'success',
+      actor: admin,
+      targetUser: updated.profile,
+      metadata: { nextStatus, reason },
+    });
+  }
+
   return res.json({ success: true, user: updated.profile });
 });
 
 apiRouter.patch('/users/:id/role', async (req, res) => {
   const admin = await resolveAuthenticatedUser(req);
   if (!isFullAdmin(admin)) {
+    if (admin) {
+      await recordSecurityEvent({
+        req,
+        eventType: 'access_denied',
+        outcome: 'denied',
+        actor: admin,
+        metadata: { tamperAttempt: true, route: 'PATCH /users/:id/role', attemptedRole: req.body?.role },
+      });
+    }
     return res.status(403).json({ success: false, message: 'Institution administrator access required to change roles.' });
   }
   if (!['faculty', 'head_of_dept', 'admin'].includes(req.body.role)) {
@@ -2602,8 +2904,19 @@ apiRouter.patch('/users/:id/role', async (req, res) => {
     action: `Changed role to ${req.body.role}`,
     item: updated.profile.email,
     resource: updated.profile.department,
-    ipAddress: req.ip,
+    ipAddress: getTrustedClientContext(req).ipAddress,
+        geoLocation: getTrustedClientContext(req).geoLocation,
+        requestId: getTrustedClientContext(req).requestId,
     outcome: 'Success',
+  });
+
+  await recordSecurityEvent({
+    req,
+    eventType: 'role_change',
+    outcome: 'success',
+    actor: admin,
+    targetUser: updated.profile,
+    metadata: { nextRole: req.body.role },
   });
 
   return res.json({ success: true, user: updated.profile });
@@ -2634,7 +2947,9 @@ const handleQuarantine = async (req, res) => {
     item: updated.document.title,
     documentId: updated.document.id,
     resource: updated.document.department,
-    ipAddress: req.ip,
+    ipAddress: getTrustedClientContext(req).ipAddress,
+        geoLocation: getTrustedClientContext(req).geoLocation,
+        requestId: getTrustedClientContext(req).requestId,
     outcome: 'Success',
   });
 
@@ -2672,7 +2987,9 @@ apiRouter.post('/notices/:id/respond', async (req, res) => {
     actorRole: user.role,
     action: confirmed ? 'Confirmed sign-in notice' : 'Reported unfamiliar sign-in',
     item: updated.notice.title,
-    ipAddress: req.ip,
+    ipAddress: getTrustedClientContext(req).ipAddress,
+        geoLocation: getTrustedClientContext(req).geoLocation,
+        requestId: getTrustedClientContext(req).requestId,
     outcome: 'Recorded',
   });
 
@@ -2729,7 +3046,9 @@ apiRouter.post('/admin/settings', async (req, res) => {
     actorRole: 'admin',
     action: 'Updated security settings',
     item: 'Institutional policy configuration',
-    ipAddress: req.ip,
+    ipAddress: getTrustedClientContext(req).ipAddress,
+        geoLocation: getTrustedClientContext(req).geoLocation,
+        requestId: getTrustedClientContext(req).requestId,
     outcome: 'Success',
   });
   return res.json({ success: true, settings: saved.settings });

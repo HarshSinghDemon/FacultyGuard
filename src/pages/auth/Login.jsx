@@ -85,6 +85,13 @@ export function LoginPage() {
             fbErr.code === 'auth/user-not-found' ||
             fbErr.code === 'auth/too-many-requests'
           ) {
+            apiClient
+              .post('/auth/failed-login-event', {
+                email: targetEmail,
+                reason: fbErr.code,
+                portal: 'faculty',
+              })
+              .catch(() => {});
             throw fbErr;
           }
         }

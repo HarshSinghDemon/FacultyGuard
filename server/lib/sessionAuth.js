@@ -5,16 +5,34 @@
  */
 
 import crypto from 'crypto';
+import net from 'net';
+import { ipAddress as vercelIpAddress, geolocation as vercelGeolocation } from '@vercel/functions';
 import { verifyFirebaseIdToken } from './firebaseAdmin.js';
 
 const TOKEN_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 const EPHEMERAL_DEV_SECRET = crypto.randomBytes(32).toString('hex');
 const memoryRevokedBeforeMs = new Map();
+const PROFILE_AUTH_CACHE_TTL_MS = 15 * 1000;
+const profileAuthCache = new Map();
+
+export function invalidateProfileAuthCache(userOrKey = null) {
+  if (!userOrKey) {
+    profileAuthCache.clear();
+    return;
+  }
+  if (typeof userOrKey === 'string') {
+    profileAuthCache.delete(userOrKey.toLowerCase().trim());
+    return;
+  }
+  if (userOrKey.id) profileAuthCache.delete(String(userOrKey.id));
+  if (userOrKey.email) profileAuthCache.delete(userOrKey.email.toLowerCase().trim());
+}
 
 export function recordUserSessionInvalidation(user, invalidatedAtMs = Date.now()) {
   if (!user) return;
   if (user.id) memoryRevokedBeforeMs.set(String(user.id), invalidatedAtMs);
   if (user.email) memoryRevokedBeforeMs.set(user.email.toLowerCase().trim(), invalidatedAtMs);
+  invalidateProfileAuthCache(user);
 }
 
 function getEffectiveInvalidatedAtMs(profile) {
@@ -127,18 +145,35 @@ export async function resolveVerifiedUserFromRequest(req, { supabaseRepo, databa
     if (!claims) return null;
 
     if (supabaseRepo?.isReady()) {
-      const prof = claims.email
-        ? await supabaseRepo.getProfileByEmail(claims.email)
-        : await supabaseRepo.getProfileById(claims.sub);
-      if (prof.ok && prof.profile) {
-        if (prof.profile.status === 'locked' || prof.profile.status === 'suspended' || prof.profile.status === 'archived') {
+      const cacheKey = (claims.email || claims.sub || '').toLowerCase().trim();
+      const cached = cacheKey ? profileAuthCache.get(cacheKey) : null;
+      let profile = cached && Date.now() < cached.expiresAt ? cached.profile : null;
+
+      if (!profile) {
+        const prof = claims.email
+          ? await supabaseRepo.getProfileByEmail(claims.email)
+          : await supabaseRepo.getProfileById(claims.sub);
+        if (prof.ok && prof.profile) {
+          profile = prof.profile;
+          if (cacheKey) {
+            if (profileAuthCache.size >= 500) {
+              const firstKey = profileAuthCache.keys().next().value;
+              if (firstKey !== undefined) profileAuthCache.delete(firstKey);
+            }
+            profileAuthCache.set(cacheKey, { profile, expiresAt: Date.now() + PROFILE_AUTH_CACHE_TTL_MS });
+          }
+        }
+      }
+
+      if (profile) {
+        if (profile.status === 'locked' || profile.status === 'suspended' || profile.status === 'archived') {
           return null;
         }
-        const invalidatedMs = getEffectiveInvalidatedAtMs(prof.profile);
+        const invalidatedMs = getEffectiveInvalidatedAtMs(profile);
         if (invalidatedMs > 0 && claims.iat < invalidatedMs) {
           return null;
         }
-        return prof.profile;
+        return profile;
       }
     }
 
@@ -167,18 +202,26 @@ export async function resolveVerifiedUserFromRequest(req, { supabaseRepo, databa
     const normalizedEmail = decoded.email.toLowerCase().trim();
 
     if (supabaseRepo?.isReady()) {
-      const prof = await supabaseRepo.getProfileByEmail(normalizedEmail);
-      if (prof.ok && prof.profile) {
-        if (prof.profile.status === 'locked' || prof.profile.status === 'suspended' || prof.profile.status === 'archived') {
+      const cached = profileAuthCache.get(normalizedEmail);
+      let profile = cached && Date.now() < cached.expiresAt ? cached.profile : null;
+      if (!profile) {
+        const prof = await supabaseRepo.getProfileByEmail(normalizedEmail);
+        if (prof.ok && prof.profile) {
+          profile = prof.profile;
+          profileAuthCache.set(normalizedEmail, { profile, expiresAt: Date.now() + PROFILE_AUTH_CACHE_TTL_MS });
+        }
+      }
+      if (profile) {
+        if (profile.status === 'locked' || profile.status === 'suspended' || profile.status === 'archived') {
           return null;
         }
-        if (prof.profile.tokenInvalidatedAt && typeof decoded.auth_time === 'number') {
+        if (profile.tokenInvalidatedAt && typeof decoded.auth_time === 'number') {
           const authMs = decoded.auth_time * 1000;
-          if (authMs < new Date(prof.profile.tokenInvalidatedAt).getTime()) {
+          if (authMs < new Date(profile.tokenInvalidatedAt).getTime()) {
             return null;
           }
         }
-        return prof.profile;
+        return profile;
       }
     }
 
@@ -237,22 +280,131 @@ export function filterItemsByAdminScope(items = [], user, getDepartment = (item)
 }
 
 /**
- * Normalizes trusted server-side proxy/socket IP and User-Agent without honoring spoofable client body values.
+ * Validates and normalizes IPv4 / IPv6 addresses using Node's native net.isIP.
+ */
+export function normalizeValidIp(candidate) {
+  if (!candidate || typeof candidate !== 'string') return null;
+  let clean = candidate.trim();
+  if (!clean) return null;
+  // Handle single comma-separated hop carefully
+  if (clean.includes(',')) {
+    clean = clean.split(',')[0].trim();
+  }
+  // Strip IPv6 brackets and optional port: [::1]:1234 or 1.2.3.4:1234
+  if (clean.startsWith('[')) {
+    const closeIdx = clean.indexOf(']');
+    if (closeIdx > 0) clean = clean.slice(1, closeIdx);
+  } else if (clean.includes('.') && clean.includes(':')) {
+    const lastColon = clean.lastIndexOf(':');
+    const portPart = clean.slice(lastColon + 1);
+    if (/^\d+$/.test(portPart) && !clean.startsWith('::ffff:')) {
+      clean = clean.slice(0, lastColon);
+    }
+  }
+  if (clean.startsWith('::ffff:')) {
+    clean = clean.slice(7);
+  }
+  return net.isIP(clean) ? clean : null;
+}
+
+export function isLocalLoopbackIp(ip) {
+  if (!ip) return true;
+  const low = String(ip).trim().toLowerCase();
+  return (
+    low === '127.0.0.1' ||
+    low === '::1' ||
+    low === '::ffff:127.0.0.1' ||
+    low === '0.0.0.0' ||
+    low === '::' ||
+    low === 'localhost'
+  );
+}
+
+export function formatIpForUi(storedIp) {
+  if (!storedIp || storedIp === '—') return 'IP unavailable in local development.';
+  const clean = String(storedIp).trim();
+  if (isLocalLoopbackIp(clean)) return 'IP unavailable in local development.';
+  return clean;
+}
+
+function buildVercelHeaderRequest(req) {
+  const hdrs = req?.headers;
+  if (hdrs && typeof hdrs.get === 'function') return req;
+  return {
+    headers: {
+      get: (name) => {
+        if (!hdrs) return null;
+        const val = hdrs[name] ?? hdrs[String(name).toLowerCase()];
+        if (Array.isArray(val)) return val[0] ?? null;
+        return typeof val === 'string' ? val : null;
+      },
+    },
+  };
+}
+
+/**
+ * Extracts verified server-side IP, optional Vercel geolocation, Request ID, and User-Agent.
+ * Never honors spoofed body IPs or untrusted proxy headers outside the Vercel runtime.
  */
 export function getTrustedClientContext(req) {
-  let rawIp = req.ip || req.socket?.remoteAddress || '127.0.0.1';
-  if (process.env.VERCEL && typeof req.headers['x-real-ip'] === 'string') {
-    rawIp = req.headers['x-real-ip'].trim();
+  const isVercel = Boolean(process.env.VERCEL);
+  const requestId =
+    (typeof req?.headers?.['x-vercel-id'] === 'string' && req.headers['x-vercel-id'].trim()) ||
+    (typeof req?.headers?.['x-request-id'] === 'string' && req.headers['x-request-id'].trim()) ||
+    crypto.randomUUID();
+
+  const vercelReq = isVercel ? buildVercelHeaderRequest(req) : null;
+  let candidate = null;
+  if (isVercel) {
+    try {
+      const fromVercelHelper = vercelIpAddress(vercelReq);
+      if (fromVercelHelper) candidate = normalizeValidIp(fromVercelHelper);
+    } catch {}
+    if (!candidate && typeof req?.headers?.['x-vercel-forwarded-for'] === 'string') {
+      candidate = normalizeValidIp(req.headers['x-vercel-forwarded-for']);
+    }
+    if (!candidate && typeof req?.headers?.['x-real-ip'] === 'string') {
+      candidate = normalizeValidIp(req.headers['x-real-ip']);
+    }
+    if (!candidate && typeof req?.headers?.['x-forwarded-for'] === 'string') {
+      candidate = normalizeValidIp(req.headers['x-forwarded-for']);
+    }
   }
-  if (rawIp.startsWith('::ffff:')) {
-    rawIp = rawIp.slice(7);
+
+  if (!candidate) {
+    // Non-Vercel local/standalone requests strictly rely on verified socket peer IP (ignores spoofed XFF)
+    const socketAddr = req?.socket?.remoteAddress || req?.connection?.remoteAddress || (!isVercel ? null : req?.ip);
+    candidate = normalizeValidIp(socketAddr || (isVercel ? null : req?.ip));
   }
-  if (rawIp === '::1') {
-    rawIp = '127.0.0.1';
+
+  const isLocalDev = !candidate || isLocalLoopbackIp(candidate);
+  const ipAddress = isLocalDev ? null : candidate;
+  const ipDisplay = isLocalDev ? 'IP unavailable in local development.' : candidate;
+
+  let geoLocation = null;
+  if (isVercel && !isLocalDev) {
+    try {
+      const geo = vercelGeolocation(vercelReq);
+      const parts = [geo?.city, geo?.countryRegion, geo?.country]
+        .filter((p) => typeof p === 'string' && p.trim())
+        .map((p) => {
+          try {
+            return decodeURIComponent(p).trim();
+          } catch {
+            return p.trim();
+          }
+        });
+      if (parts.length > 0) geoLocation = parts.join(', ');
+    } catch {}
   }
-  const userAgent = String(req.headers['user-agent'] || 'Unknown client').slice(0, 240);
+
+  const userAgent = String(req?.headers?.['user-agent'] || 'Unknown client').slice(0, 240);
   return {
-    ipAddress: rawIp,
+    ipAddress,
+    ipDisplay,
+    isLocalDev,
+    geoLocation,
+    requestId,
     userAgent,
   };
 }

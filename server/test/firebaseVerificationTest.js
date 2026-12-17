@@ -10,7 +10,11 @@ import { app as testApp } from '../app.js';
 import { issueSignedSessionToken } from '../lib/sessionAuth.js';
 import { supabaseClient } from '../lib/supabase.js';
 import { renderVerificationEmailHtml, renderVerificationEmailText } from '../lib/verificationEmailTemplate.js';
-import { generateVerificationLink } from '../lib/firebaseAdmin.js';
+import {
+  generateVerificationLink,
+  normalizeFirebasePrivateKey,
+  resolveFirebaseCredentialConfig,
+} from '../lib/firebaseAdmin.js';
 import { getActiveProviderName } from '../lib/mailer.js';
 
 function cborEncodeUint(major, num) {
@@ -86,6 +90,71 @@ async function runTestSuite() {
   });
   assert(textOutput.toLowerCase().includes('verify your email address'), 'Text template includes heading');
   assert(textOutput.includes(dummyLink), 'Text template includes link');
+
+  // TEST SUITE 1B: Firebase Private Key Parsing & Vercel Env Precedence
+  console.log('\n--- TEST SUITE 1B: Firebase Admin Vercel Env Precedence & Key Parsing ---');
+  const fakePem = '-----BEGIN PRIVATE KEY-----\nMIIEvAIBADANBgkqhkiG9w0BAQEF\n-----END PRIVATE KEY-----';
+  const quotedEscaped = `"${fakePem.replace(/\n/g, '\\n')}"`;
+  const doubleEscaped = fakePem.replace(/\n/g, '\\\\n');
+  const crlfPem = fakePem.replace(/\n/g, '\r\n');
+  const b64Pem = Buffer.from(fakePem, 'utf8').toString('base64');
+
+  assert(normalizeFirebasePrivateKey(quotedEscaped) === fakePem, 'Normalizes quoted escaped \\n Firebase private key');
+  assert(normalizeFirebasePrivateKey(doubleEscaped) === fakePem, 'Normalizes double-escaped \\\\n Firebase private key');
+  assert(normalizeFirebasePrivateKey(crlfPem) === fakePem, 'Normalizes CRLF newlines in Firebase private key');
+  assert(normalizeFirebasePrivateKey(b64Pem) === fakePem, 'Decodes base64-encoded PEM private key cleanly');
+  assert(normalizeFirebasePrivateKey('YOUR_PRIVATE_KEY') === null, 'Rejects placeholder private key safely');
+
+  const vercelEnvResolved = resolveFirebaseCredentialConfig(
+    {
+      VERCEL: '1',
+      FIREBASE_SERVICE_ACCOUNT_PATH: 'C:\\faculty gaurd\\firebase-service-account.json',
+      FIREBASE_PROJECT_ID: 'proj-vercel-test',
+      FIREBASE_CLIENT_EMAIL: 'svc@proj-vercel-test.iam.gserviceaccount.com',
+      FIREBASE_PRIVATE_KEY: quotedEscaped,
+    },
+    process.cwd()
+  );
+  assert(
+    vercelEnvResolved?.source === 'FIREBASE_ENV_VARS' &&
+      vercelEnvResolved?.credential?.projectId === 'proj-vercel-test' &&
+      vercelEnvResolved?.credential?.privateKey === fakePem,
+    'Vercel runtime prefers FIREBASE_PROJECT_ID/CLIENT_EMAIL/PRIVATE_KEY over Windows file path'
+  );
+
+  const jsonEnvResolved = resolveFirebaseCredentialConfig(
+    {
+      VERCEL: '1',
+      FIREBASE_SERVICE_ACCOUNT_KEY: Buffer.from(
+        JSON.stringify({
+          project_id: 'proj-json-test',
+          client_email: 'json@proj-json-test.iam.gserviceaccount.com',
+          private_key: fakePem.replace(/\n/g, '\\n'),
+        }),
+        'utf8'
+      ).toString('base64'),
+    },
+    process.cwd()
+  );
+  assert(
+    jsonEnvResolved?.source === 'FIREBASE_SERVICE_ACCOUNT_KEY' &&
+      jsonEnvResolved?.credential?.projectId === 'proj-json-test',
+    'Parses base64-encoded FIREBASE_SERVICE_ACCOUNT_KEY JSON cleanly'
+  );
+
+  const localFallbackResolved = resolveFirebaseCredentialConfig(
+    {
+      FIREBASE_PROJECT_ID: process.env.FIREBASE_PROJECT_ID,
+      FIREBASE_CLIENT_EMAIL: process.env.FIREBASE_CLIENT_EMAIL,
+      FIREBASE_SERVICE_ACCOUNT_PATH: './firebase-service-account.json',
+    },
+    process.cwd()
+  );
+  assert(
+    Boolean(localFallbackResolved?.source?.startsWith('LOCAL_FILE:')) &&
+      Boolean(localFallbackResolved?.credential?.privateKey?.includes('BEGIN PRIVATE KEY')),
+    'Preserves local JSON file fallback when FIREBASE_PRIVATE_KEY is unset'
+  );
 
   // TEST SUITE 2: Firebase Link Generation
   console.log('\n--- TEST SUITE 2: Firebase Admin Link Generation ---');
@@ -611,6 +680,16 @@ async function runTestSuite() {
       });
       assert(revokedTokenMe.status === 401, 'Previously valid faculty session token rejected after revocation (401)');
     }
+
+    const statusRes = await fetch(`${baseUrl}/system/status`);
+    const statusJson = await statusRes.json();
+    assert(
+      statusRes.status === 200 &&
+        typeof statusJson.auth?.active === 'boolean' &&
+        statusJson.auth?.active === true &&
+        statusJson.auth?.provider === 'FIREBASE_ADMIN',
+      '/api/system/status reports live boolean Firebase Admin status accurately'
+    );
   } finally {
     if (supabaseClient) {
       await supabaseClient

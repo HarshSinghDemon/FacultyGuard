@@ -26,6 +26,7 @@ import { Select, SearchField } from '../../components/common/FormFields.jsx';
 import { DataTable, Pagination } from '../../components/common/DataTable.jsx';
 import { Avatar, EmptyState } from '../../components/common/FeedbackStates.jsx';
 import { Tabs } from '../../components/common/Tabs.jsx';
+import { IpAddressBadge } from '../../components/common/IpAddressBadge.jsx';
 import { useAuthStore } from '../../shared/store/authStore.js';
 import { apiClient } from '../../shared/api/client.js';
 
@@ -293,7 +294,13 @@ export function AdminAuditLogPage() {
     {
       key: 'ipAddress',
       label: 'IP Address',
-      render: (ev) => <span className="font-mono text-xs text-[var(--ws-text-secondary)]">{ev.ipAddress}</span>,
+      render: (ev) => (
+        <IpAddressBadge
+          ip={ev.ipDisplay || ev.ipAddress}
+          geoLocation={ev.geoLocation || ev.details?.geoLocation}
+          compact
+        />
+      ),
     },
     {
       key: 'timeLabel',
@@ -369,8 +376,12 @@ export function AdminAuditLogPage() {
           <div className={isFullAdmin ? 'md:col-span-8' : 'md:col-span-12'}>
             <SearchField
               value={search}
-              onChange={(val) => {
-                setSearch(val);
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+              onClear={() => {
+                setSearch('');
                 setPage(1);
               }}
               placeholder={
@@ -458,8 +469,12 @@ export function AdminAuditLogPage() {
               <div className="sm:col-span-5">
                 <SearchField
                   value={drillSearch}
-                  onChange={(v) => {
-                    setDrillSearch(v);
+                  onChange={(e) => {
+                    setDrillSearch(e.target.value);
+                    setDrillPage(1);
+                  }}
+                  onClear={() => {
+                    setDrillSearch('');
                     setDrillPage(1);
                   }}
                   placeholder="Search actions, files, IP, file ID..."
@@ -548,9 +563,15 @@ export function AdminAuditLogPage() {
                           </div>
                         )}
                       </div>
-                      <div className="flex-shrink-0 text-right space-y-0.5">
+                      <div className="flex-shrink-0 text-right space-y-1">
                         <div className="font-mono text-[var(--ws-text)]">{l.time}</div>
-                        <div className="font-mono text-[11px] text-[var(--ws-text-muted)]">IP: {l.ipAddress || '—'}</div>
+                        <div className="flex justify-end">
+                          <IpAddressBadge
+                            ip={l.ipDisplay || l.ipAddress}
+                            geoLocation={l.geoLocation || l.details?.geoLocation}
+                            compact
+                          />
+                        </div>
                       </div>
                     </div>
                   ))}

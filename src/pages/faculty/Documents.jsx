@@ -263,9 +263,11 @@ export function FacultyDocumentsPage() {
           document.body.appendChild(link);
           link.click();
           document.body.removeChild(link);
+          apiClient.post(`/documents/${doc.id}/download-confirmed`, { mode: 'download' }).catch(() => {});
           setFeedback({ type: 'success', text: `Downloaded ${doc.title}` });
         } else {
           setPreviewDoc({ ...doc, signedUrl: res.data.signedUrl });
+          apiClient.post(`/documents/${doc.id}/download-confirmed`, { mode: 'preview' }).catch(() => {});
         }
         fetchDocuments();
       }

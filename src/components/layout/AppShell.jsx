@@ -36,6 +36,9 @@ import {
   User,
   Shield,
   Mail,
+  Activity,
+  ShieldCheck,
+  FolderSearch,
 } from 'lucide-react';
 import { FacultyGuardLogo } from '../common/FacultyGuardLogo.jsx';
 import { GlobalSearchModal } from '../common/GlobalSearchModal.jsx';
@@ -142,10 +145,18 @@ export function AppShell({
       ],
     },
     {
+      heading: 'Security Centre',
+      items: [
+        { label: 'Security Overview', to: '/admin/security', icon: ShieldCheck, end: true },
+        { label: 'Sign-in Activity', to: '/admin/security/signin-activity', icon: Activity },
+        { label: 'File Activity', to: '/admin/security/file-activity', icon: FileText },
+      ],
+    },
+    {
       heading: 'Security & Audit',
       items: [
         { label: 'File Permissions', to: '/admin/permissions', icon: KeyRound },
-        { label: 'Security Alerts', to: '/admin/alerts', icon: ShieldAlert },
+        { label: 'Security Alerts', to: '/admin/alerts', icon: Shield },
         { label: 'Audit Log', to: '/admin/audit-log', icon: ClipboardList },
       ],
     },
@@ -182,6 +193,7 @@ export function AppShell({
       <NavLink
         key={item.to}
         to={item.to}
+        end={Boolean(item.end)}
         title={sidebarCollapsed && !isMobile ? item.label : undefined}
         className={({ isActive }) =>
           cn(

@@ -26,7 +26,12 @@ export function ProtectedRoute({ children, requiredRole, allowedRole }) {
   const isAdminFamily = (r) => r === 'admin' || r === 'head_of_dept';
 
   if (role) {
-    const authorized = role === 'admin' ? isAdminFamily(user.role) : user.role === role;
+    const authorized =
+      role === 'full_admin'
+        ? user.role === 'admin'
+        : role === 'admin'
+          ? isAdminFamily(user.role)
+          : user.role === role;
     if (!authorized) {
       const fallbackTarget = isAdminFamily(user.role) ? '/admin/dashboard' : '/faculty/dashboard';
       return <Navigate to={fallbackTarget} replace />;

@@ -131,6 +131,7 @@ export function AdminDocumentsPage() {
       const res = await apiClient.get(`/documents/${doc.id}/signed-url${download ? '?download=1' : ''}`);
       if (res.data?.signedUrl) {
         window.open(res.data.signedUrl, '_blank', 'noopener,noreferrer');
+        apiClient.post(`/documents/${doc.id}/download-confirmed`, { mode: download ? 'download' : 'preview' }).catch(() => {});
       }
     } catch (err) {
       setFeedback({ type: 'error', text: err.response?.data?.message || 'Unable to generate signed link.' });

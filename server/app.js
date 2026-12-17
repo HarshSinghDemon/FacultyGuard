@@ -10,6 +10,7 @@ import { apiRouter } from './apiRouter.js';
 import { createInternalWeeklyReportsRouter } from './routes/internalWeeklyReports.js';
 import { database } from './dataStore.js';
 import { sendWeeklyReportsToAllUsers } from './jobs/weeklyReportJob.js';
+import { processPendingDetectionBatch } from './security/eventCollector.js';
 
 export const app = express();
 
@@ -113,6 +114,21 @@ app.all(['/api/jobs/weekly-report', '/jobs/weekly-report'], async (req, res) => 
       success: false,
       error: err.message
     });
+  }
+});
+
+// Durable background worker endpoint for processing pending Layer-B ML detection queue
+app.all(['/api/jobs/security-detection', '/jobs/security-detection'], async (req, res) => {
+  const cronSecret = process.env.CRON_SECRET;
+  const authHeader = req.headers['authorization'];
+  if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
+    return res.status(401).json({ success: false, message: 'Unauthorized security worker dispatch' });
+  }
+  try {
+    const result = await processPendingDetectionBatch({ limit: 25 });
+    return res.json({ success: true, timestamp: new Date().toISOString(), ...result });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: err.message });
   }
 });
 

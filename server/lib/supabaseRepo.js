@@ -11,6 +11,8 @@ import {
   ensurePrivateDocumentsBucket,
 } from './supabase.js';
 import { formatBytesLabel } from './multipart.js';
+import { formatIpForUi, invalidateProfileAuthCache } from './sessionAuth.js';
+import { auditResponseCache } from './responseCache.js';
 
 function mapProfileRow(row) {
   if (!row) return null;
@@ -286,7 +288,9 @@ export const supabaseRepo = {
     }
 
     if (res.error) return { ok: false, error: res.error.message };
-    return { ok: true, profile: mapProfileRow(res.data) };
+    const mapped = mapProfileRow(res.data);
+    invalidateProfileAuthCache(mapped);
+    return { ok: true, profile: mapped };
   },
 
   async listProfiles() {
@@ -566,15 +570,24 @@ export const supabaseRepo = {
     resource = null,
     documentId = null,
     ipAddress = null,
+    geoLocation = null,
+    requestId = null,
     outcome = 'Success',
     riskScore = 0,
     riskLevel = 'Normal',
     details = {},
   }) {
     if (!supabaseClient) return { ok: false };
+    auditResponseCache.invalidateAll();
     const validActorId = actorId && /^[0-9a-f-]{36}$/i.test(actorId) ? actorId : null;
     const validDocId = documentId && /^[0-9a-f-]{36}$/i.test(documentId) ? documentId : null;
-    const { data, error } = await supabaseClient
+    const storedIp = ipAddress === '127.0.0.1' || ipAddress === '::1' || ipAddress === '—' ? null : ipAddress;
+    const enrichedDetails = {
+      ...(details || {}),
+      ...(geoLocation ? { geoLocation } : {}),
+      ...(requestId ? { requestId } : {}),
+    };
+    let { data, error } = await supabaseClient
       .from('audit_logs')
       .insert({
         actor_id: validActorId,
@@ -585,59 +598,109 @@ export const supabaseRepo = {
         item,
         resource,
         document_id: validDocId,
-        ip_address: ipAddress,
+        ip_address: storedIp,
+        geo_location: geoLocation,
+        request_id: requestId,
         outcome,
         risk_score: riskScore,
         risk_level: riskLevel,
-        details,
+        details: enrichedDetails,
       })
       .select('*')
       .single();
+
+    if (error && (error.message || '').toLowerCase().includes('geo_location')) {
+      ({ data, error } = await supabaseClient
+        .from('audit_logs')
+        .insert({
+          actor_id: validActorId,
+          actor_name: actorName || 'System',
+          actor_email: actorEmail,
+          actor_role: actorRole,
+          action,
+          item,
+          resource,
+          document_id: validDocId,
+          ip_address: storedIp,
+          outcome,
+          risk_score: riskScore,
+          risk_level: riskLevel,
+          details: enrichedDetails,
+        })
+        .select('*')
+        .single());
+    }
     if (error) return { ok: false, error: error.message };
     return { ok: true, log: data };
   },
 
-  async listAuditLogs(limit = 300) {
+  async listAuditLogs(limitOrOpts = 300) {
     if (!supabaseClient) return { ok: false, reason: 'NOT_CONFIGURED' };
-    const { data, error } = await supabaseClient
+    const opts =
+      typeof limitOrOpts === 'number'
+        ? { limit: limitOrOpts, actorId: null, actorEmail: null, lightweight: false }
+        : {
+            limit: limitOrOpts?.limit ?? 200,
+            actorId: limitOrOpts?.actorId ?? null,
+            actorEmail: limitOrOpts?.actorEmail ?? null,
+            lightweight: Boolean(limitOrOpts?.lightweight),
+          };
+
+    const cols = opts.lightweight
+      ? 'id,actor_id,actor_name,actor_email,actor_role,action,item,resource,document_id,ip_address,outcome,risk_score,risk_level,occurred_at'
+      : '*';
+
+    let q = supabaseClient
       .from('audit_logs')
-      .select('*')
+      .select(cols)
       .order('occurred_at', { ascending: false })
-      .limit(limit);
+      .limit(opts.limit);
+
+    if (opts.actorId) q = q.eq('actor_id', opts.actorId);
+    if (opts.actorEmail) q = q.ilike('actor_email', opts.actorEmail);
+
+    const { data, error } = await q;
     if (error) return { ok: false, error: error.message };
-    const logs = (data || []).map((row, idx) => ({
-      id: row.id,
-      eventId: row.id.slice(0, 8).toUpperCase(),
-      actorId: row.actor_id || null,
-      userId: row.actor_id || null,
-      time: new Date(row.occurred_at).toLocaleString('en-US', {
-        month: 'short',
-        day: 'numeric',
-        hour: 'numeric',
-        minute: '2-digit',
-      }),
-      timestamp: row.occurred_at,
-      occurred_at: row.occurred_at,
-      user: row.actor_name,
-      actor: row.actor_name,
-      actorEmail: row.actor_email,
-      role: row.actor_role,
-      action: row.action,
-      item: row.item,
-      target: row.item,
-      resource: row.resource || row.item,
-      documentId: row.document_id || null,
-      document_id: row.document_id || null,
-      ip: row.ip_address || '—',
-      ipAddress: row.ip_address || '—',
-      outcome: row.outcome,
-      risk: row.risk_score,
-      riskScore: row.risk_score,
-      risk_score: (row.risk_score || 0) / 100,
-      riskLevel: row.risk_level,
-      details: row.details || {},
-      idx,
-    }));
+    const logs = (data || []).map((row, idx) => {
+      const uiIp = formatIpForUi(row.ip_address);
+      const geo = row.geo_location || row.details?.geoLocation || null;
+      return {
+        id: row.id,
+        eventId: row.id.slice(0, 8).toUpperCase(),
+        actorId: row.actor_id || null,
+        userId: row.actor_id || null,
+        time: new Date(row.occurred_at).toLocaleString('en-US', {
+          month: 'short',
+          day: 'numeric',
+          hour: 'numeric',
+          minute: '2-digit',
+        }),
+        timestamp: row.occurred_at,
+        occurred_at: row.occurred_at,
+        user: row.actor_name,
+        actor: row.actor_name,
+        actorEmail: row.actor_email,
+        role: row.actor_role,
+        action: row.action,
+        item: row.item,
+        target: row.item,
+        resource: row.resource || row.item,
+        documentId: row.document_id || null,
+        document_id: row.document_id || null,
+        ip: uiIp,
+        ipAddress: uiIp,
+        rawIp: row.ip_address || null,
+        geoLocation: geo,
+        requestId: row.request_id || row.details?.requestId || null,
+        outcome: row.outcome,
+        risk: row.risk_score,
+        riskScore: row.risk_score,
+        risk_score: (row.risk_score || 0) / 100,
+        riskLevel: row.risk_level,
+        details: row.details || {},
+        idx,
+      };
+    });
     return { ok: true, logs };
   },
 

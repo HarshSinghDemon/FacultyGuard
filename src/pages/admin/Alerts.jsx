@@ -13,6 +13,7 @@ import { SearchField, Select } from '../../components/common/FormFields.jsx';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog.jsx';
 import { EmptyState } from '../../components/common/FeedbackStates.jsx';
 import { ShimmerText } from '../../components/transitions/index.jsx';
+import { AlertDetailModal } from '../../components/security/AlertDetailModal.jsx';
 import { apiClient } from '../../shared/api/client.js';
 
 export function AdminAlertsPage() {
@@ -23,6 +24,7 @@ export function AdminAlertsPage() {
   const [search, setSearch] = useState('');
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [dossierAlertId, setDossierAlertId] = useState(null);
   const [confirmLock, setConfirmLock] = useState(null);
   const [acting, setActing] = useState(false);
   const [feedback, setFeedback] = useState(null);
@@ -195,6 +197,13 @@ export function AdminAlertsPage() {
                     >
                       <Eye className="w-3.5 h-3.5 text-[var(--ws-accent)]" /> Why flagged
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => setDossierAlertId(alert.id)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--ws-border)] bg-[var(--ws-surface-alt)] hover:bg-[var(--ws-surface-subtle)] text-xs font-medium text-[var(--ws-text)] cursor-pointer"
+                    >
+                      <ShieldAlert className="w-3.5 h-3.5 text-[#C96A4B]" /> Dossier
+                    </button>
                     {isOpen && (
                       <>
                         <button
@@ -237,6 +246,12 @@ export function AdminAlertsPage() {
         loading={acting}
         onConfirm={() => handleAction(confirmLock.id, 'lock')}
         onCancel={() => setConfirmLock(null)}
+      />
+
+      <AlertDetailModal
+        alertId={dossierAlertId}
+        onClose={() => setDossierAlertId(null)}
+        onActionComplete={loadAlerts}
       />
     </AppShell>
   );

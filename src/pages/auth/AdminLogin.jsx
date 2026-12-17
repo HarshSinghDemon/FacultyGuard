@@ -76,6 +76,13 @@ export function AdminLoginPage() {
             fbErr.code === 'auth/user-not-found' ||
             fbErr.code === 'auth/too-many-requests'
           ) {
+            apiClient
+              .post('/auth/failed-login-event', {
+                email: targetEmail,
+                reason: fbErr.code,
+                portal: 'admin',
+              })
+              .catch(() => {});
             throw fbErr;
           }
         }

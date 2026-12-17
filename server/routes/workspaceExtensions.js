@@ -18,6 +18,8 @@ import {
 import { ALLOWED_EXTENSIONS, parseMultipartRequest } from '../lib/multipart.js';
 import { generatePasswordResetLink, revokeFirebaseUserSessions } from '../lib/firebaseAdmin.js';
 import { sendCustomVerificationEmail, getActiveProviderName } from '../lib/mailer.js';
+import { auditResponseCache } from '../lib/responseCache.js';
+import { recordSecurityEvent } from '../security/eventCollector.js';
 
 export function createWorkspaceExtensionsRouter({
   resolveAuthenticatedUser,
@@ -81,7 +83,9 @@ export function createWorkspaceExtensionsRouter({
       actorRole: user.role,
       action: 'Updated department',
       item: updated.department.name,
-      ipAddress: req.ip,
+      ipAddress: getTrustedClientContext(req).ipAddress,
+      geoLocation: getTrustedClientContext(req).geoLocation,
+      requestId: getTrustedClientContext(req).requestId,
       outcome: 'Success',
     });
 
@@ -109,7 +113,9 @@ export function createWorkspaceExtensionsRouter({
       actorRole: user.role,
       action: archived ? 'Archived department' : 'Restored department',
       item: resArch.department.name,
-      ipAddress: req.ip,
+      ipAddress: getTrustedClientContext(req).ipAddress,
+      geoLocation: getTrustedClientContext(req).geoLocation,
+      requestId: getTrustedClientContext(req).requestId,
       outcome: 'Success',
     });
 
@@ -129,6 +135,14 @@ export function createWorkspaceExtensionsRouter({
     }
 
     if (!canManageDepartmentScope(admin, targetRes.profile.department)) {
+      await recordSecurityEvent({
+        req,
+        eventType: 'access_denied',
+        outcome: 'denied',
+        actor: admin,
+        targetUser: targetRes.profile,
+        metadata: { tamperAttempt: true, route: 'PATCH /users/:id', attemptedAction: 'modify_out_of_scope_user' },
+      });
       return res.status(403).json({ success: false, message: 'Cannot modify a faculty account outside your department.' });
     }
 
@@ -139,6 +153,14 @@ export function createWorkspaceExtensionsRouter({
 
     if (department !== undefined && department.trim() !== targetRes.profile.department) {
       if (!isFullAdmin(admin)) {
+        await recordSecurityEvent({
+          req,
+          eventType: 'access_denied',
+          outcome: 'denied',
+          actor: admin,
+          targetUser: targetRes.profile,
+          metadata: { tamperAttempt: true, route: 'PATCH /users/:id', attemptedAction: 'cross_department_transfer' },
+        });
         return res.status(403).json({
           success: false,
           message: 'Only an institution administrator can transfer faculty across departments.',
@@ -158,9 +180,25 @@ export function createWorkspaceExtensionsRouter({
       action: 'Updated faculty record',
       item: updated.profile.email,
       resource: updated.profile.department,
-      ipAddress: req.ip,
+      ipAddress: getTrustedClientContext(req).ipAddress,
+      geoLocation: getTrustedClientContext(req).geoLocation,
+      requestId: getTrustedClientContext(req).requestId,
       outcome: 'Success',
     });
+
+    if (updates.department) {
+      await recordSecurityEvent({
+        req,
+        eventType: 'department_change',
+        outcome: 'success',
+        actor: admin,
+        targetUser: updated.profile,
+        metadata: {
+          previousDepartment: targetRes.profile.department,
+          nextDepartment: updates.department,
+        },
+      });
+    }
 
     return res.json({ success: true, user: updated.profile });
   });
@@ -201,7 +239,9 @@ export function createWorkspaceExtensionsRouter({
         action: 'Initiated password reset',
         item: targetRes.profile.email,
         resource: targetRes.profile.department,
-        ipAddress: req.ip,
+        ipAddress: getTrustedClientContext(req).ipAddress,
+      geoLocation: getTrustedClientContext(req).geoLocation,
+      requestId: getTrustedClientContext(req).requestId,
         outcome: provider !== 'none' ? 'Email dispatched' : 'Link prepared',
       });
 
@@ -229,6 +269,14 @@ export function createWorkspaceExtensionsRouter({
     }
 
     if (!canManageDocument(docRes.document, user)) {
+      await recordSecurityEvent({
+        req,
+        eventType: 'access_denied',
+        outcome: 'denied',
+        actor: user,
+        document: docRes.document,
+        metadata: { tamperAttempt: true, route: 'POST /documents/:id/replace' },
+      });
       return res.status(403).json({ success: false, message: 'Only the document owner or authorized administrator can replace this file.' });
     }
 
@@ -267,8 +315,19 @@ export function createWorkspaceExtensionsRouter({
         item: replaced.document.title,
         documentId: replaced.document.id,
         resource: replaced.document.department,
-        ipAddress: req.ip,
+        ipAddress: getTrustedClientContext(req).ipAddress,
+      geoLocation: getTrustedClientContext(req).geoLocation,
+      requestId: getTrustedClientContext(req).requestId,
         outcome: 'Success',
+      });
+
+      await recordSecurityEvent({
+        req,
+        eventType: 'file_replace',
+        outcome: 'success',
+        actor: user,
+        document: replaced.document,
+        bytesTransferred: file.size || 0,
       });
 
       return res.json({ success: true, document: replaced.document });
@@ -287,6 +346,14 @@ export function createWorkspaceExtensionsRouter({
     }
 
     if (!canManageDocument(docRes.document, user)) {
+      await recordSecurityEvent({
+        req,
+        eventType: 'access_denied',
+        outcome: 'denied',
+        actor: user,
+        document: docRes.document,
+        metadata: { tamperAttempt: true, route: 'POST /documents/:id/archive' },
+      });
       return res.status(403).json({ success: false, message: 'Not authorized to archive this document.' });
     }
 
@@ -305,8 +372,19 @@ export function createWorkspaceExtensionsRouter({
       action: archived ? 'Archived document' : 'Restored archived document',
       item: updated.document.title,
       documentId: updated.document.id,
-      ipAddress: req.ip,
+      ipAddress: getTrustedClientContext(req).ipAddress,
+      geoLocation: getTrustedClientContext(req).geoLocation,
+      requestId: getTrustedClientContext(req).requestId,
       outcome: 'Success',
+    });
+
+    await recordSecurityEvent({
+      req,
+      eventType: 'archive',
+      outcome: 'success',
+      actor: user,
+      document: updated.document,
+      metadata: { archived },
     });
 
     return res.json({ success: true, document: updated.document });
@@ -346,6 +424,14 @@ export function createWorkspaceExtensionsRouter({
     }
 
     if (!canManageDocument(docRes.document, user)) {
+      await recordSecurityEvent({
+        req,
+        eventType: 'access_denied',
+        outcome: 'denied',
+        actor: user,
+        document: docRes.document,
+        metadata: { tamperAttempt: true, route: 'POST /documents/:id/permissions' },
+      });
       return res.status(403).json({ success: false, message: 'Only the owner or scoped administrator can grant access.' });
     }
 
@@ -357,11 +443,28 @@ export function createWorkspaceExtensionsRouter({
     // HODs cannot grant permissions across department boundaries
     if (user.role === 'head_of_dept') {
       if (granteeDepartment && !canManageDepartmentScope(user, granteeDepartment)) {
+        await recordSecurityEvent({
+          req,
+          eventType: 'access_denied',
+          outcome: 'denied',
+          actor: user,
+          document: docRes.document,
+          metadata: { tamperAttempt: true, route: 'POST /documents/:id/permissions', targetDepartment: granteeDepartment },
+        });
         return res.status(403).json({ success: false, message: 'HOD cannot grant permissions to another department.' });
       }
       if (granteeEmail) {
         const targetProf = await supabaseRepo.getProfileByEmail(granteeEmail.trim().toLowerCase());
         if (targetProf.ok && targetProf.profile && !canManageDepartmentScope(user, targetProf.profile.department)) {
+          await recordSecurityEvent({
+            req,
+            eventType: 'access_denied',
+            outcome: 'denied',
+            actor: user,
+            targetUser: targetProf.profile,
+            document: docRes.document,
+            metadata: { tamperAttempt: true, route: 'POST /documents/:id/permissions', targetDepartment: targetProf.profile.department },
+          });
           return res.status(403).json({
             success: false,
             message: 'HOD can only grant access to faculty members inside their assigned department.',
@@ -425,6 +528,25 @@ export function createWorkspaceExtensionsRouter({
       },
     });
 
+    await recordSecurityEvent({
+      req,
+      eventType: 'permission_granted',
+      outcome: 'success',
+      actor: user,
+      document: docRes.document,
+      metadata: {
+        granteeEmail: granteeEmail || '',
+        granteeDepartment: granteeDepartment || '',
+        permissionLevel,
+        canView: Boolean(canView),
+        canDownload: Boolean(canDownload),
+        canEdit: Boolean(canEdit),
+        crossDepartment: Boolean(
+          granteeDepartment && granteeDepartment.trim().toLowerCase() !== (docRes.document.department || '').trim().toLowerCase()
+        ),
+      },
+    });
+
     return res.status(201).json({ success: true, permission: granted.permission });
   });
 
@@ -437,6 +559,14 @@ export function createWorkspaceExtensionsRouter({
       return res.status(404).json({ success: false, message: 'Document not found.' });
     }
     if (!canManageDocument(docRes.document, user)) {
+      await recordSecurityEvent({
+        req,
+        eventType: 'access_denied',
+        outcome: 'denied',
+        actor: user,
+        document: docRes.document,
+        metadata: { tamperAttempt: true, route: 'DELETE /documents/:id/permissions' },
+      });
       return res.status(403).json({ success: false, message: 'Not authorized to revoke permissions for this file.' });
     }
 
@@ -462,8 +592,21 @@ export function createWorkspaceExtensionsRouter({
       item: docRes.document.title,
       resource: targetPerm?.grantee_email || targetPerm?.grantee_department || req.params.permId,
       documentId: docRes.document.id,
-      ipAddress: req.ip,
+      ipAddress: getTrustedClientContext(req).ipAddress,
+      geoLocation: getTrustedClientContext(req).geoLocation,
+      requestId: getTrustedClientContext(req).requestId,
       outcome: 'Success',
+    });
+
+    await recordSecurityEvent({
+      req,
+      eventType: 'permission_revoked',
+      outcome: 'success',
+      actor: user,
+      document: docRes.document,
+      metadata: {
+        grantee: targetPerm?.grantee_email || targetPerm?.grantee_department || req.params.permId,
+      },
     });
 
     return res.json({ success: true });
@@ -570,7 +713,9 @@ export function createWorkspaceExtensionsRouter({
       item: docRes.document.title,
       resource: docRes.document.department,
       documentId: docRes.document.id,
-      ipAddress: req.ip,
+      ipAddress: getTrustedClientContext(req).ipAddress,
+      geoLocation: getTrustedClientContext(req).geoLocation,
+      requestId: getTrustedClientContext(req).requestId,
       outcome: 'Pending review',
     });
 
@@ -626,8 +771,26 @@ export function createWorkspaceExtensionsRouter({
       item: reviewed.submission.document_title,
       resource: reviewed.submission.department,
       documentId: reviewed.submission.document_id,
-      ipAddress: req.ip,
+      ipAddress: getTrustedClientContext(req).ipAddress,
+      geoLocation: getTrustedClientContext(req).geoLocation,
+      requestId: getTrustedClientContext(req).requestId,
       outcome: 'Recorded',
+    });
+
+    await recordSecurityEvent({
+      req,
+      eventType: 'approval_reviewed',
+      outcome: 'success',
+      actor: admin,
+      document: {
+        id: reviewed.submission.document_id,
+        title: reviewed.submission.document_title,
+        department: reviewed.submission.department,
+      },
+      metadata: {
+        decision,
+        status: reviewed.submission.status,
+      },
     });
 
     return res.json({ success: true, submission: reviewed.submission });
@@ -682,7 +845,9 @@ export function createWorkspaceExtensionsRouter({
       action: 'Published announcement',
       item: created.announcement.title,
       resource: enforcedDept || 'Institution-wide',
-      ipAddress: req.ip,
+      ipAddress: getTrustedClientContext(req).ipAddress,
+      geoLocation: getTrustedClientContext(req).geoLocation,
+      requestId: getTrustedClientContext(req).requestId,
       outcome: 'Delivered',
     });
 
@@ -735,7 +900,9 @@ export function createWorkspaceExtensionsRouter({
       action: 'Created support ticket',
       item: created.ticket.subject,
       resource: category,
-      ipAddress: req.ip,
+      ipAddress: getTrustedClientContext(req).ipAddress,
+      geoLocation: getTrustedClientContext(req).geoLocation,
+      requestId: getTrustedClientContext(req).requestId,
       outcome: 'Open',
     });
 
@@ -807,6 +974,14 @@ export function createWorkspaceExtensionsRouter({
     const target = targetRes.profile;
     const guard = canMutateTargetAccount(admin, target, allRes.ok ? allRes.users : []);
     if (!guard.allowed) {
+      await recordSecurityEvent({
+        req,
+        eventType: 'access_denied',
+        outcome: 'denied',
+        actor: admin,
+        targetUser: target,
+        metadata: { tamperAttempt: true, route: 'POST /users/:id/revoke-sessions' },
+      });
       return res.status(403).json({ success: false, message: guard.message });
     }
 
@@ -858,6 +1033,15 @@ export function createWorkspaceExtensionsRouter({
       },
     });
 
+    await recordSecurityEvent({
+      req,
+      eventType: shouldSuspend ? 'user_suspended' : 'session_revoked',
+      outcome: 'success',
+      actor: admin,
+      targetUser: updated.profile,
+      metadata: { reason, suspendAccount: shouldSuspend },
+    });
+
     return res.json({
       success: true,
       message: shouldSuspend
@@ -872,8 +1056,11 @@ export function createWorkspaceExtensionsRouter({
     const user = await resolveAuthenticatedUser(req);
     if (!user) return res.status(401).json({ success: false, message: 'Authentication required.' });
 
+    const cached = auditResponseCache.get(user, 'access-history');
+    if (cached) return res.json(cached);
+
     const [logsRes, docsRes, usersRes] = await Promise.all([
-      supabaseRepo.listAuditLogs(400),
+      supabaseRepo.listAuditLogs({ limit: 200, lightweight: true }),
       supabaseRepo.listDocuments(),
       isAdminOrHod(user) ? supabaseRepo.listProfiles() : Promise.resolve({ ok: true, users: [user] }),
     ]);
@@ -927,7 +1114,9 @@ export function createWorkspaceExtensionsRouter({
       };
     });
 
-    return res.json({ success: true, events });
+    const payload = { success: true, events };
+    auditResponseCache.set(user, 'access-history', payload, 15000);
+    return res.json(payload);
   });
 
   // ── 11. USER-FIRST AUDIT OVERVIEW & DRILL-DOWN (PHASE 6) ─────────────────
@@ -938,24 +1127,30 @@ export function createWorkspaceExtensionsRouter({
       return res.status(403).json({ success: false, message: 'Administrator or HOD access required.' });
     }
 
+    const search = (req.query.search || '').toString().trim().toLowerCase();
+    const deptFilter = (req.query.department || 'ALL').toString().trim().toLowerCase();
+    const cacheKey = `audit-users:${search}:${deptFilter}`;
+    const cached = auditResponseCache.get(user, cacheKey);
+    if (cached) return res.json(cached);
+
     const [profilesRes, logsRes] = await Promise.all([
       supabaseRepo.listProfiles(),
-      supabaseRepo.listAuditLogs(500),
+      supabaseRepo.listAuditLogs({ limit: 250, lightweight: true }),
     ]);
 
     const allUsers = profilesRes.ok ? profilesRes.users : [];
     const scopedUsers = isFullAdmin(user) ? allUsers : filterItemsByAdminScope(allUsers, user);
     const logs = logsRes.ok ? logsRes.logs : [];
 
-    const search = (req.query.search || '').toString().trim().toLowerCase();
-    const deptFilter = (req.query.department || 'ALL').toString().trim().toLowerCase();
+    const searchQ = (req.query.search || '').toString().trim().toLowerCase();
+    const deptFilterQ = (req.query.department || 'ALL').toString().trim().toLowerCase();
 
     const rows = scopedUsers
       .filter((u) => {
-        if (deptFilter !== 'all' && (u.department || '').toLowerCase() !== deptFilter) return false;
-        if (search) {
+        if (deptFilterQ !== 'all' && (u.department || '').toLowerCase() !== deptFilterQ) return false;
+        if (searchQ) {
           const hay = `${u.name} ${u.email} ${u.id} ${u.role} ${u.department}`.toLowerCase();
-          if (!hay.includes(search)) return false;
+          if (!hay.includes(searchQ)) return false;
         }
         return true;
       })
@@ -978,7 +1173,9 @@ export function createWorkspaceExtensionsRouter({
       })
       .sort((a, b) => b.totalActions - a.totalActions);
 
-    return res.json({ success: true, users: rows });
+    const outPayload = { success: true, users: rows };
+    auditResponseCache.set(user, `audit-users:${searchQ}:${deptFilterQ}`, outPayload, 15000);
+    return res.json(outPayload);
   });
 
   router.get('/audit/users/:userId', async (req, res) => {
@@ -1001,11 +1198,12 @@ export function createWorkspaceExtensionsRouter({
       });
     }
 
-    const logsRes = await supabaseRepo.listAuditLogs(500);
-    const targetEmail = (target.email || '').toLowerCase();
-    let userLogs = (logsRes.ok ? logsRes.logs : []).filter(
-      (l) => l.actorId === target.id || (l.actorEmail || '').toLowerCase() === targetEmail
-    );
+    const logsRes = await supabaseRepo.listAuditLogs({ limit: 200, actorId: target.id });
+    let userLogs = logsRes.ok ? logsRes.logs : [];
+    if (userLogs.length === 0 && target.email) {
+      const fallbackEmail = await supabaseRepo.listAuditLogs({ limit: 150, actorEmail: target.email });
+      if (fallbackEmail.ok) userLogs = fallbackEmail.logs;
+    }
 
     const q = (req.query.search || '').toString().trim().toLowerCase();
     const action = (req.query.action || 'ALL').toString();

@@ -28,6 +28,7 @@ import { Input, Select, SearchField } from '../../components/common/FormFields.j
 import { DataTable, Pagination } from '../../components/common/DataTable.jsx';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog.jsx';
 import { Avatar, EmptyState } from '../../components/common/FeedbackStates.jsx';
+import { IpAddressBadge } from '../../components/common/IpAddressBadge.jsx';
 import { useAuthStore } from '../../shared/store/authStore.js';
 import { apiClient } from '../../shared/api/client.js';
 
@@ -52,6 +53,29 @@ export function AdminUsersPage() {
   const [editUser, setEditUser] = useState(null);
   const [editForm, setEditForm] = useState({ name: '', designation: '', department: '' });
   const [inspectUser, setInspectUser] = useState(null);
+  const [inspectTab, setInspectTab] = useState('overview');
+  const [securityProfile, setSecurityProfile] = useState(null);
+  const [securityProfileLoading, setSecurityProfileLoading] = useState(false);
+
+  const loadUserSecurityProfile = async (userId) => {
+    setSecurityProfileLoading(true);
+    try {
+      const res = await apiClient.get(`/security/users/${userId}/profile`);
+      setSecurityProfile(res.data || null);
+    } catch {
+      setSecurityProfile({ error: 'Could not load security profile for this account.' });
+    } finally {
+      setSecurityProfileLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (inspectUser) {
+      setInspectTab('overview');
+      setSecurityProfile(null);
+      loadUserSecurityProfile(inspectUser.id);
+    }
+  }, [inspectUser?.id]);
 
   const [confirmState, setConfirmState] = useState(null); // { type: 'status' | 'reset' | 'revoke', member, nextStatus? }
   const [actionReason, setActionReason] = useState('');
@@ -607,10 +631,10 @@ export function AdminUsersPage() {
         </div>
       )}
 
-      {/* INSPECT PROFILE & ACTIVITY MODAL */}
+      {/* INSPECT PROFILE & SECURITY MODAL */}
       {inspectUser && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#141812]/50 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-2xl bg-[var(--ws-surface)] border border-[var(--ws-border)] shadow-xl p-6 space-y-4">
+          <div className="w-full max-w-2xl rounded-2xl bg-[var(--ws-surface)] border border-[var(--ws-border)] shadow-xl p-6 space-y-4 max-h-[90vh] flex flex-col">
             <div className="flex items-start justify-between gap-4 border-b border-[var(--ws-border)] pb-3">
               <div className="flex items-center gap-3">
                 <Avatar name={inspectUser.name} src={inspectUser.avatarUrl} size="md" />
@@ -625,44 +649,186 @@ export function AdminUsersPage() {
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="p-3 rounded-xl bg-[var(--ws-surface-alt)] border border-[var(--ws-border)] col-span-2">
-                <div className="text-[var(--ws-text-muted)]">User UUID</div>
-                <div className="font-mono text-[11px] text-[var(--ws-text)] mt-0.5 break-all">{inspectUser.id}</div>
-              </div>
-              <div className="p-3 rounded-xl bg-[var(--ws-surface-alt)] border border-[var(--ws-border)]">
-                <div className="text-[var(--ws-text-muted)]">Role &amp; Status</div>
-                <div className="font-semibold text-[var(--ws-text)] mt-0.5">
-                  {inspectUser.role} · {inspectUser.status}
-                </div>
-              </div>
-              <div className="p-3 rounded-xl bg-[var(--ws-surface-alt)] border border-[var(--ws-border)]">
-                <div className="text-[var(--ws-text-muted)]">Registered &amp; Last Active</div>
-                <div className="font-semibold text-[var(--ws-text)] mt-0.5">
-                  {inspectUser.createdAt ? new Date(inspectUser.createdAt).toLocaleDateString() : '—'} ·{' '}
-                  {inspectUser.lastActive || 'Recently'}
-                </div>
-              </div>
-              {inspectUser.suspensionReason && (
-                <div className="p-3 rounded-xl bg-[var(--status-alert-bg)] border border-[var(--status-alert-border)] col-span-2">
-                  <div className="text-[var(--status-alert-text)] font-medium">Suspension / Revocation Note</div>
-                  <div className="text-[var(--ws-text)] mt-0.5">{inspectUser.suspensionReason}</div>
-                </div>
-              )}
+
+            {/* Modal Tabs */}
+            <div className="flex items-center gap-2 border-b border-[var(--ws-border)] pb-2 text-xs">
+              <button
+                type="button"
+                onClick={() => setInspectTab('overview')}
+                className={`px-3 py-1.5 rounded-lg font-medium cursor-pointer ${
+                  inspectTab === 'overview'
+                    ? 'bg-[var(--ws-accent)] text-[var(--ws-accent-fg)]'
+                    : 'text-[var(--ws-text-secondary)] hover:bg-[var(--ws-surface-alt)]'
+                }`}
+              >
+                Account Overview
+              </button>
+              <button
+                type="button"
+                onClick={() => setInspectTab('security')}
+                className={`px-3 py-1.5 rounded-lg font-medium cursor-pointer ${
+                  inspectTab === 'security'
+                    ? 'bg-[var(--ws-accent)] text-[var(--ws-accent-fg)]'
+                    : 'text-[var(--ws-text-secondary)] hover:bg-[var(--ws-surface-alt)]'
+                }`}
+              >
+                {(() => {
+                  const n = securityProfile?.securitySummary?.openAlertsCount ?? 0;
+                  return `Security Profile (${n} ${n === 1 ? 'Alert' : 'Alerts'})`;
+                })()}
+              </button>
             </div>
-            <div className="space-y-2">
-              <div className="text-xs font-semibold text-[var(--ws-text)]">Recent Account Activity</div>
-              {inspectActivity.length === 0 ? (
-                <p className="text-xs text-[var(--ws-text-muted)] py-3">No recent activity logged for this account.</p>
-              ) : (
-                <div className="divide-y divide-[var(--ws-border)] max-h-56 overflow-y-auto text-xs">
-                  {inspectActivity.map((log) => (
-                    <div key={log.id} className="py-2 flex justify-between gap-3">
-                      <span className="text-[var(--ws-text)] truncate">{log.action} · {log.item}</span>
-                      <span className="text-[var(--ws-text-muted)] flex-shrink-0">{log.time}</span>
+
+            <div className="overflow-y-auto flex-1 space-y-4 pr-1">
+              {inspectTab === 'overview' ? (
+                <>
+                  <div className="grid grid-cols-2 gap-3 text-xs">
+                    <div className="p-3 rounded-xl bg-[var(--ws-surface-alt)] border border-[var(--ws-border)] col-span-2">
+                      <div className="text-[var(--ws-text-muted)]">User UUID</div>
+                      <div className="font-mono text-[11px] text-[var(--ws-text)] mt-0.5 break-all">{inspectUser.id}</div>
                     </div>
-                  ))}
-                </div>
+                    <div className="p-3 rounded-xl bg-[var(--ws-surface-alt)] border border-[var(--ws-border)]">
+                      <div className="text-[var(--ws-text-muted)]">Role &amp; Status</div>
+                      <div className="font-semibold text-[var(--ws-text)] mt-0.5">
+                        {inspectUser.role} · {inspectUser.status}
+                      </div>
+                    </div>
+                    <div className="p-3 rounded-xl bg-[var(--ws-surface-alt)] border border-[var(--ws-border)]">
+                      <div className="text-[var(--ws-text-muted)]">Registered &amp; Last Active</div>
+                      <div className="font-semibold text-[var(--ws-text)] mt-0.5">
+                        {inspectUser.createdAt ? new Date(inspectUser.createdAt).toLocaleDateString() : '—'} ·{' '}
+                        {inspectUser.lastActive || 'Recently'}
+                      </div>
+                    </div>
+                    {inspectUser.suspensionReason && (
+                      <div className="p-3 rounded-xl bg-[var(--status-alert-bg)] border border-[var(--status-alert-border)] col-span-2">
+                        <div className="text-[var(--status-alert-text)] font-medium">Suspension / Revocation Note</div>
+                        <div className="text-[var(--ws-text)] mt-0.5">{inspectUser.suspensionReason}</div>
+                      </div>
+                    )}
+                  </div>
+                  <div className="space-y-2">
+                    <div className="text-xs font-semibold text-[var(--ws-text)]">Recent Account Activity</div>
+                    {inspectActivity.length === 0 ? (
+                      <p className="text-xs text-[var(--ws-text-muted)] py-3">No recent activity logged for this account.</p>
+                    ) : (
+                      <div className="divide-y divide-[var(--ws-border)] max-h-56 overflow-y-auto text-xs">
+                        {inspectActivity.map((log) => (
+                          <div key={log.id} className="py-2 flex justify-between gap-3">
+                            <span className="text-[var(--ws-text)] truncate">{log.action} · {log.item}</span>
+                            <span className="text-[var(--ws-text-muted)] flex-shrink-0">{log.time}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </>
+              ) : securityProfileLoading ? (
+                <p className="text-xs text-[var(--ws-text-muted)] py-6 text-center">Loading security telemetry...</p>
+              ) : securityProfile?.error ? (
+                <p className="text-xs text-[var(--status-alert-text)]">{securityProfile.error}</p>
+              ) : (
+                securityProfile && (
+                  <div className="space-y-4 text-xs">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      <div className="p-2.5 rounded-xl bg-[var(--ws-surface-alt)] border border-[var(--ws-border)]">
+                        <div className="text-[var(--ws-text-muted)]">Events</div>
+                        <div className="font-mono font-semibold text-sm text-[var(--ws-text)]">{securityProfile.securitySummary?.totalEvents ?? 0}</div>
+                      </div>
+                      <div className="p-2.5 rounded-xl bg-[var(--ws-surface-alt)] border border-[var(--ws-border)]">
+                        <div className="text-[var(--ws-text-muted)]">Failed Logins</div>
+                        <div className="font-mono font-semibold text-sm text-[var(--ws-text)]">{securityProfile.securitySummary?.failedLogins ?? 0}</div>
+                      </div>
+                      <div className="p-2.5 rounded-xl bg-[var(--ws-surface-alt)] border border-[var(--ws-border)]">
+                        <div className="text-[var(--ws-text-muted)]">Devices / Passkeys</div>
+                        <div className="font-mono font-semibold text-sm text-[var(--ws-text)]">
+                          {securityProfile.securitySummary?.knownDevicesCount ?? 0} / {securityProfile.securitySummary?.registeredPasskeys ?? 0}
+                        </div>
+                      </div>
+                      <div className="p-2.5 rounded-xl bg-[var(--ws-surface-alt)] border border-[var(--ws-border)]">
+                        <div className="text-[var(--ws-text-muted)]">Open Alerts / Cases</div>
+                        <div className="font-mono font-semibold text-sm text-[var(--ws-text)]">
+                          {securityProfile.securitySummary?.openAlertsCount ?? 0} / {securityProfile.securitySummary?.investigationsCount ?? 0}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="font-semibold text-[var(--ws-text)]">Recent Logins &amp; Network Sessions</div>
+                      {(securityProfile.loginHistory || []).length === 0 ? (
+                        <p className="text-[var(--ws-text-muted)]">No login history recorded yet.</p>
+                      ) : (
+                        <div className="divide-y divide-[var(--ws-border)] border border-[var(--ws-border)] rounded-xl max-h-40 overflow-y-auto">
+                          {securityProfile.loginHistory.slice(0, 10).map((ev) => (
+                            <div key={ev.id} className="p-2.5 flex justify-between gap-2">
+                              <div>
+                                <span className="font-mono font-medium text-[var(--ws-text)] mr-2">{ev.eventType}</span>
+                                <span className="text-[var(--ws-text-secondary)]">{ev.outcome}</span>
+                                <div className="flex flex-wrap items-center gap-2 mt-0.5">
+                                  <IpAddressBadge ip={ev.ipDisplay || ev.ipAddress} geoLocation={ev.geoLocation} compact />
+                                  <span className="font-mono text-[10px] text-[var(--ws-text-muted)]">· Device {ev.deviceHash || '—'}</span>
+                                </div>
+                              </div>
+                              <div className="text-[10px] text-[var(--ws-text-muted)] whitespace-nowrap">
+                                {new Date(ev.createdAt).toLocaleString()}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="font-semibold text-[var(--ws-text)]">Recent Document &amp; Permission Activity</div>
+                      {(securityProfile.recentDocumentActivity || []).length === 0 ? (
+                        <p className="text-[var(--ws-text-muted)]">No document telemetry recorded yet.</p>
+                      ) : (
+                        <div className="divide-y divide-[var(--ws-border)] border border-[var(--ws-border)] rounded-xl max-h-40 overflow-y-auto">
+                          {securityProfile.recentDocumentActivity.slice(0, 10).map((ev) => (
+                            <div key={ev.id} className="p-2.5 flex justify-between gap-2">
+                              <div className="truncate">
+                                <span className="font-mono font-medium text-[var(--ws-text)] mr-2">{ev.eventType}</span>
+                                <span className="text-[var(--ws-text-secondary)]">{ev.documentTitle || 'Account action'}</span>
+                              </div>
+                              <div className="text-[10px] text-[var(--ws-text-muted)] whitespace-nowrap">
+                                {new Date(ev.createdAt).toLocaleString()}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {securityProfile.canMutateAccount && (
+                      <div className="flex flex-wrap justify-end gap-2 pt-2 border-t border-[var(--ws-border)]">
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="small"
+                          onClick={() => {
+                            setInspectUser(null);
+                            setConfirmState({ type: 'revoke', member: inspectUser });
+                          }}
+                        >
+                          <LogOut className="w-3.5 h-3.5" />
+                          <span>Revoke Sessions</span>
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="danger"
+                          size="small"
+                          onClick={() => {
+                            setInspectUser(null);
+                            setConfirmState({ type: 'status', member: inspectUser, nextStatus: 'suspended' });
+                          }}
+                        >
+                          <Lock className="w-3.5 h-3.5" />
+                          <span>Suspend Account</span>
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                )
               )}
             </div>
           </div>

@@ -8,7 +8,7 @@
     "build": "vite build && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
     "start": "node dist/server.cjs",
     "preview": "vite preview",
-    "test": "node server/test/firebaseVerificationTest.js && node server/test/weeklyAutomationTest.js",
+    "test": "node server/test/firebaseVerificationTest.js && node server/test/weeklyAutomationTest.js && node server/test/securityIntelligenceTest.js",
     "clean": "node -e \"const fs = require('fs'); fs.rmSync('dist', { recursive: true, force: true }); try { fs.unlinkSync('server.js'); } catch {}\"",
     "lint": "tsc --noEmit"
   },
@@ -20,6 +20,7 @@
     "@tailwindcss/vite": "^4.3.3",
     "@types/canvas-confetti": "^1.9.0",
     "@upstash/redis": "^1.41.0",
+    "@vercel/functions": "^4.0.1",
     "@vitejs/plugin-react": "^6.1.1",
     "axios": "^1.20.0",
     "canvas-confetti": "^1.9.4",
