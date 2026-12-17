@@ -1,9 +1,8 @@
 /**
- * VERCEL SERVERLESS FUNCTION ENTRY POINT
- * Routes all /api/* requests to the Express application instance on Vercel's serverless infrastructure.
+ * VERCEL SERVERLESS ROOT API ENTRY POINT
+ * Handles /api root requests while api/[...path].js handles /api/* subpaths cleanly.
  */
 
-import 'dotenv/config';
-import app from '../server/app.js';
+import handler from './[...path].js';
 
-export default app;
+export default handler;
