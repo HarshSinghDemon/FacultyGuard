@@ -53,15 +53,9 @@ export function AdminDepartmentsPage() {
 
   const loadAll = async () => {
     setLoading(true);
-    let deptLoadError = null;
     try {
       const [deptRes, userRes, docRes] = await Promise.all([
-        apiClient.get('/departments?includeArchived=true').catch((err) => {
-          deptLoadError =
-            err.response?.data?.message ||
-            'Unable to load departments from the backend right now. Please retry.';
-          return { data: { departments: [] } };
-        }),
+        apiClient.get('/departments').catch(() => ({ data: { departments: [] } })),
         apiClient.get('/users').catch(() => ({ data: { users: [] } })),
         apiClient.get('/admin/documents').catch(() => ({ data: { documents: [] } })),
       ]);
@@ -74,9 +68,6 @@ export function AdminDepartmentsPage() {
       setUsers(userRes.data?.users || []);
       setDocuments(docRes.data?.documents || []);
       setSupabaseStatus(deptRes.data?.storageUnavailable ? deptRes.data.supabaseStatus : null);
-      if (deptLoadError) {
-        setFeedback({ type: 'error', text: deptLoadError });
-      }
     } finally {
       setLoading(false);
     }

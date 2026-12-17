@@ -17,7 +17,6 @@ import {
   ChevronDown,
   Search,
   Check,
-  RefreshCw,
 } from 'lucide-react';
 import { FacultyGuardLogo } from '../../components/common/FacultyGuardLogo.jsx';
 import { ThemeToggle } from '../../components/common/ThemeToggle.jsx';
@@ -35,11 +34,9 @@ import {
 export function SignupPage() {
   const [fullName, setFullName] = useState('');
   const [department, setDepartment] = useState('');
-  const [departmentId, setDepartmentId] = useState('');
   const [departments, setDepartments] = useState([]);
-  const [deptState, setDeptState] = useState('loading'); // 'loading' | 'ready' | 'empty' | 'connection_error' | 'config_error'
+  const [deptLoading, setDeptLoading] = useState(true);
   const [deptUnavailableMsg, setDeptUnavailableMsg] = useState('');
-  const [deptRequestId, setDeptRequestId] = useState('');
   const [deptDropdownOpen, setDeptDropdownOpen] = useState(false);
   const [deptSearch, setDeptSearch] = useState('');
 
@@ -51,58 +48,41 @@ export function SignupPage() {
 
   const navigate = useNavigate();
 
-  const loadDepartments = React.useCallback(async () => {
-    setDeptState('loading');
-    setDeptUnavailableMsg('');
-    setDeptRequestId('');
-    try {
-      const res = await apiClient.get('/public/departments');
-      const data = res.data || {};
-      if (data.requestId) setDeptRequestId(data.requestId);
-
-      const list = Array.isArray(data.departments) ? data.departments : [];
-      if (list.length > 0) {
-        setDepartments(list);
-        setDepartment((prev) => {
-          const match = list.find((d) => d.name === prev);
-          if (match) {
-            setDepartmentId(match.id || '');
-            return match.name;
+  useEffect(() => {
+    let active = true;
+    async function loadDepartments() {
+      setDeptLoading(true);
+      try {
+        const res = await apiClient.get('/departments');
+        if (!active) return;
+        if (res.data?.storageUnavailable) {
+          setDepartments([]);
+          setDeptUnavailableMsg(
+            res.data.supabaseStatus?.message ||
+              'Department directory unavailable because the database is offline.'
+          );
+        } else {
+          const list = res.data?.departments || [];
+          setDepartments(list);
+          if (list.length > 0 && !department) {
+            setDepartment(list[0].name);
           }
-          setDepartmentId(list[0].id || '');
-          return list[0].name;
-        });
-        setDeptState('ready');
-      } else {
-        setDepartments([]);
-        setDepartment('');
-        setDepartmentId('');
-        setDeptState('empty');
-        setDeptUnavailableMsg('No departments have been configured yet. Please contact your administrator.');
-      }
-    } catch (err) {
-      const resp = err?.response?.data || {};
-      const hdrReqId = err?.response?.headers?.['x-request-id'] || resp.requestId || '';
-      if (hdrReqId) setDeptRequestId(hdrReqId);
-      setDepartments([]);
-      setDepartment('');
-      setDepartmentId('');
-
-      if (resp.state === 'config_error') {
-        setDeptState('config_error');
-        setDeptUnavailableMsg(
-          'Registration configuration needs administrator attention. Please contact IT support.'
-        );
-      } else {
-        setDeptState('connection_error');
-        setDeptUnavailableMsg("We couldn't load departments right now. Please try again.");
+          setDeptUnavailableMsg('');
+        }
+      } catch {
+        if (active) {
+          setDepartments([]);
+          setDeptUnavailableMsg('Unable to load institution departments right now.');
+        }
+      } finally {
+        if (active) setDeptLoading(false);
       }
     }
-  }, []);
-
-  useEffect(() => {
     loadDepartments();
-  }, [loadDepartments]);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const filteredDepartments = useMemo(() => {
     const q = deptSearch.trim().toLowerCase();
@@ -178,7 +158,6 @@ export function SignupPage() {
         email: targetEmail,
         name: fullName.trim(),
         department: department.trim(),
-        departmentId: departmentId || undefined,
         uid: createdUser?.uid || undefined,
       });
 
@@ -267,50 +246,18 @@ export function SignupPage() {
                   Department
                 </label>
 
-                {deptState === 'loading' ? (
+                {deptLoading ? (
                   <div className="px-3.5 py-2.5 rounded-xl border border-[#E5DDD0] bg-[#F9F6EF] text-xs text-[#716F5C] flex items-center gap-2">
                     <Loader2 className="w-3.5 h-3.5 animate-spin text-[#68744E]" />
-                    <span>Loading available departments...</span>
+                    <span>Loading institution departments...</span>
                   </div>
-                ) : deptState !== 'ready' || departments.length === 0 ? (
-                  <div
-                    role="status"
-                    className={`p-3 rounded-xl border text-xs space-y-2 ${
-                      deptState === 'config_error'
-                        ? 'border-[#C96A4B]/35 bg-[#FAEBE6]/70 text-[#A84E32]'
-                        : 'border-[#E8D2B5] bg-[#F6EAD8]/55 text-[#7A4D18]'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="space-y-0.5">
-                        <div className="font-medium">
-                          {deptState === 'empty'
-                            ? 'No departments configured'
-                            : deptState === 'config_error'
-                              ? 'Registration configuration required'
-                              : 'Unable to load departments'}
-                        </div>
-                        <p className="text-[11px] leading-relaxed">
-                          {deptUnavailableMsg ||
-                            (deptState === 'empty'
-                              ? 'No departments have been configured yet. Please contact your administrator.'
-                              : "We couldn't load departments right now. Please try again.")}
-                        </p>
-                        {deptRequestId && (
-                          <p className="text-[10px] font-mono opacity-80">Ref: {deptRequestId}</p>
-                        )}
-                      </div>
-                      {deptState !== 'empty' && (
-                        <button
-                          type="button"
-                          onClick={loadDepartments}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#FFFFFF] border border-[#DED5C5] text-[11px] font-medium text-[#353528] hover:bg-[#F9F6EF] flex-shrink-0 cursor-pointer"
-                        >
-                          <RefreshCw className="w-3 h-3" />
-                          Retry
-                        </button>
-                      )}
-                    </div>
+                ) : departments.length === 0 ? (
+                  <div className="p-3 rounded-xl border border-[#E8D2B5] bg-[#F6EAD8]/50 text-xs text-[#8F5B1B] space-y-1">
+                    <div className="font-medium">No departments loaded</div>
+                    <p className="text-[11px] leading-relaxed">
+                      {deptUnavailableMsg ||
+                        'Ask your administrator to connect Supabase or add departments in the Admin portal.'}
+                    </p>
                   </div>
                 ) : (
                   <div className="relative">
@@ -354,7 +301,6 @@ export function SignupPage() {
                                 type="button"
                                 onClick={() => {
                                   setDepartment(dept.name);
-                                  setDepartmentId(dept.id || '');
                                   setDeptDropdownOpen(false);
                                   setDeptSearch('');
                                 }}
@@ -364,15 +310,10 @@ export function SignupPage() {
                                     : 'text-[#353528] hover:bg-[#F9F6EF]'
                                 }`}
                               >
-                                <span className="truncate">{dept.name}</span>
-                                <span className="flex items-center gap-1.5 flex-shrink-0">
-                                  {dept.code && (
-                                    <span className="text-[10px] font-mono text-[#716F5C]">{dept.code}</span>
-                                  )}
-                                  {department === dept.name && (
-                                    <Check className="w-3.5 h-3.5 text-[#68744E]" />
-                                  )}
-                                </span>
+                                <span>{dept.name}</span>
+                                {department === dept.name && (
+                                  <Check className="w-3.5 h-3.5 text-[#68744E]" />
+                                )}
                               </button>
                             ))
                           )}

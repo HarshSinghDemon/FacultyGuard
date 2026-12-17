@@ -6,7 +6,6 @@
  */
 
 import express from 'express';
-import crypto from 'crypto';
 import { apiRouter } from './apiRouter.js';
 import { createInternalWeeklyReportsRouter } from './routes/internalWeeklyReports.js';
 import { database } from './dataStore.js';
@@ -70,17 +69,6 @@ app.use(
     },
   })
 );
-
-// Attach correlation request ID to every API request and response for log tracing
-app.use((req, res, next) => {
-  const incomingId =
-    (typeof req.headers['x-vercel-id'] === 'string' && req.headers['x-vercel-id'].trim()) ||
-    (typeof req.headers['x-request-id'] === 'string' && req.headers['x-request-id'].trim());
-  const requestId = incomingId || crypto.randomUUID();
-  req.requestId = requestId;
-  res.setHeader('X-Request-Id', requestId);
-  next();
-});
 
 // Never publicly cache private/authenticated API payloads or signed URLs
 app.use('/api', (req, res, next) => {

@@ -67,21 +67,13 @@ export function createWorkspaceExtensionsRouter({
       return res.status(403).json({ success: false, message: 'Department outside your authorized scope.' });
     }
 
-    const { name, code, description, institutionId } = req.body;
-    // HODs may update description of their own department; only full Admin renames or reassigns institution
+    const { name, code, description } = req.body;
+    // HODs may update description of their own department; only full Admin renames departments institution-wide
     if (name && name.trim() !== existingRes.department.name && !isFullAdmin(user)) {
       return res.status(403).json({ success: false, message: 'Only institution administrators can rename departments.' });
     }
-    if (institutionId !== undefined && !isFullAdmin(user)) {
-      return res.status(403).json({ success: false, message: 'Only institution administrators can change institution associations.' });
-    }
 
-    const updated = await extendedRepo.updateDepartment(req.params.id, {
-      name,
-      code,
-      description,
-      ...(institutionId !== undefined ? { institutionId } : {}),
-    });
+    const updated = await extendedRepo.updateDepartment(req.params.id, { name, code, description });
     if (!updated.ok) return res.status(400).json({ success: false, message: updated.error });
 
     await supabaseRepo.addAuditLog({

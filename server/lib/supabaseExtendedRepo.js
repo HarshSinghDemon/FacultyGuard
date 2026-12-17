@@ -31,7 +31,7 @@ export const extendedRepo = {
     return { ok: true, department: data };
   },
 
-  async updateDepartment(id, { name, code, description, institutionId = undefined }) {
+  async updateDepartment(id, { name, code, description }) {
     if (!supabaseClient) return { ok: false, reason: 'NOT_CONFIGURED' };
     const existingRes = await this.getDepartmentById(id);
     if (!existingRes.ok || !existingRes.department) {
@@ -40,22 +40,9 @@ export const extendedRepo = {
     const oldName = existingRes.department.name;
 
     const payload = {};
-    if (name !== undefined && name.trim()) {
-      const cleanName = name.trim();
-      const { data: dup } = await supabaseClient
-        .from('departments')
-        .select('id, name')
-        .ilike('name', cleanName)
-        .neq('id', id)
-        .maybeSingle();
-      if (dup) {
-        return { ok: false, error: `A department named "${dup.name}" already exists.` };
-      }
-      payload.name = cleanName;
-    }
+    if (name !== undefined && name.trim()) payload.name = name.trim();
     if (code !== undefined) payload.code = code.trim().toUpperCase();
     if (description !== undefined) payload.description = description;
-    if (institutionId !== undefined && institutionId) payload.institution_id = institutionId;
 
     const { data, error } = await supabaseClient
       .from('departments')
