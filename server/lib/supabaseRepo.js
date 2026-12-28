@@ -104,26 +104,210 @@ export const supabaseRepo = {
     return Boolean(supabaseClient);
   },
 
-  // ── DEPARTMENTS ───────────────────────────────────────────────────────────
-  async listDepartments() {
+  // ── INSTITUTIONS & DEPARTMENTS ────────────────────────────────────────────
+  async getConfiguredInstitution({
+    institutionId = process.env.INSTITUTION_ID || null,
+    institutionSlug = process.env.INSTITUTION_SLUG || 'default-institution',
+  } = {}) {
     if (!supabaseClient) return { ok: false, reason: 'NOT_CONFIGURED' };
-    const { data, error } = await supabaseClient
+    try {
+      let query = supabaseClient.from('institutions').select('id, name, slug, domain');
+      if (institutionId) {
+        query = query.eq('id', String(institutionId).trim());
+      } else {
+        query = query.eq('slug', String(institutionSlug).trim() || 'default-institution');
+      }
+      const { data, error } = await query.maybeSingle();
+      if (error) {
+        const msg = (error.message || '').toLowerCase();
+        if (msg.includes('does not exist') || msg.includes('schema cache')) {
+          return { ok: true, institution: null, legacySchema: true };
+        }
+        return { ok: false, reason: 'DB_ERROR', error: error.message };
+      }
+      if (!data) {
+        return { ok: false, reason: 'INSTITUTION_NOT_CONFIGURED' };
+      }
+      return { ok: true, institution: data };
+    } catch (err) {
+      return { ok: false, reason: 'DB_ERROR', error: err.message };
+    }
+  },
+
+  async listPublicDepartments({ institutionId = null, institutionSlug = null } = {}) {
+    if (!supabaseClient) {
+      return {
+        ok: false,
+        state: 'config_error',
+        code: 'SUPABASE_NOT_CONFIGURED',
+        departments: [],
+      };
+    }
+
+    const instRes = await this.getConfiguredInstitution({
+      ...(institutionId ? { institutionId } : {}),
+      ...(institutionSlug ? { institutionSlug } : {}),
+    });
+
+    if (!instRes.ok) {
+      return {
+        ok: false,
+        state: instRes.reason === 'INSTITUTION_NOT_CONFIGURED' ? 'config_error' : 'connection_error',
+        code: instRes.reason || 'INSTITUTION_ERROR',
+        error: instRes.error,
+        departments: [],
+      };
+    }
+
+    const inst = instRes.institution;
+    let q = supabaseClient
+      .from('departments')
+      .select('id, name, code')
+      .is('archived_at', null)
+      .order('name', { ascending: true });
+
+    if (inst?.id) {
+      q = q.eq('institution_id', inst.id);
+    }
+
+    let { data, error } = await q;
+
+    // Graceful fallback ONLY if Migration 002 columns (archived_at / institution_id) are absent
+    if (error) {
+      const msg = (error.message || '').toLowerCase();
+      if (msg.includes('column') && (msg.includes('archived_at') || msg.includes('institution_id'))) {
+        ({ data, error } = await supabaseClient
+          .from('departments')
+          .select('id, name, code')
+          .order('name', { ascending: true }));
+      }
+    }
+
+    if (error) {
+      return {
+        ok: false,
+        state: 'connection_error',
+        code: error.code || 'DATABASE_QUERY_FAILED',
+        error: error.message,
+        departments: [],
+      };
+    }
+
+    const departments = (data || []).map((d) => ({
+      id: d.id,
+      name: d.name,
+      code: d.code || '',
+    }));
+
+    return {
+      ok: true,
+      state: departments.length > 0 ? 'ready' : 'empty',
+      institution: inst ? { id: inst.id, name: inst.name } : null,
+      departments,
+    };
+  },
+
+  async resolveActiveDepartment({ departmentId = null, departmentName = null, institutionId = null } = {}) {
+    if (!supabaseClient) return { ok: false, reason: 'NOT_CONFIGURED' };
+    const cleanId = departmentId ? String(departmentId).trim() : '';
+    const cleanName = departmentName ? String(departmentName).trim() : '';
+    if (!cleanId && !cleanName) return { ok: false, reason: 'MISSING_DEPARTMENT' };
+
+    const instRes = await this.getConfiguredInstitution(institutionId ? { institutionId } : {});
+    if (!instRes.ok) return { ok: false, reason: instRes.reason || 'INSTITUTION_ERROR' };
+    const inst = instRes.institution;
+
+    let q = supabaseClient
+      .from('departments')
+      .select('id, name, code, institution_id, archived_at')
+      .is('archived_at', null);
+
+    if (inst?.id) {
+      q = q.eq('institution_id', inst.id);
+    }
+    if (cleanId) {
+      q = q.eq('id', cleanId);
+    } else {
+      q = q.ilike('name', cleanName);
+    }
+
+    let { data, error } = await q.maybeSingle();
+    if (error && (error.message || '').toLowerCase().includes('archived_at')) {
+      let fq = supabaseClient.from('departments').select('id, name, code');
+      fq = cleanId ? fq.eq('id', cleanId) : fq.ilike('name', cleanName);
+      ({ data, error } = await fq.maybeSingle());
+    }
+
+    if (error || !data) {
+      return { ok: false, reason: 'INVALID_OR_INACTIVE_DEPARTMENT' };
+    }
+    if (cleanName && data.name.toLowerCase() !== cleanName.toLowerCase()) {
+      return { ok: false, reason: 'DEPARTMENT_MISMATCH' };
+    }
+    return {
+      ok: true,
+      department: {
+        id: data.id,
+        name: data.name,
+        code: data.code || '',
+        institutionId: data.institution_id || inst?.id || null,
+      },
+    };
+  },
+
+  async listDepartments({ includeArchived = true } = {}) {
+    if (!supabaseClient) return { ok: false, reason: 'NOT_CONFIGURED' };
+    let q = supabaseClient
       .from('departments')
       .select('*')
       .order('name', { ascending: true });
+    if (!includeArchived) {
+      q = q.is('archived_at', null);
+    }
+    const { data, error } = await q;
     if (error) return { ok: false, error: error.message };
     return { ok: true, departments: data || [] };
   },
 
-  async createDepartment({ name, code, description = '' }) {
+  async createDepartment({ name, code, description = '', institutionId = null }) {
     if (!supabaseClient) return { ok: false, reason: 'NOT_CONFIGURED' };
     const cleanName = name.trim();
     const cleanCode = (code || cleanName.slice(0, 3)).toUpperCase();
-    const { data, error } = await supabaseClient
+
+    const instRes = await this.getConfiguredInstitution(institutionId ? { institutionId } : {});
+    const resolvedInstId = instRes.ok && instRes.institution?.id ? instRes.institution.id : null;
+
+    // Prevent case-insensitive duplicate department names
+    const { data: dup } = await supabaseClient
       .from('departments')
-      .insert({ name: cleanName, code: cleanCode, description })
+      .select('id, name')
+      .ilike('name', cleanName)
+      .maybeSingle();
+    if (dup) {
+      return { ok: false, status: 409, error: `A department named "${dup.name}" already exists.` };
+    }
+
+    const insertRow = {
+      name: cleanName,
+      code: cleanCode,
+      description,
+      ...(resolvedInstId ? { institution_id: resolvedInstId } : {}),
+    };
+
+    let { data, error } = await supabaseClient
+      .from('departments')
+      .insert(insertRow)
       .select('*')
       .single();
+
+    if (error && (error.message || '').toLowerCase().includes('institution_id')) {
+      ({ data, error } = await supabaseClient
+        .from('departments')
+        .insert({ name: cleanName, code: cleanCode, description })
+        .select('*')
+        .single());
+    }
+
     if (error) return { ok: false, error: error.message };
     return { ok: true, department: data };
   },
@@ -162,6 +346,7 @@ export const supabaseRepo = {
     email,
     fullName,
     departmentName,
+    departmentId: explicitDepartmentId = null,
     firebaseUid = null,
     role = 'faculty',
     status = 'active',
@@ -177,14 +362,16 @@ export const supabaseRepo = {
       .eq('email', normalizedEmail)
       .maybeSingle();
 
-    let departmentId = existing?.department_id || null;
-    if (departmentName) {
-      const { data: dept } = await supabaseClient
-        .from('departments')
-        .select('id')
-        .ilike('name', departmentName.trim())
-        .maybeSingle();
-      if (dept) departmentId = dept.id;
+    let departmentId = explicitDepartmentId || existing?.department_id || null;
+    let resolvedDeptName = departmentName ? departmentName.trim() : null;
+    if (departmentId || resolvedDeptName) {
+      let dq = supabaseClient.from('departments').select('id, name');
+      dq = departmentId ? dq.eq('id', departmentId) : dq.ilike('name', resolvedDeptName);
+      const { data: dept } = await dq.maybeSingle();
+      if (dept) {
+        departmentId = dept.id;
+        resolvedDeptName = dept.name;
+      }
     }
 
     if (existing) {
@@ -193,8 +380,8 @@ export const supabaseRepo = {
         last_active_at: new Date().toISOString(),
       };
       if (fullName) updates.full_name = fullName.trim();
-      if (departmentName) {
-        updates.department_name = departmentName.trim();
+      if (resolvedDeptName) {
+        updates.department_name = resolvedDeptName;
         updates.department_id = departmentId;
       }
       if (firebaseUid && !existing.firebase_uid) updates.firebase_uid = firebaseUid;
@@ -220,7 +407,7 @@ export const supabaseRepo = {
         firebase_uid: firebaseUid,
         full_name: (fullName || normalizedEmail.split('@')[0]).trim(),
         department_id: departmentId,
-        department_name: (departmentName || 'Physics').trim(),
+        department_name: (resolvedDeptName || 'Physics').trim(),
         role,
         status,
         email_verified: Boolean(emailVerified),

@@ -92,6 +92,13 @@ const resetRateLimiter = createRateLimiter({
   message: 'Too many password reset requests. Please wait before trying again.',
 });
 
+const publicDepartmentsRateLimiter = createRateLimiter({
+  bucket: 'public_departments',
+  windowSeconds: 60,
+  maxAttempts: 90,
+  message: 'Too many department lookup requests. Please wait a moment and try again.',
+});
+
 // Cleanup expired passkey challenges every minute
 setInterval(() => {
   const now = Date.now();
@@ -615,16 +622,36 @@ apiRouter.post('/auth/failed-login-event', loginRateLimiter, async (req, res) =>
   return res.json({ success: true });
 });
 
-apiRouter.post('/auth/register-sync', async (req, res) => {
-  const { email, name, department, uid } = req.body;
-  if (!email || !name?.trim() || !department?.trim()) {
+apiRouter.post('/auth/register-sync', signupRateLimiter, async (req, res) => {
+  const { email, name, department, departmentId, uid } = req.body;
+  const requestId = req.requestId || getTrustedClientContext(req).requestId;
+  if (!email || !name?.trim() || (!department?.trim() && !departmentId)) {
     return res.status(400).json({
       success: false,
+      requestId,
       message: 'Full name, email address, and department are required.',
     });
   }
 
   const normalizedEmail = email.trim().toLowerCase();
+  let resolvedDept = { id: null, name: (department || '').trim() };
+
+  if (supabaseRepo.isReady()) {
+    const deptCheck = await supabaseRepo.resolveActiveDepartment({
+      departmentId: departmentId || null,
+      departmentName: department || null,
+    });
+    if (!deptCheck.ok) {
+      return res.status(400).json({
+        success: false,
+        requestId,
+        code: deptCheck.reason || 'INVALID_DEPARTMENT',
+        message: 'Selected department is invalid, archived, or does not belong to this institution.',
+      });
+    }
+    resolvedDept = deptCheck.department;
+  }
+
   let user = null;
 
   if (supabaseRepo.isReady()) {
@@ -632,7 +659,8 @@ apiRouter.post('/auth/register-sync', async (req, res) => {
       email: normalizedEmail,
       firebaseUid: uid || null,
       fullName: name.trim(),
-      departmentName: department.trim(),
+      departmentId: resolvedDept.id,
+      departmentName: resolvedDept.name,
       role: 'faculty', // Strictly enforced server-side
       status: 'pending_verification',
       emailVerified: false,
@@ -648,7 +676,7 @@ apiRouter.post('/auth/register-sync', async (req, res) => {
         id: `usr_${Date.now()}`,
         name: name.trim(),
         email: normalizedEmail,
-        department: department.trim(),
+        department: resolvedDept.name,
         role: 'faculty',
         status: 'pending_verification',
         emailVerified: false,
@@ -657,50 +685,71 @@ apiRouter.post('/auth/register-sync', async (req, res) => {
       database.users.push(user);
     } else {
       user.name = name.trim();
-      user.department = department.trim();
+      user.department = resolvedDept.name;
     }
   }
 
   if (supabaseRepo.isReady()) {
+    const clientCtx = getTrustedClientContext(req);
     await supabaseRepo.addAuditLog({
       actorId: user.id,
       actorName: user.name,
       actorEmail: user.email,
       actorRole: 'faculty',
       action: 'Registered account',
-      item: `Department: ${department.trim()}`,
-      ipAddress: getTrustedClientContext(req).ipAddress,
-        geoLocation: getTrustedClientContext(req).geoLocation,
-        requestId: getTrustedClientContext(req).requestId,
+      item: `Department: ${resolvedDept.name}`,
+      ipAddress: clientCtx.ipAddress,
+      geoLocation: clientCtx.geoLocation,
+      requestId,
       outcome: 'Pending verification',
     });
   }
 
   return res.status(201).json({
     success: true,
+    requestId,
     message: 'Account created. Please verify your email to activate your workspace.',
     user,
   });
 });
 
 apiRouter.post('/auth/signup', signupRateLimiter, async (req, res) => {
-  const { name, email, department = 'Physics', password, captchaToken } = req.body;
+  const { name, email, department = 'Physics', departmentId = null, password, captchaToken } = req.body;
   const clientCtx = getTrustedClientContext(req);
+  const requestId = req.requestId || clientCtx.requestId;
   if (hasTrippedHoneypot(req.body)) {
-    return res.status(400).json({ success: false, message: 'Invalid signup submission.' });
+    return res.status(400).json({ success: false, requestId, message: 'Invalid signup submission.' });
   }
   const captchaCheck = await verifyOptionalCaptcha(captchaToken, clientCtx.ipAddress);
   if (!captchaCheck.ok) {
-    return res.status(400).json({ success: false, message: captchaCheck.message });
+    return res.status(400).json({ success: false, requestId, message: captchaCheck.message });
   }
-  if (!email || !name?.trim() || !department?.trim()) {
+  if (!email || !name?.trim() || (!department?.trim() && !departmentId)) {
     return res.status(400).json({
       success: false,
+      requestId,
       message: 'Full name, email, and department are required.',
     });
   }
 
   const normalizedEmail = email.trim().toLowerCase();
+  let resolvedDept = { id: null, name: (department || '').trim() };
+
+  if (supabaseRepo.isReady()) {
+    const deptCheck = await supabaseRepo.resolveActiveDepartment({
+      departmentId: departmentId || null,
+      departmentName: department || null,
+    });
+    if (!deptCheck.ok) {
+      return res.status(400).json({
+        success: false,
+        requestId,
+        code: deptCheck.reason || 'INVALID_DEPARTMENT',
+        message: 'Selected department is invalid, archived, or does not belong to this institution.',
+      });
+    }
+    resolvedDept = deptCheck.department;
+  }
 
   try {
     const fbUser = await createOrGetFirebaseUser({
@@ -715,7 +764,8 @@ apiRouter.post('/auth/signup', signupRateLimiter, async (req, res) => {
         email: normalizedEmail,
         firebaseUid: fbUser?.uid || null,
         fullName: name.trim(),
-        departmentName: department.trim(),
+        departmentId: resolvedDept.id,
+        departmentName: resolvedDept.name,
         role: 'faculty',
         status: 'pending_verification',
         emailVerified: false,
@@ -730,7 +780,7 @@ apiRouter.post('/auth/signup', signupRateLimiter, async (req, res) => {
           id: `usr_${Date.now()}`,
           name: name.trim(),
           email: normalizedEmail,
-          department: department.trim(),
+          department: resolvedDept.name,
           role: 'faculty',
           status: 'pending_verification',
           emailVerified: false,
@@ -739,7 +789,7 @@ apiRouter.post('/auth/signup', signupRateLimiter, async (req, res) => {
         database.users.push(user);
       } else {
         user.name = name.trim();
-        user.department = department.trim();
+        user.department = resolvedDept.name;
       }
     }
 
@@ -747,14 +797,16 @@ apiRouter.post('/auth/signup', signupRateLimiter, async (req, res) => {
 
     return res.status(201).json({
       success: true,
+      requestId,
       message: `Account created. Verification email sent to ${normalizedEmail}.`,
       user,
     });
   } catch (err) {
-    console.error('[AUTH] /auth/signup error:', err.message);
+    console.error(`[AUTH] /auth/signup error [req=${requestId}]:`, err.message);
     return res.status(500).json({
       success: false,
-      message: err.message || 'Registration failed.',
+      requestId,
+      message: 'Registration failed. Please try again.',
     });
   }
 });
@@ -1570,30 +1622,100 @@ apiRouter.delete('/auth/passkey/:id', async (req, res) => {
 });
 
 // ═════════════════════════════════════════════════════════════════════════════
-// 4. DEPARTMENTS (REAL DATABASE + ADMIN MANAGEMENT)
+// 4. DEPARTMENTS (PUBLIC SIGNUP LISTING + ADMIN INSTITUTION MANAGEMENT)
 // ═════════════════════════════════════════════════════════════════════════════
-apiRouter.get('/departments', async (req, res) => {
-  const supabaseStatus = await getActiveSupabaseStatus();
-  if (!supabaseStatus.active || !supabaseStatus.schemaReady) {
-    return res.json({
+
+/**
+ * Public, unauthenticated registration endpoint returning strictly active,
+ * non-archived departments belonging to the configured institution.
+ * Returns minimal public fields ({ id, name, code }) with correlation requestId.
+ */
+apiRouter.get('/public/departments', publicDepartmentsRateLimiter, async (req, res) => {
+  const requestId = req.requestId || getTrustedClientContext(req).requestId;
+  const result = await supabaseRepo.listPublicDepartments();
+
+  if (!result.ok) {
+    const isConfig = result.state === 'config_error';
+    console.error(
+      `[PUBLIC_DEPARTMENTS] Failed [${result.state}:${result.code}] [req=${requestId}]`,
+      result.error ? `detail=${String(result.error).slice(0, 140)}` : ''
+    );
+    return res.status(503).json({
       success: false,
+      state: isConfig ? 'config_error' : 'connection_error',
+      code: result.code || 'DEPARTMENTS_UNAVAILABLE',
+      requestId,
+      message: isConfig
+        ? 'Registration configuration needs administrator attention.'
+        : 'We could not load departments right now. Please try again.',
+      departments: [],
+    });
+  }
+
+  return res.json({
+    success: true,
+    state: result.state,
+    requestId,
+    institution: result.institution,
+    departments: result.departments,
+  });
+});
+
+apiRouter.get('/departments', publicDepartmentsRateLimiter, async (req, res) => {
+  const requestId = req.requestId || getTrustedClientContext(req).requestId;
+  const viewer = await resolveAuthenticatedUser(req);
+
+  // Unauthenticated callers receive the hardened public active-only projection
+  if (!viewer) {
+    const pub = await supabaseRepo.listPublicDepartments();
+    if (!pub.ok) {
+      return res.status(503).json({
+        success: false,
+        state: pub.state,
+        code: pub.code,
+        requestId,
+        storageUnavailable: true,
+        message: 'We could not load departments right now. Please try again.',
+        departments: [],
+      });
+    }
+    return res.json({
+      success: true,
+      state: pub.state,
+      requestId,
+      departments: pub.departments,
+    });
+  }
+
+  if (!supabaseRepo.isReady()) {
+    const supabaseStatus = await getActiveSupabaseStatus();
+    return res.status(503).json({
+      success: false,
+      requestId,
       storageUnavailable: true,
       supabaseStatus,
       departments: [],
     });
   }
 
-  const result = await supabaseRepo.listDepartments();
+  const result = await supabaseRepo.listDepartments({ includeArchived: isAdminOrHod(viewer) });
   if (!result.ok) {
+    const supabaseStatus = await getActiveSupabaseStatus();
     return res.status(503).json({
       success: false,
+      requestId,
       storageUnavailable: true,
-      message: result.error,
+      supabaseStatus,
+      message: result.error || 'Unable to query department records.',
       departments: [],
     });
   }
 
-  return res.json({ success: true, departments: result.departments });
+  return res.json({
+    success: true,
+    requestId,
+    departments: result.departments,
+  });
 });
 
 apiRouter.post('/departments', async (req, res) => {
@@ -1619,7 +1741,7 @@ apiRouter.post('/departments', async (req, res) => {
 
   const created = await supabaseRepo.createDepartment({ name, code, description });
   if (!created.ok) {
-    return res.status(400).json({ success: false, message: created.error });
+    return res.status(created.status || 400).json({ success: false, message: created.error });
   }
 
   await supabaseRepo.addAuditLog({

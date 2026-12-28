@@ -613,9 +613,15 @@ async function runSuite() {
   // 5. Security & Vercel Deployment Checks
   console.log('\n--- 5. Secret Hygiene & Production Compatibility Checks ---');
   const vercelCfg = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'vercel.json'), 'utf8'));
+  const hasEntryApi = fs.existsSync(path.join(process.cwd(), 'api', 'index.js'));
+  const hasIncludedServerFiles = vercelCfg.functions?.['api/index.js']?.includeFiles === 'server/**';
+  const spaRewriteExcludesApi =
+    Array.isArray(vercelCfg.rewrites) &&
+    vercelCfg.rewrites.some((r) => r.source.includes('(?!api') && r.destination === '/index.html') &&
+    vercelCfg.rewrites.some((r) => r.source === '/api/(.*)' && r.destination === '/api/index?__fg_path=$1');
   assert(
-    Array.isArray(vercelCfg.rewrites) && vercelCfg.rewrites.some((r) => r.source === '/api/(.*)' && r.destination === '/api'),
-    'vercel.json routes /api/* cleanly to serverless entrypoint'
+    hasEntryApi && hasIncludedServerFiles && spaRewriteExcludesApi,
+    'vercel.json and api/index.js route /api/* cleanly via ?__fg_path=$1 without stripping subpaths'
   );
   const srcFiles = fs.readdirSync(path.join(process.cwd(), 'src'), { recursive: true });
   const leakedViteSecret = srcFiles.some((rel) => {
